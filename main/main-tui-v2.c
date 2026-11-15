@@ -110,7 +110,7 @@ static attr_t terminalAttributes(u16 style) {
 }
 
 static bool presentRun(any context, TerminalRun run) {
-    (fn) context;
+    (discard) context;
     if (run.cells == nullptr || run.length > SEMICOLON_V2_MAX_WIDTH
         || run.x + run.length > SEMICOLON_V2_MAX_WIDTH || run.y >= SEMICOLON_V2_MAX_HEIGHT)
         return false;
@@ -138,10 +138,10 @@ static bool presentRun(any context, TerminalRun run) {
 }
 
 static fn frameBracket(any context, TerminalPresentPhase phase) {
-    (fn) context;
+    (discard) context;
     if (phase == TERMINAL_PRESENT_END) {
-        (fn) wnoutrefresh(stdscr);
-        (fn) doupdate();
+        (discard) wnoutrefresh(stdscr);
+        (discard) doupdate();
     }
 }
 
@@ -181,9 +181,9 @@ static fn restoreTerminal(SCREEN *screen) {
     if (screen == nullptr)
         return;
 
-    (fn) curs_set(1);
-    (fn) endwin();
-    (fn) delscreen(screen);
+    (discard) curs_set(1);
+    (discard) endwin();
+    (discard) delscreen(screen);
 }
 
 int main(int argc, char **argv) {
@@ -196,7 +196,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    (fn) setlocale(LC_CTYPE, "");
+    (discard) setlocale(LC_CTYPE, "");
     // Unfinished: the v2 panel tree builder (SemicolonV2MainPanel_create) is not
     // written yet, so the call is parked here and the preview reports it instead
     // of failing to compile. Restore the call when the builder lands.
@@ -214,14 +214,14 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    (fn) set_term(screen);
-    (fn) cbreak();
-    (fn) noecho();
-    (fn) keypad(stdscr, true);
-    (fn) curs_set(0);
+    (discard) set_term(screen);
+    (discard) cbreak();
+    (discard) noecho();
+    (discard) keypad(stdscr, true);
+    (discard) curs_set(0);
     if (has_colors()) {
-        (fn) start_color();
-        (fn) use_default_colors();
+        (discard) start_color();
+        (discard) use_default_colors();
     }
 
     TerminalSurface surface = TerminalSurface();
@@ -232,7 +232,7 @@ int main(int argc, char **argv) {
         if (ok)
             key = getch();
         if (key == KEY_RESIZE)
-            (fn) clearok(stdscr, true);
+            (discard) clearok(stdscr, true);
     }
 
     restoreTerminal(screen);

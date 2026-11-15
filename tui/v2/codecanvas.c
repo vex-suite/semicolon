@@ -113,8 +113,8 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const char *filePath
 
     const char *slashPointer = strrchr(filePath, '/');
     const char *baseName = slashPointer != nullptr ? slashPointer + 1u : filePath;
-    (fn) snprintf((*semicolonState).openFileName, sizeof (*semicolonState).openFileName, "%s", baseName);
-    (fn) snprintf((*semicolonState).openFilePath, sizeof (*semicolonState).openFilePath, "%s", filePath);
+    (discard) snprintf((*semicolonState).openFileName, sizeof (*semicolonState).openFileName, "%s", baseName);
+    (discard) snprintf((*semicolonState).openFilePath, sizeof (*semicolonState).openFilePath, "%s", filePath);
 
     char readBuffer[4096];
     char *accumulatedBytes = nullptr;
@@ -123,7 +123,7 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const char *filePath
     while ((readChunk = fread(readBuffer, 1u, sizeof readBuffer, filePointer)) > 0u) {
         char *grownBytes = (char*) Memory_alloc(TYPE_BYTE_ARRAY, totalBytes + readChunk + 1u);
         if (grownBytes == nullptr) {
-            (fn) fclose(filePointer);
+            (discard) fclose(filePointer);
             if (accumulatedBytes != nullptr)
                 Memory_free(accumulatedBytes);
             return false;
@@ -137,7 +137,7 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const char *filePath
         grownBytes[totalBytes] = '\0';
         accumulatedBytes = grownBytes;
     }
-    (fn) fclose(filePointer);
+    (discard) fclose(filePointer);
 
     if (totalBytes > 0u && accumulatedBytes != nullptr) {
         bytes lineStartIndex = 0u;
@@ -190,14 +190,14 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const char *filePath
     if ((*semicolonState).isMarkdownFile) {
         (*semicolonState).markdownView = TerminalMarkdownView();
         if ((*semicolonState).markdownView != nullptr) {
-            (fn) TerminalMarkdownView_setSource(
+            (discard) TerminalMarkdownView_setSource(
                 (*semicolonState).markdownView,
                 (const char *const *) (*semicolonState).fileLines,
                 (*semicolonState).fileLineCount);
-            (fn) TerminalMarkdownView_setScroll((*semicolonState).markdownView, (*semicolonState).editorScrollTop);
-            (fn) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, (*semicolonState).editorScrollLeft);
+            (discard) TerminalMarkdownView_setScroll((*semicolonState).markdownView, (*semicolonState).editorScrollTop);
+            (discard) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, (*semicolonState).editorScrollLeft);
         }
-        (fn) SemicolonCode_setMarkdownMode(semicolonState, (*semicolonState).isMarkdownPreview);
+        (discard) SemicolonCode_setMarkdownMode(semicolonState, (*semicolonState).isMarkdownPreview);
     }
 
     return true;
@@ -215,15 +215,15 @@ fn SemicolonCode_syncVisibleRows(SemicolonState *semicolonState, bytes firstLine
             continue;
 
         if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview) {
-            (fn) TerminalText_setText(gutterTextView, "", 0u);
-            (fn) TerminalText_setText(codeTextView, "", 0u);
+            (discard) TerminalText_setText(gutterTextView, "", 0u);
+            (discard) TerminalText_setText(codeTextView, "", 0u);
             continue;
         }
 
         bytes currentLineIndex = firstLineIndex + rowIndex;
         if (rowIndex >= visibleRowCount || currentLineIndex >= (*semicolonState).fileLineCount) {
-            (fn) TerminalText_setText(gutterTextView, "", 0u);
-            (fn) TerminalText_setText(codeTextView, "", 0u);
+            (discard) TerminalText_setText(gutterTextView, "", 0u);
+            (discard) TerminalText_setText(codeTextView, "", 0u);
             continue;
         }
 
@@ -233,12 +233,12 @@ fn SemicolonCode_syncVisibleRows(SemicolonState *semicolonState, bytes firstLine
         if (writtenGutter < 0)
             writtenGutter = 0;
 
-        (fn) TerminalText_setText(gutterTextView, (*semicolonState).gutterRowBuffers[rowIndex], (bytes) writtenGutter);
+        (discard) TerminalText_setText(gutterTextView, (*semicolonState).gutterRowBuffers[rowIndex], (bytes) writtenGutter);
 
         const char *lineBytes = (*semicolonState).fileLines[currentLineIndex];
         bytes lineLength = (*semicolonState).fileLineLengths[currentLineIndex];
         bytes skipBytes = SemicolonUtil_bytesForCells(lineBytes, lineLength, leftColumnIndex);
-        (fn) TerminalText_setText(codeTextView, lineBytes + skipBytes, lineLength - skipBytes);
+        (discard) TerminalText_setText(codeTextView, lineBytes + skipBytes, lineLength - skipBytes);
     }
 }
 
@@ -311,7 +311,7 @@ fn SemicolonCode_paintMarkdownPreview(SemicolonState *semicolonState, TerminalCa
 
     if (!TerminalMarkdownView_setViewport((*semicolonState).markdownView, contentWidth))
         return;
-    (fn) TerminalMarkdownView_setVisibleRows((*semicolonState).markdownView, contentHeight);
+    (discard) TerminalMarkdownView_setVisibleRows((*semicolonState).markdownView, contentHeight);
     TerminalCanvas_fill(&contentCanvas, ' ', TerminalPen());
     TerminalMarkdownView_render((*semicolonState).markdownView, &contentCanvas);
 }
@@ -392,8 +392,8 @@ TerminalPanel *createCodePanel(SemicolonState *semicolonState) {
             TerminalPanel_free(codeAreaPanel);
             return nullptr;
         }
-        (fn) TerminalText_setForegroundColor(numberTextView, SEMICOLON_V2_GUTTER);
-        (fn) TerminalText_setForegroundColor(lineTextView, SEMICOLON_V2_TEXT);
+        (discard) TerminalText_setForegroundColor(numberTextView, SEMICOLON_V2_GUTTER);
+        (discard) TerminalText_setForegroundColor(lineTextView, SEMICOLON_V2_TEXT);
         (*semicolonState).gutterRowTexts[rowIndex] = numberTextView;
         (*semicolonState).codeRowTexts[rowIndex] = lineTextView;
     }
@@ -416,46 +416,46 @@ TerminalPanel *createCodePanel(SemicolonState *semicolonState) {
 
     const char *hintLabel = (*semicolonState).isNerdIcons ? "\uf071 off" : "! off";
     TerminalText *hintChip = TerminalText(hintLabel);
-    (fn) TerminalText_setBrackets(hintChip, '[', ']');
-    (fn) TerminalText_setForegroundColor(hintChip, SEMICOLON_V2_MUTED);
+    (discard) TerminalText_setBrackets(hintChip, '[', ']');
+    (discard) TerminalText_setForegroundColor(hintChip, SEMICOLON_V2_MUTED);
     (*semicolonState).hintChipText = hintChip;
-    (fn) TerminalPanel_addText(hintRowPanel, hintChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 9u));
+    (discard) TerminalPanel_addText(hintRowPanel, hintChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 9u));
 
     TerminalText *previewChip = TerminalText((*semicolonState).isMarkdownFile ? " Preview" : "");
     TerminalText *codeChip = TerminalText((*semicolonState).isMarkdownFile ? " Code" : "");
     if ((*semicolonState).isMarkdownFile) {
-        (fn) TerminalText_setBrackets(previewChip, '[', ']');
-        (fn) TerminalText_setBrackets(codeChip, '[', ']');
+        (discard) TerminalText_setBrackets(previewChip, '[', ']');
+        (discard) TerminalText_setBrackets(codeChip, '[', ']');
     }
-    (fn) TerminalText_setForegroundColor(previewChip, SEMICOLON_V2_MUTED);
-    (fn) TerminalText_setForegroundColor(codeChip, SEMICOLON_V2_MUTED);
+    (discard) TerminalText_setForegroundColor(previewChip, SEMICOLON_V2_MUTED);
+    (discard) TerminalText_setForegroundColor(codeChip, SEMICOLON_V2_MUTED);
     (*semicolonState).previewModeChipText = previewChip;
     (*semicolonState).codeModeChipText = codeChip;
 
-    (fn) TerminalPanel_addText(modeRowPanel, previewChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 11u));
-    (fn) TerminalPanel_addText(modeRowPanel, codeChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 9u));
+    (discard) TerminalPanel_addText(modeRowPanel, previewChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 11u));
+    (discard) TerminalPanel_addText(modeRowPanel, codeChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 9u));
 
-    (fn) TerminalPanel_addPanel(actionsPanel, hintRowPanel, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1u));
-    (fn) TerminalPanel_addPanel(actionsPanel, modeRowPanel, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1u));
+    (discard) TerminalPanel_addPanel(actionsPanel, hintRowPanel, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1u));
+    (discard) TerminalPanel_addPanel(actionsPanel, modeRowPanel, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1u));
 
-    (fn) TerminalPanel_addPanel(codeAreaPanel, rowsPanel, TerminalAnchor_0());
-    (fn) TerminalPanel_addPanel(codeAreaPanel, actionsPanel, TerminalAnchor_0());
+    (discard) TerminalPanel_addPanel(codeAreaPanel, rowsPanel, TerminalAnchor_0());
+    (discard) TerminalPanel_addPanel(codeAreaPanel, actionsPanel, TerminalAnchor_0());
 
     TerminalText *gapTextView = TerminalText("  ");
-    (fn) TerminalText_setForegroundColor(gapTextView, SEMICOLON_V2_TEXT);
+    (discard) TerminalText_setForegroundColor(gapTextView, SEMICOLON_V2_TEXT);
 
     bytes gutterWidth = (*semicolonState).lineNumberWidth + 3u;
     (*semicolonState).gutterChildId = TerminalPanel_addPanel(
         editorPanel, gutterPanel, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, gutterWidth));
-    (fn) TerminalPanel_addText(editorPanel, gapTextView, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 2u));
-    (fn) TerminalPanel_addPanel(editorPanel, codeAreaPanel, TerminalAnchor_0());
+    (discard) TerminalPanel_addText(editorPanel, gapTextView, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 2u));
+    (discard) TerminalPanel_addPanel(editorPanel, codeAreaPanel, TerminalAnchor_0());
 
     (*semicolonState).gutterSubPanel = gutterPanel;
     (*semicolonState).actionSubPanel = actionsPanel;
     (*semicolonState).editorSubPanel = editorPanel;
     (*semicolonState).codePanel = editorPanel;
     if ((*semicolonState).isMarkdownFile)
-        (fn) SemicolonCode_setMarkdownMode(semicolonState, (*semicolonState).isMarkdownPreview);
+        (discard) SemicolonCode_setMarkdownMode(semicolonState, (*semicolonState).isMarkdownPreview);
     return editorPanel;
 }
 
@@ -464,22 +464,22 @@ bool SemicolonCode_setMarkdownMode(SemicolonState *semicolonState, bool isPrevie
         return false;
     (*semicolonState).isMarkdownPreview = isPreviewMode;
     if (isPreviewMode && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_setScroll((*semicolonState).markdownView, (*semicolonState).editorScrollTop);
-        (fn) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, (*semicolonState).editorScrollLeft);
+        (discard) TerminalMarkdownView_setScroll((*semicolonState).markdownView, (*semicolonState).editorScrollTop);
+        (discard) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, (*semicolonState).editorScrollLeft);
     }
     if ((*semicolonState).codeModeChipText != nullptr) {
-        (fn) TerminalText_setForegroundColor(
+        (discard) TerminalText_setForegroundColor(
             (*semicolonState).codeModeChipText,
             isPreviewMode ? SEMICOLON_V2_MUTED : SEMICOLON_V2_ACCENT);
-        (fn) TerminalText_setBackgroundColor(
+        (discard) TerminalText_setBackgroundColor(
             (*semicolonState).codeModeChipText,
             isPreviewMode ? TERMINAL_COLOR_DEFAULT : SEMICOLON_V2_SELECTION);
     }
     if ((*semicolonState).previewModeChipText != nullptr) {
-        (fn) TerminalText_setForegroundColor(
+        (discard) TerminalText_setForegroundColor(
             (*semicolonState).previewModeChipText,
             isPreviewMode ? SEMICOLON_V2_ACCENT : SEMICOLON_V2_MUTED);
-        (fn) TerminalText_setBackgroundColor(
+        (discard) TerminalText_setBackgroundColor(
             (*semicolonState).previewModeChipText,
             isPreviewMode ? SEMICOLON_V2_SELECTION : TERMINAL_COLOR_DEFAULT);
     }

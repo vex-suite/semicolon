@@ -623,7 +623,7 @@ static bool setIconMode(const char *mode) {
 }
 
 static int showIconCatalog() {
-    (fn) setlocale(LC_ALL, "");
+    (discard) setlocale(LC_ALL, "");
     puts("Semicolon supported icon catalog (Nerd Fonts glyphs; colors are RGB)");
     printf("%-18s %-30s %-8s %s\n", "FORMAT", "EXTENSIONS", "GLYPH", "COLOR");
     puts("--------------------------------------------------------------------------");
@@ -852,30 +852,30 @@ static fn sceneMarkdownSource(Scene *scene, const FileText *file) {
         (*scene).markdown = TerminalMarkdownView();
     if ((*scene).markdown == nullptr)
         return;
-    (fn) TerminalMarkdownView_setSource((*scene).markdown,
+    (discard) TerminalMarkdownView_setSource((*scene).markdown,
                                           (*scene).markdownFile ? (*file).lines : nullptr,
                                           (*scene).markdownFile ? (*file).lineCount : 0u);
     (*scene).preview = (*scene).markdownFile;
     if ((*scene).codeMode != nullptr) {
-        (fn) TerminalText_setForegroundColor((*scene).codeMode,
+        (discard) TerminalText_setForegroundColor((*scene).codeMode,
                                                (*scene).preview ? COL_MUTED : COL_ACCENT);
-        (fn) TerminalText_setBackgroundColor((*scene).codeMode,
+        (discard) TerminalText_setBackgroundColor((*scene).codeMode,
                                                (*scene).preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
     }
     if ((*scene).previewMode != nullptr) {
-        (fn) TerminalText_setForegroundColor((*scene).previewMode,
+        (discard) TerminalText_setForegroundColor((*scene).previewMode,
                                                (*scene).preview ? COL_ACCENT : COL_MUTED);
-        (fn) TerminalText_setBackgroundColor((*scene).previewMode,
+        (discard) TerminalText_setBackgroundColor((*scene).previewMode,
                                                (*scene).preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
     }
     syncRunControls(scene, gOpenPath, file);
     if ((*scene).codeMode != nullptr) {
         const char *code = (*scene).markdownFile ? "[ Code]" : "";
-        (fn) TerminalText_setText((*scene).codeMode, code, strlen(code));
+        (discard) TerminalText_setText((*scene).codeMode, code, strlen(code));
     }
     if ((*scene).previewMode != nullptr) {
         const char *preview = (*scene).markdownFile ? "[ Preview]" : "";
-        (fn) TerminalText_setText((*scene).previewMode, preview, strlen(preview));
+        (discard) TerminalText_setText((*scene).previewMode, preview, strlen(preview));
     }
 }
 
@@ -884,11 +884,11 @@ static fn setSaveStatus(Scene *scene, const FileText *file) {
     // the save state as one trailing mark rather than a second chip the design does not
     // have. The root's name is stable, so the chip does not wander as files change.
     const char *root = projectRootName();
-    (fn) snprintf(gProjectChip, sizeof gProjectChip, "[%s%s]", root,
+    (discard) snprintf(gProjectChip, sizeof gProjectChip, "[%s%s]", root,
                     (*file).saveFailed ? "!" : (*file).dirty ? "*" : "");
     if ((*scene).projectChip != nullptr) {
-        (fn) TerminalText_setText((*scene).projectChip, gProjectChip, strlen(gProjectChip));
-        (fn) TerminalText_setForegroundColor((*scene).projectChip,
+        (discard) TerminalText_setText((*scene).projectChip, gProjectChip, strlen(gProjectChip));
+        (discard) TerminalText_setForegroundColor((*scene).projectChip,
                                                (*file).saveFailed ? COL_ERROR
                                                : (*file).dirty ? COL_ACCENT : COL_MUTED);
     }
@@ -911,12 +911,12 @@ static fn updateClock(Scene *scene) {
     if (localtime_r(&now, &local) == nullptr)
         return;
     char text[16];
-    (fn) snprintf(text, sizeof text, "[%02d:%02d:%02d]",
+    (discard) snprintf(text, sizeof text, "[%02d:%02d:%02d]",
                     local.tm_hour, local.tm_min, local.tm_sec);
     if (strcmp(text, gTimeChip) == 0)
         return;
-    (fn) snprintf(gTimeChip, sizeof gTimeChip, "%s", text);
-    (fn) TerminalText_setText((*scene).timeChip, gTimeChip, strlen(gTimeChip));
+    (discard) snprintf(gTimeChip, sizeof gTimeChip, "%s", text);
+    (discard) TerminalText_setText((*scene).timeChip, gTimeChip, strlen(gTimeChip));
 }
 
 // SLOT RECORD: RailEntry
@@ -1099,16 +1099,16 @@ static fn syncRunControls(Scene *scene, const char *path, const FileText *file) 
         return;
     bool running = gRunPid > 0;
     const char *hint = gRunEligible ? (running ? "■ stop" : "▶ run") : "";
-    (fn) TerminalText_setText((*scene).runHint, hint, strlen(hint));
-    (fn) TerminalText_setBrackets((*scene).runHint, gRunEligible ? '[' : 0u,
+    (discard) TerminalText_setText((*scene).runHint, hint, strlen(hint));
+    (discard) TerminalText_setBrackets((*scene).runHint, gRunEligible ? '[' : 0u,
                                     gRunEligible ? ']' : 0u);
-    (fn) TerminalText_setForegroundColor((*scene).runHint,
+    (discard) TerminalText_setForegroundColor((*scene).runHint,
                                             running ? COL_ERROR : TERMINAL_RGB(0x70, 0xC9, 0x83));
     if ((*scene).languageHints != nullptr) {
         const char *hintState = gNerdIcons ? "\uf071 off" : "! off";
-        (fn) TerminalText_setText((*scene).languageHints, hintState, strlen(hintState));
-        (fn) TerminalText_setBrackets((*scene).languageHints, '[', ']');
-        (fn) TerminalText_setForegroundColor((*scene).languageHints, COL_MUTED);
+        (discard) TerminalText_setText((*scene).languageHints, hintState, strlen(hintState));
+        (discard) TerminalText_setBrackets((*scene).languageHints, '[', ']');
+        (discard) TerminalText_setForegroundColor((*scene).languageHints, COL_MUTED);
     }
 }
 
@@ -1145,7 +1145,7 @@ static char *runBPath(bool workspaceGraph) {
         bytes length = workspaceLength + strlen(tool) + 1u;
         char *path = malloc(length);
         if (path != nullptr) {
-            (fn) snprintf(path, length, "%.*s%s", (int) workspaceLength, __FILE__, tool);
+            (discard) snprintf(path, length, "%.*s%s", (int) workspaceLength, __FILE__, tool);
             if (access(path, X_OK) == 0)
                 return path;
             free(path);
@@ -1173,8 +1173,8 @@ static bool runStart(const char *path, const FileText *file) {
     }
     int nullInput = open("/dev/null", O_RDONLY);
     if (nullInput < 0) {
-        (fn) close(outputPipe[0]);
-        (fn) close(outputPipe[1]);
+        (discard) close(outputPipe[0]);
+        (discard) close(outputPipe[1]);
         THROW("semicolon: cannot open child stdin: %s", strerror(errno));
         return false;
     }
@@ -1185,9 +1185,9 @@ static bool runStart(const char *path, const FileText *file) {
     char *binary = runBPath(workspaceSource != nullptr);
     if (binary == nullptr) {
         free(workspaceSource);
-        (fn) close(nullInput);
-        (fn) close(outputPipe[0]);
-        (fn) close(outputPipe[1]);
+        (discard) close(nullInput);
+        (discard) close(outputPipe[0]);
+        (discard) close(outputPipe[1]);
         return false;
     }
     char *arguments[] = { binary, "run", compiled ? "exec" : "instance",
@@ -1221,22 +1221,22 @@ static bool runStart(const char *path, const FileText *file) {
         else
             error = posix_spawnp(&child, binary, &actions, nullptr, arguments, environ);
     }
-    (fn) posix_spawn_file_actions_destroy(&actions);
+    (discard) posix_spawn_file_actions_destroy(&actions);
     free(binary);
     free(workspaceSource);
-    (fn) close(nullInput);
-    (fn) close(outputPipe[1]);
+    (discard) close(nullInput);
+    (discard) close(outputPipe[1]);
     if (error != 0) {
-        (fn) close(outputPipe[0]);
+        (discard) close(outputPipe[0]);
         THROW("semicolon: b.sh could not start: %s", strerror(error));
         return false;
     }
     int flags = fcntl(outputPipe[0], F_GETFL, 0);
     if (flags >= 0)
-        (fn) fcntl(outputPipe[0], F_SETFL, flags | O_NONBLOCK);
+        (discard) fcntl(outputPipe[0], F_SETFL, flags | O_NONBLOCK);
     gRunPid = child;
-    (fn) snprintf(gRunStatus, sizeof gRunStatus, "running");
-    (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "running");
+    (discard) snprintf(gRunStatus, sizeof gRunStatus, "running");
+    (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "running");
     gRunOutputFd = outputPipe[0];
     gConsoleHead = 0u;
     gConsoleCount = 1u;
@@ -1252,7 +1252,7 @@ static bool runStart(const char *path, const FileText *file) {
     gTabReveal = true;
     const char *name = strrchr(path, '/');
     name = name == nullptr ? path : name + 1u;
-    (fn) snprintf(gRunLabel, sizeof gRunLabel, "%s", name);
+    (discard) snprintf(gRunLabel, sizeof gRunLabel, "%s", name);
     if (gScene != nullptr) {
         syncRunControls(gScene, path, file);
         syncTabViews(gScene);
@@ -1317,16 +1317,16 @@ static fn runAppend(const char *data, bytes length) {
 
 static fn runRecordExit(int status) {
     if (WIFEXITED(status)) {
-        (fn) snprintf(gRunStatus, sizeof gRunStatus, "finished (exit %d)",
+        (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (exit %d)",
                         WEXITSTATUS(status));
-        (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "exit %d", WEXITSTATUS(status));
+        (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "exit %d", WEXITSTATUS(status));
     } else if (WIFSIGNALED(status)) {
-        (fn) snprintf(gRunStatus, sizeof gRunStatus, "finished (signal %d)",
+        (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (signal %d)",
                         WTERMSIG(status));
-        (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "signal %d", WTERMSIG(status));
+        (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "signal %d", WTERMSIG(status));
     } else {
-        (fn) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
-        (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
+        (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
+        (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
     }
 }
 
@@ -1340,7 +1340,7 @@ static fn runPoll() {
                 continue;
             }
             if (amount == 0) {
-                (fn) close(gRunOutputFd);
+                (discard) close(gRunOutputFd);
                 gRunOutputFd = -1;
             }
             break;
@@ -1353,8 +1353,8 @@ static fn runPoll() {
             if (result == gRunPid)
                 runRecordExit(status);
             else {
-                (fn) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
-                (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
+                (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
+                (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
             }
             gRunPid = -1;
             if (gScene != nullptr) {
@@ -1368,7 +1368,7 @@ static fn runPoll() {
 static fn runStop() {
     if (gRunPid <= 0)
         return;
-    (fn) kill(gRunPid, SIGTERM);
+    (discard) kill(gRunPid, SIGTERM);
     struct timespec pause = { .tv_sec = 0, .tv_nsec = 1000000L };
     for (bytes attempt = 0; attempt < 100u; ++attempt) {
         int status = 0;
@@ -1377,10 +1377,10 @@ static fn runStop() {
             gRunPid = -1;
             break;
         }
-        (fn) nanosleep(&pause, nullptr);
+        (discard) nanosleep(&pause, nullptr);
     }
     if (gRunPid > 0) {
-        (fn) kill(gRunPid, SIGKILL);
+        (discard) kill(gRunPid, SIGKILL);
         for (bytes attempt = 0; attempt < 100u; ++attempt) {
             int status = 0;
             pid_t result = waitpid(gRunPid, &status, WNOHANG);
@@ -1388,17 +1388,17 @@ static fn runStop() {
                 if (result == gRunPid)
                     runRecordExit(status);
                 else {
-                    (fn) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
-                    (fn) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
+                    (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (status unknown)");
+                    (discard) snprintf(gRunOutcome, sizeof gRunOutcome, "status unknown");
                 }
                 gRunPid = -1;
                 break;
             }
-            (fn) nanosleep(&pause, nullptr);
+            (discard) nanosleep(&pause, nullptr);
         }
     }
     if (gRunOutputFd >= 0) {
-        (fn) close(gRunOutputFd);
+        (discard) close(gRunOutputFd);
         gRunOutputFd = -1;
     }
 }
@@ -1483,14 +1483,14 @@ typedef struct Interaction {
 // the frame loop borrow it and supply the file's current bounds.
 
 static fn onSignal(int signalNumber) {
-    (fn) signalNumber;
+    (discard) signalNumber;
     gQuit = 1;
 }
 
 static fn initTextures() {
     memset(gLineChip, 0, sizeof gLineChip);
-    (fn) snprintf(gLineChip, sizeof gLineChip, "[ln:1:1]");
-    (fn) snprintf(gTimeChip, sizeof gTimeChip, "[--:--:--]");
+    (discard) snprintf(gLineChip, sizeof gLineChip, "[ln:1:1]");
+    (discard) snprintf(gTimeChip, sizeof gTimeChip, "[--:--:--]");
     gWarningText[0] = '\0';
     gWarningLabel[0] = '\0';
 }
@@ -1757,8 +1757,8 @@ static bool tabAdmit(const char *path, const char *name) {
         || strlen(name) >= sizeof gTabs[0].label || !tabReserve(gTabCount + 1u))
         return false;
     EditorTab *tab = &gTabs[gTabCount];
-    (fn) snprintf((*tab).path, sizeof (*tab).path, "%s", path);
-    (fn) snprintf((*tab).label, sizeof (*tab).label, "%s", name);
+    (discard) snprintf((*tab).path, sizeof (*tab).path, "%s", path);
+    (discard) snprintf((*tab).label, sizeof (*tab).label, "%s", name);
     ++gTabCount;
     return true;
 }
@@ -1835,7 +1835,7 @@ static bool fileLoad(FileText *file, const char *path) {
     *file = (FileText) {0};
     const char *slash = strrchr(path, '/');
     const char *base = slash != nullptr ? slash + 1 : path;
-    (fn) snprintf((*file).name, sizeof (*file).name, "%s", base);
+    (discard) snprintf((*file).name, sizeof (*file).name, "%s", base);
     struct stat initial;
     if (lstat(path, &initial) != 0 || !S_ISREG(initial.st_mode))
         return false;
@@ -2272,7 +2272,7 @@ static bool fileSave(FileText *file, const char *path) {
         ok = rename(temporary, path) == 0;
     if (!ok) {
         int savedErrno = errno;
-        (fn) unlink(temporary);
+        (discard) unlink(temporary);
         errno = savedErrno;
         THROW("semicolon: staged save failed; edits remain unsaved");
         return false;
@@ -2429,7 +2429,7 @@ static TerminalText *chip(const char *label) {
     TerminalText *text = TerminalText(label);
     if (text == nullptr)
         return nullptr;
-    (fn) TerminalText_setBrackets(text, '[', ']');
+    (discard) TerminalText_setBrackets(text, '[', ']');
     return text;
 }
 
@@ -2437,7 +2437,7 @@ static TerminalText *plain(const char *label, u32 color) {
     TerminalText *text = TerminalText(label);
     if (text == nullptr)
         return nullptr;
-    (fn) TerminalText_setForegroundColor(text, color);
+    (discard) TerminalText_setForegroundColor(text, color);
     return text;
 }
 
@@ -2473,7 +2473,7 @@ static fn copyCellsEllipsis(const char *source, bytes maxCells, char *out, bytes
     }
     bytes length = strlen(source);
     if (cellsOf(source, length) <= maxCells) {
-        (fn) snprintf(out, size, "%s", source);
+        (discard) snprintf(out, size, "%s", source);
         return;
     }
     if (maxCells == 0u) {
@@ -2530,9 +2530,9 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
         EditorTab *record = &gTabs[i];
         (*record).view = nullptr;
         bool open = i == gActiveTabIndex;
-        (fn) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
+        (discard) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
                         fileIcon((*record).label), (*record).label);
-        (fn) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
+        (discard) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
         const char *shown = (*record).shown;
         TerminalText *tab = chip(shown);
         if (tab == nullptr) {
@@ -2550,15 +2550,15 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
             }
             copyCellsEllipsis(shown, available - 2u, (*record).shown,
                               sizeof (*record).shown);
-            (fn) TerminalText_setText(tab, (*record).shown, strlen((*record).shown));
+            (discard) TerminalText_setText(tab, (*record).shown, strlen((*record).shown));
             cells = TerminalText_measure(tab);
         }
         (*record).x = used;
         (*record).width = cells;
         (*record).view = tab;
-        (fn) TerminalText_setForegroundColor(tab, open ? COL_TEXT : COL_MUTED);
+        (discard) TerminalText_setForegroundColor(tab, open ? COL_TEXT : COL_MUTED);
         if (open)
-            (fn) TerminalText_setBackgroundColor(tab, COL_SELECT);
+            (discard) TerminalText_setBackgroundColor(tab, COL_SELECT);
         (*record).child = TerminalPanel_addText(
             bar, tab, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
         if (!TerminalPanel_isChildId((*record).child)) {
@@ -2570,7 +2570,7 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
         if (used >= width)
             break;
     }
-    (fn) TerminalPanel_setForegroundColor(bar, COL_TEXT);
+    (discard) TerminalPanel_setForegroundColor(bar, COL_TEXT);
     return bar;
 }
 
@@ -2586,14 +2586,14 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
     // project/position/time/encoding chips, with transparent cells between them. The
     // empty cells are what keeps the whole floor draggable without drawing a line.
     TerminalText *codeMode = chip("();");
-    (fn) TerminalText_setForegroundColor(codeMode, COL_ACCENT);
-    (fn) TerminalText_setBackgroundColor(codeMode, COL_SELECT);
+    (discard) TerminalText_setForegroundColor(codeMode, COL_ACCENT);
+    (discard) TerminalText_setBackgroundColor(codeMode, COL_SELECT);
     if (!putText(bar, codeMode, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 5))) {
         TerminalPanel_free(bar);
         return nullptr;
     }
     TerminalText *agentsMode = chip(">w<");
-    (fn) TerminalText_setForegroundColor(agentsMode, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(agentsMode, COL_MUTED);
     if (!putText(bar, agentsMode, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 5))
         || !putText(bar, plain(" ", COL_TEXT), TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 1))) {
         TerminalPanel_free(bar);
@@ -2614,7 +2614,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
                   sizeof gBreadcrumb);
     TerminalText *crumb = chip(gBreadcrumb);
     (*scene).breadcrumb = crumb;
-    (fn) TerminalText_setForegroundColor(crumb, COL_TEXT);
+    (discard) TerminalText_setForegroundColor(crumb, COL_TEXT);
     if (!putText(bar, crumb, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, crumbCells))) {
         TerminalPanel_free(bar);
         return nullptr;
@@ -2622,24 +2622,24 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
     // Placed from the right edge inward: encoding, clock, position, project. The order is
     // the design's, and each extent is fixed so the row never reflows as the numbers grow.
     TerminalText *encoding = chip("utf-8");
-    (fn) TerminalText_setForegroundColor(encoding, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(encoding, COL_MUTED);
     if (!putText(bar, encoding, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 7))
         || !putText(bar, plain(" ", COL_TEXT), TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))) {
         TerminalPanel_free(bar);
         return nullptr;
     }
-    (fn) snprintf(gTimeChip, sizeof gTimeChip, "[--:--:--]");
+    (discard) snprintf(gTimeChip, sizeof gTimeChip, "[--:--:--]");
     TerminalText *clockChip = TerminalText_1(gTimeChip);
-    (fn) TerminalText_setForegroundColor(clockChip, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(clockChip, COL_MUTED);
     (*scene).timeChip = clockChip;
     if (!putText(bar, clockChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 10))
         || !putText(bar, plain(" ", COL_TEXT), TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))) {
         TerminalPanel_free(bar);
         return nullptr;
     }
-    (fn) snprintf(gLineChip, sizeof gLineChip, "[ln:1:1]");
+    (discard) snprintf(gLineChip, sizeof gLineChip, "[ln:1:1]");
     TerminalText *lineChip = TerminalText_1(gLineChip);
-    (fn) TerminalText_setForegroundColor(lineChip, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(lineChip, COL_MUTED);
     (*scene).lineChip = lineChip;
     if (!putText(bar, lineChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT,
                                                  TUI_LINE_CHIP_CELLS))
@@ -2647,16 +2647,16 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
         TerminalPanel_free(bar);
         return nullptr;
     }
-    (fn) snprintf(gProjectChip, sizeof gProjectChip, "[%s]", projectRootName());
+    (discard) snprintf(gProjectChip, sizeof gProjectChip, "[%s]", projectRootName());
     TerminalText *projectChip = TerminalText_1(gProjectChip);
-    (fn) TerminalText_setForegroundColor(projectChip, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(projectChip, COL_MUTED);
     (*scene).projectChip = projectChip;
     if (!putText(bar, projectChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT,
                                                     TUI_PROJECT_CHIP_CELLS))) {
         TerminalPanel_free(bar);
         return nullptr;
     }
-    (fn) TerminalPanel_setForegroundColor(bar, COL_TEXT);
+    (discard) TerminalPanel_setForegroundColor(bar, COL_TEXT);
     return bar;
 }
 
@@ -2755,7 +2755,7 @@ static bool ignorePatternAdd(const char *line) {
 
 static fn ignorePatternsReload() {
     char path[sizeof gIgnorePath];
-    (fn) snprintf(path, sizeof path, "%s/.gitignore", gRailRoot);
+    (discard) snprintf(path, sizeof path, "%s/.gitignore", gRailRoot);
     struct stat info;
     if (gOpenFile != nullptr && strcmp(gOpenPath, path) == 0) {
         u64 hash = UINT64_C(1469598103934665603);
@@ -2766,12 +2766,12 @@ static fn ignorePatternsReload() {
             }
         if (!gIgnoreFromOpen || strcmp(gIgnorePath, path) != 0 || hash != gOpenIgnoreHash) {
             ignorePatternsClear();
-            (fn) snprintf(gIgnorePath, sizeof gIgnorePath, "%s", path);
+            (discard) snprintf(gIgnorePath, sizeof gIgnorePath, "%s", path);
             gIgnoreStatValid = true;
             gIgnoreFromOpen = true;
             gOpenIgnoreHash = hash;
             for (bytes lineIndex = 0; lineIndex < (*gOpenFile).lineCount; ++lineIndex)
-                (fn) ignorePatternAdd((*gOpenFile).lines[lineIndex]);
+                (discard) ignorePatternAdd((*gOpenFile).lines[lineIndex]);
         }
         return;
     }
@@ -2783,7 +2783,7 @@ static fn ignorePatternsReload() {
         return;
     ignorePatternsClear();
     gIgnoreFromOpen = false;
-    (fn) snprintf(gIgnorePath, sizeof gIgnorePath, "%s", path);
+    (discard) snprintf(gIgnorePath, sizeof gIgnorePath, "%s", path);
     gIgnoreStatValid = exists;
     if (!exists)
         return;
@@ -2802,7 +2802,7 @@ static fn ignorePatternsReload() {
             break;
     }
     free(line);
-    (fn) fclose(file);
+    (discard) fclose(file);
 }
 
 static bool ignorePatternMatches(const IgnorePattern *pattern, const char *relative) {
@@ -2913,13 +2913,13 @@ static TerminalTreeNodeId railAddNode(TerminalTreeNodeId parent, const char *nam
     if (id == TERMINAL_TREE_NO_NODE)
         return TERMINAL_TREE_NO_NODE;
     RailEntry *entry = &gRailEntries[gRailEntryCount];
-    (fn) snprintf((*entry).label, sizeof (*entry).label, "%s", name);
-    (fn) snprintf((*entry).path, sizeof (*entry).path, "%s", path);
+    (discard) snprintf((*entry).label, sizeof (*entry).label, "%s", name);
+    (discard) snprintf((*entry).path, sizeof (*entry).path, "%s", path);
     (*entry).parent = parent;
     (*entry).loaded = false;
     (*entry).folder = folder;
     ++gRailEntryCount;
-    (fn) TerminalTreeView_setLabel(gRail, id, (*entry).label);
+    (discard) TerminalTreeView_setLabel(gRail, id, (*entry).label);
     return id;
 }
 
@@ -2933,7 +2933,7 @@ static bool railReadChildren(TerminalTreeNodeId id) {
         return true;
     (*entry).loaded = true;
     char parentPath[1024];
-    (fn) snprintf(parentPath, sizeof parentPath, "%s", (*entry).path);
+    (discard) snprintf(parentPath, sizeof parentPath, "%s", (*entry).path);
     DIR *directory = opendir(parentPath);
     if (directory == nullptr)
         return false;
@@ -2947,7 +2947,7 @@ static bool railReadChildren(TerminalTreeNodeId id) {
         if (strlen((*item).d_name) >= TUI_RAIL_TEXT)
             continue;
         char child[1024];
-        (fn) snprintf(child, sizeof child, "%s/%s", parentPath, (*item).d_name);
+        (discard) snprintf(child, sizeof child, "%s/%s", parentPath, (*item).d_name);
         struct stat info;
         if (stat(child, &info) != 0)
             continue;
@@ -2964,18 +2964,18 @@ static bool railReadChildren(TerminalTreeNodeId id) {
             found = grown;
             capacity = next;
         }
-        (fn) snprintf(found[count].name, sizeof found[count].name, "%s", (*item).d_name);
+        (discard) snprintf(found[count].name, sizeof found[count].name, "%s", (*item).d_name);
         found[count].folder = folder;
         ++count;
     }
-    (fn) closedir(directory);
+    (discard) closedir(directory);
     if (count > 1u)
         qsort(found, count, sizeof(DirEntry), compareDirEntries);
     // The entry array may move as children are added, so nothing taken above is used here.
     for (bytes index = 0; index < count; ++index) {
         char child[1024];
-        (fn) snprintf(child, sizeof child, "%s/%s", parentPath, found[index].name);
-        (fn) railAddNode(id, found[index].name, child, found[index].folder);
+        (discard) snprintf(child, sizeof child, "%s/%s", parentPath, found[index].name);
+        (discard) railAddNode(id, found[index].name, child, found[index].folder);
     }
     free(found);
     return true;
@@ -3008,13 +3008,13 @@ static TerminalTreeNodeId railRevealPath(const char *path) {
         at += length;
         if (*at == '/')
             ++at;
-        (fn) railReadChildren(current);
+        (discard) railReadChildren(current);
         TerminalTreeNodeId child = railFindChild(current, component);
         if (child == TERMINAL_TREE_NO_NODE)
             return TERMINAL_TREE_NO_NODE;
         current = child;
         if (*at != '\0')
-            (fn) TerminalTreeView_setExpanded(gRail, current, true);
+            (discard) TerminalTreeView_setExpanded(gRail, current, true);
     }
     return current;
 }
@@ -3068,18 +3068,18 @@ static fn breadcrumbFor(const char *path, char *out, bytes size) {
     rootName = rootName == nullptr ? gRailRoot : rootName + 1u;
     if (!inside) {
         if (count >= 2) {
-            (fn) snprintf(out, size, "… > %.*s > %.*s",
+            (discard) snprintf(out, size, "… > %.*s > %.*s",
                             (int) lastLength[0], last[0],
                             (int) lastLength[1], last[1]);
         } else if (count == 1) {
-            (fn) snprintf(out, size, "… > %.*s", (int) lastLength[1], last[1]);
+            (discard) snprintf(out, size, "… > %.*s", (int) lastLength[1], last[1]);
         } else {
-            (fn) snprintf(out, size, "…");
+            (discard) snprintf(out, size, "…");
         }
         return;
     }
     if (count == 0) {
-        (fn) snprintf(out, size, "%s", rootName);
+        (discard) snprintf(out, size, "%s", rootName);
         return;
     }
     if (count <= 4) {
@@ -3098,13 +3098,13 @@ static fn breadcrumbFor(const char *path, char *out, bytes size) {
             }
         }
         spaced[written] = '\0';
-        (fn) snprintf(out, size, "%s > %s", rootName, spaced);
+        (discard) snprintf(out, size, "%s > %s", rootName, spaced);
         return;
     }
     // Spaced separators, because the crumb is read as words rather than parsed as a path.
     // The design also shows a trailing `::symbol`; nothing here resolves a symbol yet, so
     // the crumb stops at the file rather than inventing one.
-    (fn) snprintf(out, size, "%s > %.*s > … > %.*s > %.*s",
+    (discard) snprintf(out, size, "%s > %.*s > … > %.*s > %.*s",
                     rootName,
                     (int) firstLength[0], first[0],
                     (int) lastLength[0], last[0],
@@ -3159,21 +3159,21 @@ static bool openFile(const char *path, TerminalTreeNodeId node) {
     }
     gActiveTabIndex = target;
     gTabReveal = true;
-    (fn) snprintf(gOpenPath, sizeof gOpenPath, "%s", path);
+    (discard) snprintf(gOpenPath, sizeof gOpenPath, "%s", path);
     if (gRail != nullptr) {
-        (fn) TerminalTreeView_setSelected(gRail, node);
-        (fn) TerminalTreeView_reveal(gRail, node);
+        (discard) TerminalTreeView_setSelected(gRail, node);
+        (discard) TerminalTreeView_reveal(gRail, node);
     }
     gResetView = !existing;
     if (gScene != nullptr) {
         sceneMarkdownSource(gScene, gOpenFile);
         if (gTabs[target].preview && (*gScene).markdownFile)
-            (fn) sceneSetMarkdownMode(gScene, true);
+            (discard) sceneSetMarkdownMode(gScene, true);
         else if ((*gScene).markdownFile)
-            (fn) sceneSetMarkdownMode(gScene, false);
+            (discard) sceneSetMarkdownMode(gScene, false);
         breadcrumbFor(path, gBreadcrumb, sizeof gBreadcrumb);
         if ((*gScene).breadcrumb != nullptr)
-            (fn) TerminalText_setText((*gScene).breadcrumb, gBreadcrumb, strlen(gBreadcrumb));
+            (discard) TerminalText_setText((*gScene).breadcrumb, gBreadcrumb, strlen(gBreadcrumb));
         syncTabViews(gScene);
     }
     if (opened.lineStorage != nullptr)
@@ -3224,14 +3224,14 @@ static fn syncTabViews(Scene *scene) {
     for (bytes index = 0; index < gTabCount; ++index) {
         EditorTab *record = &gTabs[index];
         TerminalText *view = (*record).view;
-        (fn) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
+        (discard) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
                         fileIcon((*record).label), (*record).label);
         if (view == nullptr) {
             view = chip((*record).display);
             if (view == nullptr)
                 continue;
         } else {
-            (fn) TerminalText_setText(view, (*record).display, strlen((*record).display));
+            (discard) TerminalText_setText(view, (*record).display, strlen((*record).display));
         }
         if (index < gTabFirst || used >= width || width - used < 5u) {
             (*record).x = used;
@@ -3239,14 +3239,14 @@ static fn syncTabViews(Scene *scene) {
             if ((*record).view == nullptr)
                 TerminalText_free(view);
             else {
-                (fn) TerminalText_setText(view, "", 0u);
-                (fn) TerminalText_setBrackets(view, 0u, 0u);
-                (fn) TerminalPanel_setAnchor((*scene).header, (*record).child,
+                (discard) TerminalText_setText(view, "", 0u);
+                (discard) TerminalText_setBrackets(view, 0u, 0u);
+                (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
                                                TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
             }
             continue;
         }
-        (fn) TerminalText_setBrackets(view, '[', ']');
+        (discard) TerminalText_setBrackets(view, '[', ']');
         bytes cells = TerminalText_measure(view);
         if (used + cells > width) {
             bytes available = width > used ? width - used : 0u;
@@ -3254,9 +3254,9 @@ static fn syncTabViews(Scene *scene) {
                 if ((*record).view == nullptr) {
                     TerminalText_free(view);
                 } else {
-                    (fn) TerminalText_setText(view, "", 0u);
-                    (fn) TerminalText_setBrackets(view, 0u, 0u);
-                    (fn) TerminalPanel_setAnchor((*scene).header, (*record).child,
+                    (discard) TerminalText_setText(view, "", 0u);
+                    (discard) TerminalText_setBrackets(view, 0u, 0u);
+                    (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
                                                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
                 }
                 (*record).x = used;
@@ -3266,12 +3266,12 @@ static fn syncTabViews(Scene *scene) {
             copyCellsEllipsis((*record).display, available - 4u, (*record).shown,
                               sizeof (*record).shown);
             bytes shownLength = strlen((*record).shown);
-            (fn) snprintf((*record).shown + shownLength, sizeof (*record).shown - shownLength,
+            (discard) snprintf((*record).shown + shownLength, sizeof (*record).shown - shownLength,
                             " \uf00d");
-            (fn) TerminalText_setText(view, (*record).shown, strlen((*record).shown));
+            (discard) TerminalText_setText(view, (*record).shown, strlen((*record).shown));
             cells = TerminalText_measure(view);
         } else {
-            (fn) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
+            (discard) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
         }
         (*record).x = used;
         (*record).width = cells;
@@ -3285,12 +3285,12 @@ static fn syncTabViews(Scene *scene) {
             }
             (*record).view = view;
         } else {
-            (fn) TerminalPanel_setAnchor((*scene).header, (*record).child,
+            (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
         }
         bool active = !gRunSelected && index == gActiveTabIndex;
-        (fn) TerminalText_setForegroundColor(view, active ? COL_TEXT : COL_MUTED);
-        (fn) TerminalText_setBackgroundColor(view, active ? COL_SELECT
+        (discard) TerminalText_setForegroundColor(view, active ? COL_TEXT : COL_MUTED);
+        (discard) TerminalText_setBackgroundColor(view, active ? COL_SELECT
                                                             : TERMINAL_COLOR_DEFAULT);
         if (active)
             (*scene).activeTab = view;
@@ -3300,7 +3300,7 @@ static fn syncTabViews(Scene *scene) {
         if (appendRunTab)
             (*scene).runTabId = TerminalPanel_addText((*scene).header, (*scene).runTab,
                                                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
-        (fn) snprintf((*scene).runTabText, sizeof (*scene).runTabText,
+        (discard) snprintf((*scene).runTabText, sizeof (*scene).runTabText,
                         "%s %s  \uf00d", gRunStatus, gRunLabel);
         if ((*scene).runTab == nullptr) {
             (*scene).runTab = chip((*scene).runTabText);
@@ -3314,38 +3314,38 @@ static fn syncTabViews(Scene *scene) {
                 }
             }
         } else {
-            (fn) TerminalText_setText((*scene).runTab, (*scene).runTabText,
+            (discard) TerminalText_setText((*scene).runTab, (*scene).runTabText,
                                         strlen((*scene).runTabText));
         }
         if ((*scene).runTab != nullptr) {
             bytes available = width > used ? width - used : 0u;
             if (gTabCount < gTabFirst || available < 5u) {
                 gRunTabWidth = 0u;
-                (fn) TerminalText_setText((*scene).runTab, "", 0u);
-                (fn) TerminalText_setBrackets((*scene).runTab, 0u, 0u);
-                (fn) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
+                (discard) TerminalText_setText((*scene).runTab, "", 0u);
+                (discard) TerminalText_setBrackets((*scene).runTab, 0u, 0u);
+                (discard) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
                                                TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
                 return;
             }
-            (fn) TerminalText_setBrackets((*scene).runTab, '[', ']');
+            (discard) TerminalText_setBrackets((*scene).runTab, '[', ']');
             bytes cells = TerminalText_measure((*scene).runTab);
             if (cells > available && available >= 5u) {
                 copyCellsEllipsis((*scene).runTabText, available - 4u,
                                   (*scene).runTabShown, sizeof (*scene).runTabShown);
                 bytes shownLength = strlen((*scene).runTabShown);
-                (fn) snprintf((*scene).runTabShown + shownLength,
+                (discard) snprintf((*scene).runTabShown + shownLength,
                                 sizeof (*scene).runTabShown - shownLength, " \uf00d");
-                (fn) TerminalText_setText((*scene).runTab, (*scene).runTabShown,
+                (discard) TerminalText_setText((*scene).runTab, (*scene).runTabShown,
                                             strlen((*scene).runTabShown));
                 cells = TerminalText_measure((*scene).runTab);
             }
             gRunTabX = used;
             gRunTabWidth = cells <= available ? cells : 0u;
-            (fn) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
+            (discard) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
-            (fn) TerminalText_setForegroundColor((*scene).runTab,
+            (discard) TerminalText_setForegroundColor((*scene).runTab,
                                                     gRunSelected ? COL_TEXT : COL_MUTED);
-            (fn) TerminalText_setBackgroundColor((*scene).runTab,
+            (discard) TerminalText_setBackgroundColor((*scene).runTab,
                                                     gRunSelected ? COL_SELECT
                                                                  : TERMINAL_COLOR_DEFAULT);
         }
@@ -3419,7 +3419,7 @@ static bool tabPointerPress(bytes x, bytes y, TerminalPointerButton button) {
         if (button == TERMINAL_BUTTON_MIDDLE || x + 2u >= gRunTabX + gRunTabWidth) {
             runStop();
             if (gScene != nullptr && (*gScene).runTab != nullptr) {
-                (fn) TerminalPanel_detachText((*gScene).header, (*gScene).runTabId);
+                (discard) TerminalPanel_detachText((*gScene).header, (*gScene).runTabId);
                 TerminalText_free((*gScene).runTab);
                 (*gScene).runTab = nullptr;
                 (*gScene).runTabId = (TerminalChildId) {0};
@@ -3474,26 +3474,26 @@ static fn cachePathFor(const char *root, char *out, bytes size) {
     }
     const char *override = getenv("SEMICOLON_STATE");
     if (override != nullptr && *override != '\0') {
-        (fn) snprintf(out, size, "%s/%016llx.state", override, (unsigned long long) hash);
+        (discard) snprintf(out, size, "%s/%016llx.state", override, (unsigned long long) hash);
         return;
     }
     const char *xdg = getenv("XDG_STATE_HOME");
     if (xdg != nullptr && *xdg != '\0') {
-        (fn) snprintf(out, size, "%s/semicolon/%016llx.state", xdg,
+        (discard) snprintf(out, size, "%s/semicolon/%016llx.state", xdg,
                         (unsigned long long) hash);
         return;
     }
     const char *home = getenv("HOME");
     if (home == nullptr)
         home = ".";
-    (fn) snprintf(out, size, "%s/%s/%016llx.state", home, TUI_STATE_DIR,
+    (discard) snprintf(out, size, "%s/%s/%016llx.state", home, TUI_STATE_DIR,
                     (unsigned long long) hash);
 }
 
 // mkdir -p, without a shell: a state directory that does not exist yet is not an error.
 static bool ensureDirectory(const char *path) {
     char buffer[1024];
-    (fn) snprintf(buffer, sizeof buffer, "%s", path);
+    (discard) snprintf(buffer, sizeof buffer, "%s", path);
     for (char *at = buffer + 1; *at != '\0'; ++at) {
         if (*at != '/')
             continue;
@@ -3533,7 +3533,7 @@ static fn cacheLoad(const char *root) {
         if (strncmp(line, "root ", 5) == 0)
             sameRoot = strcmp(line + 5, root) == 0;
         else if (strncmp(line, "open ", 5) == 0)
-            (fn) snprintf(opened, sizeof opened, "%s", line + 5);
+            (discard) snprintf(opened, sizeof opened, "%s", line + 5);
         else if (strncmp(line, "markdown-preview ", 17) == 0) {
             gCachedMarkdownPreview = strtoul(line + 17, nullptr, 10) != 0;
             gCachedMarkdownModeValid = true;
@@ -3550,11 +3550,11 @@ static fn cacheLoad(const char *root) {
             cachedAccentValid = parsePackedHex(line + 7, &cachedAccent);
         }
     }
-    (fn) fclose(handle);
+    (discard) fclose(handle);
     if (!sameRoot)
         return;                                   // a hash collision, or a reused directory
     if (opened[0] != '\0')
-        (fn) snprintf(gCachedOpen, sizeof gCachedOpen, "%s", opened);
+        (discard) snprintf(gCachedOpen, sizeof gCachedOpen, "%s", opened);
     gCachedRail = width;
     if (cachedAccentValid && !gAccentOverride)
         gAccentColor = cachedAccent;
@@ -3568,7 +3568,7 @@ static fn cacheSave() {
     char path[1024];
     cachePathFor(gRailRoot, path, sizeof path);
     char directory[1024];
-    (fn) snprintf(directory, sizeof directory, "%s", path);
+    (discard) snprintf(directory, sizeof directory, "%s", path);
     char *slash = strrchr(directory, '/');
     if (slash != nullptr) {
         *slash = '\0';
@@ -3576,7 +3576,7 @@ static fn cacheSave() {
             return;
     }
     char staged[1100];
-    (fn) snprintf(staged, sizeof staged, "%s.tmp", path);
+    (discard) snprintf(staged, sizeof staged, "%s.tmp", path);
     FILE *handle = fopen(staged, "w");
     if (handle == nullptr)
         return;
@@ -3597,7 +3597,7 @@ static fn cacheSave() {
     bool ok = fflush(handle) == 0;
     ok = fclose(handle) == 0 && ok;
     if (!ok || rename(staged, path) != 0)
-        (fn) remove(staged);
+        (discard) remove(staged);
 }
 
 // The file to open when nothing else names one: the root's first regular file in sorted
@@ -3613,17 +3613,17 @@ static bool firstFileIn(const char *root, char *out, bytes size) {
         if ((*item).d_name[0] == '.' || strlen((*item).d_name) >= TUI_RAIL_TEXT)
             continue;
         char child[1024];
-        (fn) snprintf(child, sizeof child, "%s/%s", root, (*item).d_name);
+        (discard) snprintf(child, sizeof child, "%s/%s", root, (*item).d_name);
         struct stat info;
         if (stat(child, &info) != 0 || !S_ISREG(info.st_mode))
             continue;
         if (best[0] == '\0' || strcasecmp((*item).d_name, best) < 0)
-            (fn) snprintf(best, sizeof best, "%s", (*item).d_name);
+            (discard) snprintf(best, sizeof best, "%s", (*item).d_name);
     }
-    (fn) closedir(directory);
+    (discard) closedir(directory);
     if (best[0] == '\0')
         return false;
-    (fn) snprintf(out, size, "%s/%s", root, best);
+    (discard) snprintf(out, size, "%s/%s", root, best);
     return true;
 }
 
@@ -3631,7 +3631,7 @@ static bool firstFileIn(const char *root, char *out, bytes size) {
 // revealed down the tree. Nothing recursive happens here - the rest of the project is
 // read when a folder is opened.
 static fn railBuild(const char *root) {
-    (fn) snprintf(gRailRoot, sizeof gRailRoot, "%s", root);
+    (discard) snprintf(gRailRoot, sizeof gRailRoot, "%s", root);
     gRail = TerminalTreeView();
     if (gRail == nullptr)
         return;
@@ -3642,8 +3642,8 @@ static fn railBuild(const char *root) {
     gRailRootNode = railAddNode(TERMINAL_TREE_NO_NODE, name, root, true);
     if (gRailRootNode == TERMINAL_TREE_NO_NODE)
         return;
-    (fn) railReadChildren(gRailRootNode);
-    (fn) TerminalTreeView_setExpanded(gRail, gRailRootNode, true);
+    (discard) railReadChildren(gRailRootNode);
+    (discard) TerminalTreeView_setExpanded(gRail, gRailRootNode, true);
 }
 
 // Compose one rail row: indentation, the fold marker, and the name. Presentation lives
@@ -3671,11 +3671,11 @@ static fn railFormat(char *out, bytes size, TerminalTreeRow row, bytes width) {
     }
     // Disclosure shapes stay Unicode through the wide-character curses device boundary.
     if (row.folder)
-        (fn) snprintf(out + at, size - at, "%s %s %s", row.expanded ? "⌄" : "›",
+        (discard) snprintf(out + at, size - at, "%s %s %s", row.expanded ? "⌄" : "›",
                          gNerdIcons ? (row.expanded ? "\uf07c" : "\uf07b") : "[]",
                          row.label);
     else
-        (fn) snprintf(out + at, size - at, "  %s %s", fileIcon(row.label), row.label);
+        (discard) snprintf(out + at, size - at, "  %s %s", fileIcon(row.label), row.label);
     // Truncate on a CELL boundary and say so with one ellipsis: a row that silently loses
     // its tail cannot be told apart from a row with a shorter name.
     bytes available = width > 2u ? width - 2u : 0u;
@@ -3706,7 +3706,7 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
     // already fit.
     // The pinned root lives in the chrome. The viewport reserves that tree row so
     // scrolling and the last child still agree on the number of visible body rows.
-    (fn) TerminalTreeView_setViewportRows(gRail, visible + 1u);
+    (discard) TerminalTreeView_setViewportRows(gRail, visible + 1u);
     // `first` and `shown` are the TREE's own coordinates; `visible` above is how many rows
     // the panel has to give it. Two different questions, so two different names.
     bytes first = TerminalTreeView_scrollRow(gRail);
@@ -3728,8 +3728,8 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
         if (row == nullptr)
             continue;
         if (first + index + 1u >= shown) {
-            (fn) TerminalText_setText(row, gEmptyLine, 0);
-            (fn) TerminalText_setBackgroundColor(row, TERMINAL_COLOR_DEFAULT);
+            (discard) TerminalText_setText(row, gEmptyLine, 0);
+            (discard) TerminalText_setBackgroundColor(row, TERMINAL_COLOR_DEFAULT);
             continue;
         }
         TerminalTreeRow record = TerminalTreeView_rowAt(gRail, first + index + 1u);
@@ -3743,11 +3743,11 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
             ++rowCells;
         }
         (*scene).railText[index][rowLength] = '\0';
-        (fn) TerminalText_setText(row, (*scene).railText[index],
+        (discard) TerminalText_setText(row, (*scene).railText[index],
                                     rowLength);
-        (fn) TerminalText_setForegroundColor(row, 0xFFFFFFFFu);
+        (discard) TerminalText_setForegroundColor(row, 0xFFFFFFFFu);
         // The open file is the selection, and the tint is the one highlight in the shell.
-        (fn) TerminalText_setBackgroundColor(row, record.selected ? COL_SELECT
+        (discard) TerminalText_setBackgroundColor(row, record.selected ? COL_SELECT
                                                                    : TERMINAL_COLOR_DEFAULT);
     }
 }
@@ -3758,9 +3758,9 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
 // survive because only the owned foreground plane changes. No allocation or IO.
 static fn paintRailColors(Scene *scene, TerminalCanvas *canvas,
                             bool havePointer, bytes pointerX, bytes pointerY) {
-    (fn) havePointer;
-    (fn) pointerX;
-    (fn) pointerY;
+    (discard) havePointer;
+    (discard) pointerX;
+    (discard) pointerY;
     bytes width = TerminalCanvas_getWidth(canvas);
     bytes height = TerminalCanvas_getHeight(canvas);
     bytes railEnd = (*scene).railWidth < width ? (*scene).railWidth : width;
@@ -3768,7 +3768,7 @@ static fn paintRailColors(Scene *scene, TerminalCanvas *canvas,
         TerminalTreeRow root = TerminalTreeView_rowAt(gRail, 0u);
         char title[TUI_RAIL_TEXT];
         char clipped[TUI_RAIL_TEXT];
-        (fn) snprintf(title, sizeof title, " %s %s %s",
+        (discard) snprintf(title, sizeof title, " %s %s %s",
                         root.expanded ? "⌄" : "›",
                         gNerdIcons ? (root.expanded ? "\uf07c" : "\uf07b") : "[]",
                         root.label);
@@ -3862,7 +3862,7 @@ static TerminalPanel *buildRail(Scene *scene, bytes rowCount) {
         (*scene).railRows[i] = row;
     }
     (*scene).railRowCount = rowCount;
-    (fn) TerminalPanel_setForegroundColor(rail, COL_TEXT);
+    (discard) TerminalPanel_setForegroundColor(rail, COL_TEXT);
     return rail;
 }
 
@@ -3919,8 +3919,8 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
     (*scene).markdownModeGap = 0u;
     // During the initial scene build gOpenFile is not assigned yet. The caller's
     // admitted file is supplied by sceneBuild after the controls have been wired.
-    (fn) TerminalText_setForegroundColor((*scene).codeMode, COL_MUTED);
-    (fn) TerminalText_setForegroundColor((*scene).previewMode, COL_MUTED);
+    (discard) TerminalText_setForegroundColor((*scene).codeMode, COL_MUTED);
+    (discard) TerminalText_setForegroundColor((*scene).previewMode, COL_MUTED);
     TerminalPanel *hintRow = TerminalPanel();
     TerminalPanel *modeRow = TerminalPanel();
     if ((*scene).languageHints == nullptr || (*scene).runHint == nullptr || (*scene).codeMode == nullptr
@@ -3975,14 +3975,14 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
         return nullptr;
     }
     modeRow = nullptr;
-    (fn) TerminalPanel_setForegroundColor(actions, COL_MUTED);
+    (discard) TerminalPanel_setForegroundColor(actions, COL_MUTED);
     if (!putPanel(code, rows, TerminalAnchor_0()) || !putPanel(code, actions, TerminalAnchor_0())) {
         TerminalPanel_free(editor);
         TerminalPanel_free(gutter);
         TerminalPanel_free(code);
         return nullptr;
     }
-    (fn) TerminalPanel_setLayout(code, TERMINAL_PANEL_LAYERED);
+    (discard) TerminalPanel_setLayout(code, TERMINAL_PANEL_LAYERED);
     (*scene).codeActions = actions;
     // The gutter is two spaces, a right-aligned per-file number, and a period; the reserved
     // two-cell gap after it keeps code aligned without rendering a divider at rest.
@@ -4021,7 +4021,7 @@ static TerminalPanel *buildWarningHeader(Scene *scene) {
     TerminalText *message = plain(gWarningText, COL_TEXT);
     (*scene).warningLabel = label;
     (*scene).warningText = message;
-    (fn) TerminalText_setForegroundColor(label, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(label, COL_MUTED);
     if (close == nullptr || label == nullptr || open == nullptr || message == nullptr
         || !putText(warning, close, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))
         || !putText(warning, label, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT,
@@ -4031,7 +4031,7 @@ static TerminalPanel *buildWarningHeader(Scene *scene) {
         TerminalPanel_free(warning);
         return nullptr;
     }
-    (fn) TerminalPanel_setForegroundColor(warning, COL_TEXT);
+    (discard) TerminalPanel_setForegroundColor(warning, COL_TEXT);
     return warning;
 }
 
@@ -4154,15 +4154,15 @@ static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes l
     for (bytes i = 0; i < (*scene).rowCount; ++i) {
         TuiRow *row = &(*scene).rows[i];
         if ((*scene).markdownFile && (*scene).preview) {
-            (fn) TerminalText_setText((*row).gutter, gEmptyLine, 0);
-            (fn) TerminalText_setText((*row).code, gEmptyLine, 0);
+            (discard) TerminalText_setText((*row).gutter, gEmptyLine, 0);
+            (discard) TerminalText_setText((*row).code, gEmptyLine, 0);
             continue;
         }
         if (i >= visible || first + i >= (*file).lineCount) {
             // Past the end: the gutter goes blank with the code, so the scroll-past
             // space reads as empty rather than as a continuation of the last line.
-            (fn) TerminalText_setText((*row).gutter, gEmptyLine, 0);
-            (fn) TerminalText_setText((*row).code, gEmptyLine, 0);
+            (discard) TerminalText_setText((*row).gutter, gEmptyLine, 0);
+            (discard) TerminalText_setText((*row).code, gEmptyLine, 0);
             continue;
         }
         bytes line = first + i;
@@ -4172,11 +4172,11 @@ static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes l
                                (int) (*scene).numberWidth, line + 1);
         if (written < 0)
             written = 0;
-        (fn) TerminalText_setText((*row).gutter, gGutter[i], (bytes) written);
+        (discard) TerminalText_setText((*row).gutter, gGutter[i], (bytes) written);
         const char *lineText = (*file).lines[line];
         bytes length = (*file).lineLengths[line];
         bytes skip = bytesForCells(lineText, length, left);
-        (fn) TerminalText_setText((*row).code, lineText + skip, length - skip);
+        (discard) TerminalText_setText((*row).code, lineText + skip, length - skip);
     }
     if ((*scene).lineChip != nullptr) {
         // The position chip is the CURSOR, not the viewport: line first, then the
@@ -4191,8 +4191,8 @@ static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes l
                 at = lineLength;
             column = cellsOf((*file).lines[(*file).cursorLine], at) + 1u;
         }
-        (fn) snprintf(gLineChip, sizeof gLineChip, "[ln:%zu:%zu]", line, column);
-        (fn) TerminalText_setText((*scene).lineChip, gLineChip, strlen(gLineChip));
+        (discard) snprintf(gLineChip, sizeof gLineChip, "[ln:%zu:%zu]", line, column);
+        (discard) TerminalText_setText((*scene).lineChip, gLineChip, strlen(gLineChip));
     }
 }
 
@@ -4219,7 +4219,7 @@ static fn sceneSetRailWidth(Scene *scene, bytes width) {
         && !TerminalPanel_setAnchor((*scene).header, (*scene).projectTextId,
                                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, titleCells))) {
         if ((*scene).railVisible)
-            (fn) TerminalPanel_setAnchor((*scene).root, (*scene).railId,
+            (discard) TerminalPanel_setAnchor((*scene).root, (*scene).railId,
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, oldWidth));
         return;
     }
@@ -4238,19 +4238,19 @@ static fn sceneUpdateEdgeRailHandle(Scene *scene) {
     (*scene).edgeRailHandle = !(*scene).railVisible;
     bytes handleCells = 0u;
     if ((*scene).gripChip != nullptr) {
-        (fn) TerminalText_setText((*scene).gripChip, "", 0u);
-        (fn) TerminalText_setForegroundColor((*scene).gripChip,
+        (discard) TerminalText_setText((*scene).gripChip, "", 0u);
+        (discard) TerminalText_setForegroundColor((*scene).gripChip,
                                                (*scene).edgeRailHandle ? COL_ACCENT : COL_MUTED);
     }
     if ((*scene).header != nullptr && TerminalPanel_isChildId((*scene).gripId))
-        (fn) TerminalPanel_setAnchor((*scene).header, (*scene).gripId,
+        (discard) TerminalPanel_setAnchor((*scene).header, (*scene).gripId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         handleCells));
     (*scene).headerLeftWidth = (*scene).railVisible ? (*scene).railWidth : handleCells;
     if ((*scene).header != nullptr && TerminalPanel_isChildId((*scene).projectTextId)) {
         bytes spacerCells = (*scene).headerLeftWidth > handleCells
                            ? (*scene).headerLeftWidth - handleCells : 0u;
-        (fn) TerminalPanel_setAnchor((*scene).header, (*scene).projectTextId,
+        (discard) TerminalPanel_setAnchor((*scene).header, (*scene).projectTextId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         spacerCells));
     }
@@ -4291,9 +4291,9 @@ static fn sceneSetGripHover(Scene *scene, bool hovered) {
     (*scene).gripHovered = hovered;
     if ((*scene).gripChip == nullptr)
         return;
-    (fn) TerminalText_setStyle((*scene).gripChip,
+    (discard) TerminalText_setStyle((*scene).gripChip,
                                  hovered ? TERMINAL_STYLE_BOLD : TERMINAL_STYLE_NONE);
-    (fn) TerminalText_setForegroundColor((*scene).gripChip, hovered ? COL_ACCENT : COL_MUTED);
+    (discard) TerminalText_setForegroundColor((*scene).gripChip, hovered ? COL_ACCENT : COL_MUTED);
 }
 
 // The warning is a real row only when it has something to say. Showing it moves the
@@ -4312,21 +4312,21 @@ static fn sceneSetWarning(Scene *scene, const char *text, const char *label) {
                         ? centreWidth - 1u - TUI_WARNING_LABEL_CELLS - 1u : 0u;
     char fitted[256];
     copyCellsEllipsis(message, messageCells, fitted, sizeof fitted);
-    (fn) snprintf(gWarningText, sizeof gWarningText, "%s", fitted);
-    (fn) snprintf(gWarningLabel, sizeof gWarningLabel, "%s", tag);
+    (discard) snprintf(gWarningText, sizeof gWarningText, "%s", fitted);
+    (discard) snprintf(gWarningLabel, sizeof gWarningLabel, "%s", tag);
     if ((*scene).warningText != nullptr)
-        (fn) TerminalText_setText((*scene).warningText, gWarningText, strlen(gWarningText));
+        (discard) TerminalText_setText((*scene).warningText, gWarningText, strlen(gWarningText));
     if ((*scene).warningLabel != nullptr) {
         if (tag[0] != '\0')
-            (fn) snprintf(gWarningLabelText, sizeof gWarningLabelText, "[%s]", tag);
+            (discard) snprintf(gWarningLabelText, sizeof gWarningLabelText, "[%s]", tag);
         else
             gWarningLabelText[0] = '\0';
-        (fn) TerminalText_setText((*scene).warningLabel, gWarningLabelText,
+        (discard) TerminalText_setText((*scene).warningLabel, gWarningLabelText,
                                     strlen(gWarningLabelText));
-        (fn) TerminalText_setBrackets((*scene).warningLabel, 0u, 0u);
+        (discard) TerminalText_setBrackets((*scene).warningLabel, 0u, 0u);
     }
     if ((*scene).centre != nullptr && TerminalPanel_isChildId((*scene).warningId))
-        (fn) TerminalPanel_setAnchor((*scene).centre, (*scene).warningId,
+        (discard) TerminalPanel_setAnchor((*scene).centre, (*scene).warningId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP,
                                                         visible ? 1u : 0u));
     (*scene).warningVisible = visible;
@@ -4351,13 +4351,13 @@ static bool sceneSetMarkdownMode(Scene *scene, bool preview) {
     (*scene).preview = preview;
     if (gActiveTabIndex < gTabCount)
         gTabs[gActiveTabIndex].preview = preview;
-    (fn) TerminalText_setForegroundColor((*scene).codeMode, preview ? COL_MUTED : COL_ACCENT);
-    (fn) TerminalText_setForegroundColor((*scene).previewMode, preview ? COL_ACCENT : COL_MUTED);
-    (fn) TerminalText_setBackgroundColor((*scene).codeMode, preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
-    (fn) TerminalText_setBackgroundColor((*scene).previewMode, preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
+    (discard) TerminalText_setForegroundColor((*scene).codeMode, preview ? COL_MUTED : COL_ACCENT);
+    (discard) TerminalText_setForegroundColor((*scene).previewMode, preview ? COL_ACCENT : COL_MUTED);
+    (discard) TerminalText_setBackgroundColor((*scene).codeMode, preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
+    (discard) TerminalText_setBackgroundColor((*scene).previewMode, preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
     if (preview) {
-        (fn) TerminalMarkdownView_setScroll((*scene).markdown, 0);
-        (fn) TerminalMarkdownView_setScrollX((*scene).markdown, 0);
+        (discard) TerminalMarkdownView_setScroll((*scene).markdown, 0);
+        (discard) TerminalMarkdownView_setScrollX((*scene).markdown, 0);
     }
     sceneMarkdownClearFeedback(scene);
     return true;
@@ -4423,7 +4423,7 @@ static fn sceneMarkdownClearCopied(Scene *scene) {
     if (scene == nullptr)
         return;
     if ((*scene).markdown != nullptr && (*scene).copiedBlock != TUI_MARKDOWN_NO_BLOCK)
-        (fn) TerminalMarkdownView_setCopied((*scene).markdown, (*scene).copiedBlock, false);
+        (discard) TerminalMarkdownView_setCopied((*scene).markdown, (*scene).copiedBlock, false);
     (*scene).copiedBlock = TUI_MARKDOWN_NO_BLOCK;
     (*scene).copiedUntilNs = 0u;
 }
@@ -4440,7 +4440,7 @@ static fn sceneMarkdownClearFeedback(Scene *scene) {
 static fn sceneMarkdownSetNotice(Scene *scene, const char *text) {
     if (scene == nullptr || text == nullptr)
         return;
-    (fn) snprintf((*scene).markdownNotice, sizeof (*scene).markdownNotice, "%s", text);
+    (discard) snprintf((*scene).markdownNotice, sizeof (*scene).markdownNotice, "%s", text);
     (*scene).markdownNoticeUntilNs = monotonicNowNs() + TUI_MARKDOWN_NOTICE_NS;
 }
 
@@ -4485,7 +4485,7 @@ static fn sceneMarkdownUpdateHover(Scene *scene, bytes pointerX, bytes pointerY,
         TerminalMarkdownView_clearHover((*scene).markdown);
         return;
     }
-    (fn) TerminalMarkdownView_setHover((*scene).markdown, row, column);
+    (discard) TerminalMarkdownView_setHover((*scene).markdown, row, column);
 }
 
 // Copy a fence through the REAL clipboard. The view projects the newline-separated
@@ -4516,7 +4516,7 @@ static bool sceneMarkdownCopyBlock(Scene *scene, bytes block) {
         return false;
     }
     sceneMarkdownClearCopied(scene);
-    (fn) TerminalMarkdownView_setCopied((*scene).markdown, block, true);
+    (discard) TerminalMarkdownView_setCopied((*scene).markdown, block, true);
     (*scene).copiedBlock = block;
     (*scene).copiedUntilNs = monotonicNowNs() + TUI_MARKDOWN_COPIED_NS;
     sceneMarkdownSetNotice(scene, "Copied to clipboard");
@@ -4563,10 +4563,10 @@ static bool sceneMarkdownPress(Scene *scene, bytes pointerX, bytes pointerY,
         TerminalMarkdownView_actionAt((*scene).markdown, row, column);
     switch (action.kind) {
         case TERMINAL_MARKDOWN_ACTION_COPY_CODE:
-            (fn) sceneMarkdownCopyBlock(scene, action.block);
+            (discard) sceneMarkdownCopyBlock(scene, action.block);
             return true;
         case TERMINAL_MARKDOWN_ACTION_LINK:
-            (fn) sceneMarkdownCopyLink(scene, action);
+            (discard) sceneMarkdownCopyLink(scene, action);
             return true;
         case TERMINAL_MARKDOWN_ACTION_NONE:
         default:
@@ -4607,7 +4607,7 @@ static fn sceneRenderMarkdown(Scene *scene, TerminalCanvas *canvas, bytes railWi
                                                 contentRect.width, contentRect.height);
     if (!TerminalMarkdownView_setViewport((*scene).markdown, TerminalCanvas_getWidth(&content)))
         return;
-    (fn) TerminalMarkdownView_setVisibleRows((*scene).markdown,
+    (discard) TerminalMarkdownView_setVisibleRows((*scene).markdown,
                                                TerminalCanvas_getHeight(&content));
     TerminalCanvas_fill(&content, ' ', TerminalPen());
     TerminalMarkdownView_render((*scene).markdown, &content);
@@ -4924,7 +4924,7 @@ static bytes utf8Encode(u32 glyph, char *out) {
 // wide glyph can never be split by a diff boundary and no cell depends on where the
 // previous one left the cursor.
 static bool blitRun(any context, TerminalRun run) {
-    (fn) context;
+    (discard) context;
     for (bytes i = 0; i < run.length; ++i) {
         u32 glyph = run.cells != nullptr ? run.cells[i] : ' ';
         if (glyph == 0u) {
@@ -5021,7 +5021,7 @@ static fn presenterLeave() {
     presenterText("\033[0m\033[?7h\033[?25h\033[?1049l");
     presenterFlush();
     presenterForget();
-    (fn) fflush(stdout);
+    (discard) fflush(stdout);
 }
 
 // A blank screen with one line of plain text, outside any frame. Only the
@@ -5205,7 +5205,7 @@ static bool editorInsertUtf8(FileText *file, int key) {
             int next = getch();
             if (!utf8Continuation(next)) {
                 if (next != ERR)
-                    (fn) ungetch(next);
+                    (discard) ungetch(next);
                 break;
             }
             raw[got++] = (unsigned char) next;
@@ -5303,22 +5303,22 @@ static fn railClick(bytes y) {
         return;
     if (TerminalTreeView_isFolder(gRail, id)) {
         if (TerminalTreeView_isExpanded(gRail, id)) {
-            (fn) TerminalTreeView_setExpanded(gRail, id, false);
+            (discard) TerminalTreeView_setExpanded(gRail, id, false);
             return;
         }
         // Read BEFORE opening, so the rows exist by the time they become visible.
-        (fn) railReadChildren(id);
-        (fn) TerminalTreeView_setExpanded(gRail, id, true);
+        (discard) railReadChildren(id);
+        (discard) TerminalTreeView_setExpanded(gRail, id, true);
         return;
     }
     RailEntry *entry = railEntryFor(id);
     if (entry != nullptr)
-        (fn) openFile((*entry).path, id);
+        (discard) openFile((*entry).path, id);
 }
 
 static fn railScrollBy(long rows) {
     if (gRail != nullptr)
-        (fn) TerminalTreeView_scrollBy(gRail, rows);
+        (discard) TerminalTreeView_scrollBy(gRail, rows);
 }
 
 #define TUI_MOUSE_SGR (KEY_MAX + 1)
@@ -5374,7 +5374,7 @@ static bool readMouseSuffix(TerminalInput *input, bool sgr, bool blocking) {
     static const char *x10Prefix = "\x1b[M";
     const char *prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
-        (fn) TerminalInput_feed(input, (unsigned char) prefix[i]);
+        (discard) TerminalInput_feed(input, (unsigned char) prefix[i]);
     if (!blocking)
         timeout(TUI_MOUSE_SUFFIX_MS);
     bool ready = false;
@@ -5399,7 +5399,7 @@ static fn beginMouseSequence(TerminalInput *input, bool sgr) {
     static const char *x10Prefix = "\x1b[M";
     const char *prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
-        (fn) TerminalInput_feed(input, (unsigned char) prefix[i]);
+        (discard) TerminalInput_feed(input, (unsigned char) prefix[i]);
 }
 
 static TerminalPointerEvent ncursesMouseEvent() {
@@ -5482,11 +5482,11 @@ static bool isMouseContinuation(const TerminalInput *input, int key) {
 // part-way, because a device left inside a half-finished transaction is a device
 // left frozen.
 static fn frameBracket(any frameContext, TerminalPresentPhase phase) {
-    (fn) frameContext;
+    (discard) frameContext;
     if (phase == TERMINAL_PRESENT_BEGIN) {
         // Anything ncurses itself still has buffered (the keypad-mode string is the
         // one example) belongs to the device before our cells do.
-        (fn) fflush(stdout);
+        (discard) fflush(stdout);
         presenterText("\033[?2026h");
         return;
     }
@@ -5544,7 +5544,7 @@ static int dumpFrame(int width, int height, FileText *file) {
     // The dump renders the same scene, so it needs the same project: a rail that is empty
     // here would be a different frame from the one the shell shows.
     railBuild(gRailRoot);
-    (fn) railRevealPath(gOpenPath);
+    (discard) railRevealPath(gOpenPath);
     setSaveStatus(&scene, file);
     updateClock(&scene);
     sceneSyncRail(&scene, railVisibleRows(height));
@@ -5589,19 +5589,19 @@ static int runInputProbe() {
         return 1;
     signal(SIGINT, onSignal);
     signal(SIGTERM, onSignal);
-    (fn) cbreak();
-    (fn) noecho();
-    (fn) curs_set(0);
-    (fn) keypad(stdscr, true);
+    (discard) cbreak();
+    (discard) noecho();
+    (discard) curs_set(0);
+    (discard) keypad(stdscr, true);
     set_escdelay(25);
-    (fn) mousemask(0, nullptr);
-    (fn) define_key("\033[<", TUI_MOUSE_SGR);
-    (fn) define_key("\033[M", TUI_MOUSE_X10);
-    (fn) define_key("\033[A", KEY_UP);
-    (fn) define_key("\033[B", KEY_DOWN);
-    (fn) define_key("\033[C", KEY_RIGHT);
-    (fn) define_key("\033[D", KEY_LEFT);
-    (fn) mouseReporting(true);
+    (discard) mousemask(0, nullptr);
+    (discard) define_key("\033[<", TUI_MOUSE_SGR);
+    (discard) define_key("\033[M", TUI_MOUSE_X10);
+    (discard) define_key("\033[A", KEY_UP);
+    (discard) define_key("\033[B", KEY_DOWN);
+    (discard) define_key("\033[C", KEY_RIGHT);
+    (discard) define_key("\033[D", KEY_LEFT);
+    (discard) mouseReporting(true);
     erase();
     mvaddstr(0, 0, "input probe: wheel, swipe sideways, drag, press keys. Ctrl-C quits.");
     mvaddstr(1, 0, "a horizontal swipe shows wheel-left / wheel-right if the terminal sends it.");
@@ -5642,11 +5642,11 @@ static int runInputProbe() {
         }
         refresh();
     }
-    (fn) mouseReporting(false);
+    (discard) mouseReporting(false);
     runStop();
-    (fn) curs_set(1);
-    (fn) endwin();
-    (fn) delscreen(screen);
+    (discard) curs_set(1);
+    (discard) endwin();
+    (discard) delscreen(screen);
     return 0;
 }
 
@@ -5664,9 +5664,9 @@ static int runBackgroundProbe() {
         THROW("semicolon: terminal initialization failed");
         return 1;
     }
-    (fn) cbreak();
-    (fn) noecho();
-    (fn) notimeout(stdscr, false);
+    (discard) cbreak();
+    (discard) noecho();
+    (discard) notimeout(stdscr, false);
     set_escdelay(25);
     resolveDeviceBackground();
     endwin();
@@ -5705,43 +5705,43 @@ static int runTerminal(FileText *file) {
     // instead of the line discipline suspending the whole shell. Ctrl-C is therefore
     // handled explicitly as byte 3 in the event loop; SIGINT still covers a real
     // process signal sent by someone else.
-    (fn) raw();
-    (fn) noecho();
-    (fn) nonl();
-    (fn) curs_set(0);
-    (fn) mousemask(0, nullptr);   // ncurses' own mouse ABI is not used here
+    (discard) raw();
+    (discard) noecho();
+    (discard) nonl();
+    (discard) curs_set(0);
+    (discard) mousemask(0, nullptr);   // ncurses' own mouse ABI is not used here
     // keypad decodes the arrow and page keys; without it a keypress is just bytes
     // and there is no way to scroll from the keyboard at all.
-    (fn) keypad(stdscr, true);
-    (fn) notimeout(stdscr, false);
+    (discard) keypad(stdscr, true);
+    (discard) notimeout(stdscr, false);
     set_escdelay(25);
     // Bind the two mouse introducers so ncurses hands them over as one code instead
     // of trying to match the whole sequence against terminfo.
-    (fn) define_key("\033[<", TUI_MOUSE_SGR);
-    (fn) define_key("\033[M", TUI_MOUSE_X10);
+    (discard) define_key("\033[<", TUI_MOUSE_SGR);
+    (discard) define_key("\033[M", TUI_MOUSE_X10);
     // The cursor keys need binding too. A terminal in its normal mode sends CSI
     // (ESC [ C), but many terminfo entries only list the application-mode SS3 form
     // (ESC O C), so ncurses failed to match the arrows it actually receives and they
     // fell through as raw bytes. Both forms are bound to the same key codes.
-    (fn) define_key("\033[A", KEY_UP);
-    (fn) define_key("\033[B", KEY_DOWN);
-    (fn) define_key("\033[C", KEY_RIGHT);
-    (fn) define_key("\033[D", KEY_LEFT);
-    (fn) define_key("\033OA", KEY_UP);
-    (fn) define_key("\033OB", KEY_DOWN);
-    (fn) define_key("\033OC", KEY_RIGHT);
-    (fn) define_key("\033OD", KEY_LEFT);
-    (fn) define_key("\033[H", KEY_HOME);
-    (fn) define_key("\033[F", KEY_END);
-    (fn) define_key("\033[1~", KEY_HOME);
-    (fn) define_key("\033[4~", KEY_END);
+    (discard) define_key("\033[A", KEY_UP);
+    (discard) define_key("\033[B", KEY_DOWN);
+    (discard) define_key("\033[C", KEY_RIGHT);
+    (discard) define_key("\033[D", KEY_LEFT);
+    (discard) define_key("\033OA", KEY_UP);
+    (discard) define_key("\033OB", KEY_DOWN);
+    (discard) define_key("\033OC", KEY_RIGHT);
+    (discard) define_key("\033OD", KEY_LEFT);
+    (discard) define_key("\033[H", KEY_HOME);
+    (discard) define_key("\033[F", KEY_END);
+    (discard) define_key("\033[1~", KEY_HOME);
+    (discard) define_key("\033[4~", KEY_END);
     // Before the event loop owns the input stream: this reads the terminal's reply, so
     // it has to happen while nothing else is watching the same bytes.
     resolveDeviceBackground();
     timeout(TUI_POLL_MS);
     signal(SIGINT, onSignal);
     signal(SIGTERM, onSignal);
-    (fn) mouseReporting(true);
+    (discard) mouseReporting(true);
     // The device transaction is the host's from here on: the alternate screen,
     // autowrap off, the cursor hidden and a blank grid. ncurses keeps the keyboard
     // and the termios mode; it never sees a cell again.
@@ -5749,7 +5749,7 @@ static int runTerminal(FileText *file) {
     // The size is read from the tty every pass, so ncurses has no reason to resize
     // its own (never painted) window on a signal - and resizing it would mark it
     // touched, which is the one situation where getch would paint a screen we own.
-    (fn) signal(SIGWINCH, SIG_IGN);
+    (discard) signal(SIGWINCH, SIG_IGN);
 
     // The grid size is the tty's, read directly: ncurses caches a size it only
     // refreshes on its own resize path, and this host decides its geometry itself.
@@ -5773,7 +5773,7 @@ static int runTerminal(FileText *file) {
     gScene = &scene;
     gOpenFile = file;
     if (gCachedMarkdownModeValid && isMarkdownFile((*file).name))
-        (fn) sceneSetMarkdownMode(&scene, gCachedMarkdownPreview);
+        (discard) sceneSetMarkdownMode(&scene, gCachedMarkdownPreview);
     setSaveStatus(&scene, file);
     updateClock(&scene);
     // Only a user-adjusted width overrides the new 40-cell default. Legacy session widths
@@ -5782,12 +5782,12 @@ static int runTerminal(FileText *file) {
         && gCachedRail + TUI_RAIL_MARGIN < (bytes) width)
         sceneSetRailWidth(&scene, gCachedRail);
     if (gCachedRailHidden)
-        (fn) sceneSetRailVisible(&scene, false);
+        (discard) sceneSetRailVisible(&scene, false);
     // The project, one level at a time, then the open file revealed down it.
     railBuild(gRailRoot);
     TerminalTreeNodeId opening = railRevealPath(gOpenPath);
     if (opening != TERMINAL_TREE_NO_NODE)
-        (fn) TerminalTreeView_setSelected(gRail, opening);
+        (discard) TerminalTreeView_setSelected(gRail, opening);
     bool ok = scene.root != nullptr;
     Interaction interaction = { .input = TerminalInput_0() };
     TerminalSurface surface = TerminalSurface_0();
@@ -5852,7 +5852,7 @@ static int runTerminal(FileText *file) {
         if (visible == 0 || codeRight <= codeLeft) {
             presenterMessage("terminal too small");
             timeout(TUI_POLL_MS);
-            (fn) getch();
+            (discard) getch();
             continue;
         }
         // All input arrives here: keys, and the mouse bytes the decoder turns into
@@ -5943,7 +5943,7 @@ static int runTerminal(FileText *file) {
                 }
             }
             if (!captured && key == KEY_RESIZE) {
-                (fn) clear();
+                (discard) clear();
                 sceneMarkdownClearFeedback(&scene);
             } else if (!captured && key == TUI_MOUSE_SGR) {
                 havePointer = readMouseSuffix(&interaction.input, true, false);
@@ -5980,7 +5980,7 @@ static int runTerminal(FileText *file) {
                             interaction.mouseCaptureUntilNs = monotonicNowNs() + TUI_MOUSE_CAPTURE_NS;
                         }
                     } else if (suffix != ERR) {
-                        (fn) ungetch(suffix);
+                        (discard) ungetch(suffix);
                     }
                 }
             } else if (!captured && key == 19 && !scene.preview) {
@@ -6005,11 +6005,11 @@ static int runTerminal(FileText *file) {
                     // No editor input while the console tab owns this panel.
                 } else if (scene.preview && step.keyed) {
                     if (step.rows != 0) {
-                        (fn) TerminalMarkdownView_scrollBy(scene.markdown, step.rows);
+                        (discard) TerminalMarkdownView_scrollBy(scene.markdown, step.rows);
                         sceneMarkdownClearFeedback(&scene);
                     }
                     if (step.columns != 0) {
-                        (fn) TerminalMarkdownView_scrollXBy(scene.markdown, step.columns);
+                        (discard) TerminalMarkdownView_scrollXBy(scene.markdown, step.columns);
                         sceneMarkdownClearFeedback(&scene);
                     }
                 } else if (key == KEY_PPAGE || key == KEY_NPAGE) {
@@ -6059,10 +6059,10 @@ static int runTerminal(FileText *file) {
                         }
                         if (scene.preview && event.x >= codeLeft) {
                             if (event.shift || event.meta || event.ctrl) {
-                                (fn) TerminalMarkdownView_scrollXBy(scene.markdown,
+                                (discard) TerminalMarkdownView_scrollXBy(scene.markdown,
                                     down ? (long) TUI_SCROLL_COLS : -(long) TUI_SCROLL_COLS);
                             } else {
-                                (fn) TerminalMarkdownView_scrollBy(scene.markdown, down ? 1 : -1);
+                                (discard) TerminalMarkdownView_scrollBy(scene.markdown, down ? 1 : -1);
                             }
                             sceneMarkdownClearFeedback(&scene);
                             break;
@@ -6102,7 +6102,7 @@ static int runTerminal(FileText *file) {
                         if (gRunSelected)
                             break;
                         if (scene.preview && event.x >= codeLeft) {
-                            (fn) TerminalMarkdownView_scrollXBy(scene.markdown,
+                            (discard) TerminalMarkdownView_scrollXBy(scene.markdown,
                                 right ? (long) TUI_SCROLL_COLS : -(long) TUI_SCROLL_COLS);
                             sceneMarkdownClearFeedback(&scene);
                             break;
@@ -6121,7 +6121,7 @@ static int runTerminal(FileText *file) {
                             if (gRunPid > 0)
                                 runStop();
                             else
-                                (fn) runStart(gOpenPath, file);
+                                (discard) runStart(gOpenPath, file);
                             syncRunControls(&scene, gOpenPath, file);
                             syncTabViews(&scene);
                             break;
@@ -6205,7 +6205,7 @@ static int runTerminal(FileText *file) {
                         interaction.gripPress = false;
                         interaction.grabMoved = false;
                         if (wasGrip && !moved && !scene.railVisible) {
-                            (fn) sceneSetRailVisible(&scene, true);
+                            (discard) sceneSetRailVisible(&scene, true);
                             codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
                             maxLeft = maxScrollLeft(file, codeColumns(scene.railWidth,
                                                                      scene.numberWidth,
@@ -6220,7 +6220,7 @@ static int runTerminal(FileText *file) {
                                                <= TUI_f64_CLICK_NS;
                             if (f64Click) {
                                 interaction.haveLastDividerClick = false;
-                                (fn) sceneSetRailVisible(&scene, false);
+                                (discard) sceneSetRailVisible(&scene, false);
                                 codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
                                 maxLeft = maxScrollLeft(file, codeColumns(scene.railWidth,
                                                                          scene.numberWidth,
@@ -6244,7 +6244,7 @@ static int runTerminal(FileText *file) {
                             if (moved != 0) {
                                 interaction.grabMoved = true;
                                 if (!scene.railVisible)
-                                    (fn) sceneSetRailVisible(&scene, true);
+                                    (discard) sceneSetRailVisible(&scene, true);
                                 long wanted = (long) interaction.grabWidth + moved;
                                 if (wanted >= (long) TUI_RAIL_MIN
                                     && wanted <= (long) columns - (long) TUI_RAIL_MARGIN) {
@@ -6278,7 +6278,7 @@ static int runTerminal(FileText *file) {
                                 interaction.grabMoved = true;
                             if (event.x <= 1u || wanted < (long) TUI_RAIL_MIN) {
                                 if (scene.railVisible)
-                                    (fn) sceneSetRailVisible(&scene, false);
+                                    (discard) sceneSetRailVisible(&scene, false);
                                 codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
                                 maxLeft = maxScrollLeft(file, codeColumns(scene.railWidth,
                                                                          scene.numberWidth,
@@ -6287,7 +6287,7 @@ static int runTerminal(FileText *file) {
                             } else if (wanted >= (long) TUI_RAIL_MIN
                                 && wanted <= (long) columns - (long) TUI_RAIL_MARGIN) {
                                 if (!scene.railVisible)
-                                    (fn) sceneSetRailVisible(&scene, true);
+                                    (discard) sceneSetRailVisible(&scene, true);
                                 gRailWidthCustomized = true;
                                 sceneSetRailWidth(&scene, (bytes) wanted);
                                 // The code area moved with the rail, so its bounds did.
@@ -6421,7 +6421,7 @@ static int runTerminal(FileText *file) {
         if (!ok)
             break;
     }
-    (fn) mouseReporting(false);
+    (discard) mouseReporting(false);
     // The session is written on the way out, so the next run in this project comes back
     // to the same file and the same divider.
     cacheSave();
@@ -6430,9 +6430,9 @@ static int runTerminal(FileText *file) {
     // Hand the device back in the order it was taken: autowrap, cursor, alternate
     // screen. endwin still restores termios and the terminal modes around this.
     presenterLeave();
-    (fn) curs_set(1);
-    (fn) endwin();
-    (fn) delscreen(screen);
+    (discard) curs_set(1);
+    (discard) endwin();
+    (discard) delscreen(screen);
     sceneFree(&scene);
     if (!ok)
         THROW("semicolon: terminal operation failed; terminal restored");
@@ -6512,11 +6512,11 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--bg-probe") == 0)
             return runBackgroundProbe();
         if (strcmp(argv[i], "--root") == 0 && i + 1 < argc) {
-            (fn) snprintf(gRailRoot, sizeof gRailRoot, "%s", argv[++i]);
+            (discard) snprintf(gRailRoot, sizeof gRailRoot, "%s", argv[++i]);
             continue;
         }
         if (strcmp(argv[i], "--file") == 0 && i + 1 < argc) {
-            (fn) snprintf(path, sizeof path, "%s", argv[++i]);
+            (discard) snprintf(path, sizeof path, "%s", argv[++i]);
             fileGiven = true;
             continue;
         }
@@ -6550,21 +6550,21 @@ int main(int argc, char **argv) {
     bytes homeLength = home == nullptr ? 0u : strlen(home);
     if (homeLength > 0u && strncmp(absoluteRoot, home, homeLength) == 0
         && (absoluteRoot[homeLength] == '/' || absoluteRoot[homeLength] == '\0'))
-        (fn) snprintf(gRailLocation, sizeof gRailLocation, "~%s", absoluteRoot + homeLength);
+        (discard) snprintf(gRailLocation, sizeof gRailLocation, "~%s", absoluteRoot + homeLength);
     else
-        (fn) snprintf(gRailLocation, sizeof gRailLocation, "%s", absoluteRoot);
+        (discard) snprintf(gRailLocation, sizeof gRailLocation, "%s", absoluteRoot);
     cacheLoad(gRailRoot);
     if (!fileGiven) {
         // The project's own session first, then its first file. A cached path that is no
         // longer readable is simply not used, so a deleted file is not a startup failure.
         if (gCachedOpen[0] != '\0' && access(gCachedOpen, R_OK) == 0)
-            (fn) snprintf(path, sizeof path, "%s", gCachedOpen);
+            (discard) snprintf(path, sizeof path, "%s", gCachedOpen);
         else if (!firstFileIn(gRailRoot, path, sizeof path)) {
             THROW("semicolon: no file to open in %s; pass --file", gRailRoot);
             return 1;
         }
     }
-    (fn) snprintf(gOpenPath, sizeof gOpenPath, "%s", path);
+    (discard) snprintf(gOpenPath, sizeof gOpenPath, "%s", path);
     FileText file;
     if (!fileLoad(&file, path)) {
         fprintf(stderr, "[vex] semicolon: cannot read %s\n", path);

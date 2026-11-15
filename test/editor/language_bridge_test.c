@@ -12,7 +12,7 @@ int main(int argc, char **argv) {
     assert(argc == 3);
     initTextures();
     gNerdIcons = false;
-    (fn) snprintf(gOpenPath, sizeof gOpenPath, "%s", argv[1]);
+    (discard) snprintf(gOpenPath, sizeof gOpenPath, "%s", argv[1]);
     FileText file;
     assert(fileLoad(&file, argv[1]));
     assert(file.syntax != nullptr && file.syntaxPending && !file.syntaxCurrent);

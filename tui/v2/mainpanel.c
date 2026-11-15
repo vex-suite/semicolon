@@ -7,7 +7,6 @@
 #include "nio/mem.h"
 #include "oop/oop.h"
 #include "format/terminal_style.h"
-#include "lifetime/lifetime/platform.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -70,7 +69,7 @@ fn SemicolonUtil_copyCellsEllipsis(const char *sourceString, bytes maximumCells,
         return;
     bytes stringLength = strlen(sourceString);
     if (SemicolonUtil_cellsOf(sourceString, stringLength) <= maximumCells) {
-        (fn) snprintf(destinationBuffer, destinationCapacity, "%s", sourceString);
+        (discard) snprintf(destinationBuffer, destinationCapacity, "%s", sourceString);
         return;
     }
     if (maximumCells == 0u) {
@@ -193,12 +192,12 @@ TerminalPanel *createHeaderPanel(SemicolonState *semicolonState) {
     }
 
     TerminalText *gripText = TerminalText("");
-    (fn) TerminalText_setForegroundColor(gripText, SEMICOLON_V2_MUTED);
+    (discard) TerminalText_setForegroundColor(gripText, SEMICOLON_V2_MUTED);
     (*semicolonState).headerGripText = gripText;
-    (fn) TerminalPanel_addText(headerBar, gripText, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
+    (discard) TerminalPanel_addText(headerBar, gripText, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
 
     TerminalText *projectSpacer = TerminalText("");
-    (fn) TerminalText_setForegroundColor(projectSpacer, SEMICOLON_V2_TEXT);
+    (discard) TerminalText_setForegroundColor(projectSpacer, SEMICOLON_V2_TEXT);
     (*semicolonState).headerProjectSpacerText = projectSpacer;
     (*semicolonState).headerProjectSpacerChildId = TerminalPanel_addText(
         headerBar, projectSpacer,
@@ -207,9 +206,9 @@ TerminalPanel *createHeaderPanel(SemicolonState *semicolonState) {
     if ((*semicolonState).tabCount == 0u && (*semicolonState).openFileName[0] != '\0') {
         (*semicolonState).tabCount = 1u;
         (*semicolonState).activeTabIndex = 0u;
-        (fn) snprintf((*semicolonState).tabs[0].tabLabel, sizeof (*semicolonState).tabs[0].tabLabel,
+        (discard) snprintf((*semicolonState).tabs[0].tabLabel, sizeof (*semicolonState).tabs[0].tabLabel,
                         "%s", (*semicolonState).openFileName);
-        (fn) snprintf((*semicolonState).tabs[0].tabPath, sizeof (*semicolonState).tabs[0].tabPath,
+        (discard) snprintf((*semicolonState).tabs[0].tabPath, sizeof (*semicolonState).tabs[0].tabPath,
                         "%s", (*semicolonState).openFilePath);
         (*semicolonState).tabs[0].isPreviewMode = (*semicolonState).isMarkdownFile;
     }
@@ -286,7 +285,7 @@ fn SemicolonMainPanel_setRailWidth(SemicolonState *semicolonState, bytes newRail
 
     if ((*semicolonState).headerPanel != nullptr
         && TerminalPanel_isChildId((*semicolonState).headerProjectSpacerChildId)) {
-        (fn) TerminalPanel_setAnchor((*semicolonState).headerPanel,
+        (discard) TerminalPanel_setAnchor((*semicolonState).headerPanel,
                                        (*semicolonState).headerProjectSpacerChildId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         (*semicolonState).railPanelWidth));
@@ -301,7 +300,7 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
     TerminalPanel *headerBar = (*semicolonState).headerPanel;
     bytes railWidth = (*semicolonState).isRailVisible ? (*semicolonState).railPanelWidth : 0u;
     if (TerminalPanel_isChildId((*semicolonState).headerProjectSpacerChildId)) {
-        (fn) TerminalPanel_setAnchor(headerBar, (*semicolonState).headerProjectSpacerChildId,
+        (discard) TerminalPanel_setAnchor(headerBar, (*semicolonState).headerProjectSpacerChildId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, railWidth));
     }
 
@@ -324,7 +323,7 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
     for (bytes tabIndex = 0u; tabIndex < (*semicolonState).tabCount; ++tabIndex) {
         SemicolonEditorTab *tabRecord = &(*semicolonState).tabs[tabIndex];
         if (TerminalPanel_isChildId((*tabRecord).tabChildId)) {
-            (fn) TerminalPanel_detachText(headerBar, (*tabRecord).tabChildId);
+            (discard) TerminalPanel_detachText(headerBar, (*tabRecord).tabChildId);
             (*tabRecord).tabChildId = (TerminalChildId) { 0 };
         }
     }
@@ -336,9 +335,9 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
         SemicolonEditorTab *tabRecord = &(*semicolonState).tabs[tabIndex];
         bool isActiveTab = (tabIndex == (*semicolonState).activeTabIndex);
         const char *iconGlyph = SemicolonRail_getFileIcon((*tabRecord).tabLabel, (*semicolonState).isNerdIcons);
-        (fn) snprintf((*tabRecord).tabDisplay, sizeof (*tabRecord).tabDisplay,
+        (discard) snprintf((*tabRecord).tabDisplay, sizeof (*tabRecord).tabDisplay,
                         "%s %s  \uf00d", iconGlyph, (*tabRecord).tabLabel);
-        (fn) snprintf((*tabRecord).tabShown, sizeof (*tabRecord).tabShown, "%s", (*tabRecord).tabDisplay);
+        (discard) snprintf((*tabRecord).tabShown, sizeof (*tabRecord).tabShown, "%s", (*tabRecord).tabDisplay);
 
         TerminalText *tabTextView = (*tabRecord).tabTextView;
         if (tabTextView == nullptr) {
@@ -347,9 +346,9 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
                 continue;
             (*tabRecord).tabTextView = tabTextView;
         } else {
-            (fn) TerminalText_setText(tabTextView, (*tabRecord).tabShown, strlen((*tabRecord).tabShown));
+            (discard) TerminalText_setText(tabTextView, (*tabRecord).tabShown, strlen((*tabRecord).tabShown));
         }
-        (fn) TerminalText_setBrackets(tabTextView, '[', ']');
+        (discard) TerminalText_setBrackets(tabTextView, '[', ']');
 
         bytes measuredCells = TerminalText_measure(tabTextView);
         if (usedWidth + measuredCells > totalWidth) {
@@ -357,15 +356,15 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
             if (availableCells < 5u) {
                 (*tabRecord).tabPixelX = usedWidth;
                 (*tabRecord).tabPixelWidth = 0u;
-                (fn) TerminalText_setText(tabTextView, "", 0u);
-                (fn) TerminalText_setBrackets(tabTextView, 0u, 0u);
+                (discard) TerminalText_setText(tabTextView, "", 0u);
+                (discard) TerminalText_setBrackets(tabTextView, 0u, 0u);
                 (*tabRecord).tabChildId = TerminalPanel_addText(
                     headerBar, tabTextView, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
                 continue;
             }
             SemicolonUtil_copyCellsEllipsis((*tabRecord).tabDisplay, availableCells - 2u,
                                            (*tabRecord).tabShown, sizeof (*tabRecord).tabShown);
-            (fn) TerminalText_setText(tabTextView, (*tabRecord).tabShown, strlen((*tabRecord).tabShown));
+            (discard) TerminalText_setText(tabTextView, (*tabRecord).tabShown, strlen((*tabRecord).tabShown));
             measuredCells = TerminalText_measure(tabTextView);
         }
 
@@ -374,8 +373,8 @@ fn SemicolonHeader_syncTabs(SemicolonState *semicolonState) {
 
         (*tabRecord).tabChildId = TerminalPanel_addText(
             headerBar, tabTextView, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, measuredCells));
-        (fn) TerminalText_setForegroundColor(tabTextView, isActiveTab ? SEMICOLON_V2_TEXT : SEMICOLON_V2_MUTED);
-        (fn) TerminalText_setBackgroundColor(tabTextView, isActiveTab ? SEMICOLON_V2_SELECTION : TERMINAL_COLOR_DEFAULT);
+        (discard) TerminalText_setForegroundColor(tabTextView, isActiveTab ? SEMICOLON_V2_TEXT : SEMICOLON_V2_MUTED);
+        (discard) TerminalText_setBackgroundColor(tabTextView, isActiveTab ? SEMICOLON_V2_SELECTION : TERMINAL_COLOR_DEFAULT);
 
         usedWidth += measuredCells;
     }
@@ -429,7 +428,7 @@ fn SemicolonMainPanel_setRailVisible(SemicolonState *semicolonState, bool isVisi
     }
     if ((*semicolonState).headerPanel != nullptr
         && TerminalPanel_isChildId((*semicolonState).headerProjectSpacerChildId)) {
-        (fn) TerminalPanel_setAnchor((*semicolonState).headerPanel,
+        (discard) TerminalPanel_setAnchor((*semicolonState).headerPanel,
                                        (*semicolonState).headerProjectSpacerChildId,
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         (*semicolonState).railPanelWidth));
@@ -445,7 +444,7 @@ bool SemicolonState_switchTab(SemicolonState *semicolonState, bytes tabIndex) {
     if (strcmp((*semicolonState).openFilePath, targetPath) != 0) {
         if (!SemicolonCode_loadFile(semicolonState, targetPath))
             return false;
-        (fn) SemicolonRail_revealPath(semicolonState, targetPath);
+        (discard) SemicolonRail_revealPath(semicolonState, targetPath);
         SemicolonFooter_updateBreadcrumb(semicolonState, targetPath);
     }
     SemicolonHeader_syncTabs(semicolonState);
@@ -501,23 +500,23 @@ bool SemicolonState_openFile(SemicolonState *semicolonState, const char *filePat
     if (!SemicolonCode_loadFile(semicolonState, filePath))
         return false;
 
-    (fn) SemicolonRail_revealPath(semicolonState, filePath);
+    (discard) SemicolonRail_revealPath(semicolonState, filePath);
     SemicolonFooter_updateBreadcrumb(semicolonState, filePath);
 
     if ((*semicolonState).tabCount < SEMICOLON_V2_MAX_TABS) {
         bytes newIndex = (*semicolonState).tabCount;
         (*semicolonState).tabCount += 1u;
         (*semicolonState).activeTabIndex = newIndex;
-        (fn) snprintf((*semicolonState).tabs[newIndex].tabLabel, sizeof (*semicolonState).tabs[newIndex].tabLabel,
+        (discard) snprintf((*semicolonState).tabs[newIndex].tabLabel, sizeof (*semicolonState).tabs[newIndex].tabLabel,
                         "%s", (*semicolonState).openFileName);
-        (fn) snprintf((*semicolonState).tabs[newIndex].tabPath, sizeof (*semicolonState).tabs[newIndex].tabPath,
+        (discard) snprintf((*semicolonState).tabs[newIndex].tabPath, sizeof (*semicolonState).tabs[newIndex].tabPath,
                         "%s", filePath);
         (*semicolonState).tabs[newIndex].isPreviewMode = (*semicolonState).isMarkdownFile;
     } else {
         bytes activeIdx = (*semicolonState).activeTabIndex;
-        (fn) snprintf((*semicolonState).tabs[activeIdx].tabLabel, sizeof (*semicolonState).tabs[activeIdx].tabLabel,
+        (discard) snprintf((*semicolonState).tabs[activeIdx].tabLabel, sizeof (*semicolonState).tabs[activeIdx].tabLabel,
                         "%s", (*semicolonState).openFileName);
-        (fn) snprintf((*semicolonState).tabs[activeIdx].tabPath, sizeof (*semicolonState).tabs[activeIdx].tabPath,
+        (discard) snprintf((*semicolonState).tabs[activeIdx].tabPath, sizeof (*semicolonState).tabs[activeIdx].tabPath,
                         "%s", filePath);
         (*semicolonState).tabs[activeIdx].isPreviewMode = (*semicolonState).isMarkdownFile;
     }
@@ -564,13 +563,13 @@ static fn SemicolonCache_pathFor(const char *rootDirectory, char *destinationBuf
     }
     const char *stateOverride = getenv("SEMICOLON_STATE");
     if (stateOverride != nullptr && *stateOverride != '\0') {
-        (fn) snprintf(destinationBuffer, destinationCapacity, "%s/%016llx.state",
+        (discard) snprintf(destinationBuffer, destinationCapacity, "%s/%016llx.state",
                         stateOverride, (unsigned long long) hashValue);
         return;
     }
     const char *xdgState = getenv("XDG_STATE_HOME");
     if (xdgState != nullptr && *xdgState != '\0') {
-        (fn) snprintf(destinationBuffer, destinationCapacity, "%s/semicolon/%016llx.state",
+        (discard) snprintf(destinationBuffer, destinationCapacity, "%s/semicolon/%016llx.state",
                         xdgState, (unsigned long long) hashValue);
         return;
     }
@@ -578,11 +577,11 @@ static fn SemicolonCache_pathFor(const char *rootDirectory, char *destinationBuf
     if (homeDirectory == nullptr)
         homeDirectory = ".";
 #if defined(VEX_PLATFORM_APPLE)
-    (fn) snprintf(destinationBuffer, destinationCapacity,
+    (discard) snprintf(destinationBuffer, destinationCapacity,
                     "%s/Library/Application Support/vexgraph/semicolon/%016llx.state",
                     homeDirectory, (unsigned long long) hashValue);
 #else
-    (fn) snprintf(destinationBuffer, destinationCapacity,
+    (discard) snprintf(destinationBuffer, destinationCapacity,
                     "%s/.local/state/vexgraph/semicolon/%016llx.state",
                     homeDirectory, (unsigned long long) hashValue);
 #endif
@@ -590,7 +589,7 @@ static fn SemicolonCache_pathFor(const char *rootDirectory, char *destinationBuf
 
 static bool SemicolonCache_ensureDirectory(const char *targetPath) {
     char directoryBuffer[1024];
-    (fn) snprintf(directoryBuffer, sizeof directoryBuffer, "%s", targetPath);
+    (discard) snprintf(directoryBuffer, sizeof directoryBuffer, "%s", targetPath);
     for (char *slashPointer = directoryBuffer + 1; *slashPointer != '\0'; ++slashPointer) {
         if (*slashPointer != '/')
             continue;
@@ -626,7 +625,7 @@ fn SemicolonCache_load(SemicolonState *semicolonState, const char *rootDirectory
         if (strncmp(lineBuffer, "root ", 5) == 0) {
             isSameRoot = (strcmp(lineBuffer + 5, rootDirectory) == 0);
         } else if (strncmp(lineBuffer, "open ", 5) == 0) {
-            (fn) snprintf(cachedOpenPath, sizeof cachedOpenPath, "%s", lineBuffer + 5);
+            (discard) snprintf(cachedOpenPath, sizeof cachedOpenPath, "%s", lineBuffer + 5);
         } else if (strncmp(lineBuffer, "markdown-preview ", 17) == 0) {
             cachedMarkdownPreview = (strtoul(lineBuffer + 17, nullptr, 10) != 0);
             cachedMarkdownValid = true;
@@ -638,7 +637,7 @@ fn SemicolonCache_load(SemicolonState *semicolonState, const char *rootDirectory
             cachedRailHidden = (strtoul(lineBuffer + 7, nullptr, 10) != 0);
         }
     }
-    (fn) fclose(fileHandle);
+    (discard) fclose(fileHandle);
 
     if (!isSameRoot)
         return;
@@ -658,7 +657,7 @@ fn SemicolonCache_load(SemicolonState *semicolonState, const char *rootDirectory
         (*semicolonState).isMarkdownPreview = cachedMarkdownPreview;
     }
     if (cachedOpenPath[0] != '\0' && access(cachedOpenPath, R_OK) == 0) {
-        (fn) snprintf((*semicolonState).openFilePath, sizeof (*semicolonState).openFilePath,
+        (discard) snprintf((*semicolonState).openFilePath, sizeof (*semicolonState).openFilePath,
                         "%s", cachedOpenPath);
     }
 }
@@ -669,7 +668,7 @@ fn SemicolonCache_save(const SemicolonState *semicolonState) {
     char stateFilePath[SEMICOLON_V2_MAX_PATH];
     SemicolonCache_pathFor((*semicolonState).railRootDirectory, stateFilePath, sizeof stateFilePath);
     char directoryPath[SEMICOLON_V2_MAX_PATH];
-    (fn) snprintf(directoryPath, sizeof directoryPath, "%s", stateFilePath);
+    (discard) snprintf(directoryPath, sizeof directoryPath, "%s", stateFilePath);
     char *slashPointer = strrchr(directoryPath, '/');
     if (slashPointer != nullptr) {
         *slashPointer = '\0';
@@ -677,7 +676,7 @@ fn SemicolonCache_save(const SemicolonState *semicolonState) {
             return;
     }
     char temporaryPath[SEMICOLON_V2_MAX_PATH + 8u];
-    (fn) snprintf(temporaryPath, sizeof temporaryPath, "%s.tmp", stateFilePath);
+    (discard) snprintf(temporaryPath, sizeof temporaryPath, "%s.tmp", stateFilePath);
     FILE *fileHandle = fopen(temporaryPath, "w");
     if (fileHandle == nullptr)
         return;
@@ -699,7 +698,7 @@ fn SemicolonCache_save(const SemicolonState *semicolonState) {
     bool isFlushed = (fflush(fileHandle) == 0);
     bool isClosed = (fclose(fileHandle) == 0);
     if (!isFlushed || !isClosed || rename(temporaryPath, stateFilePath) != 0) {
-        (fn) remove(temporaryPath);
+        (discard) remove(temporaryPath);
     }
 }
 
@@ -744,7 +743,7 @@ fn SemicolonState_setScrollTop(SemicolonState *semicolonState, bytes scrollTop) 
     (*semicolonState).editorScrollTop = scrollTop;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_setScroll((*semicolonState).markdownView, scrollTop);
+        (discard) TerminalMarkdownView_setScroll((*semicolonState).markdownView, scrollTop);
     }
 }
 
@@ -754,7 +753,7 @@ fn SemicolonState_setScrollLeft(SemicolonState *semicolonState, bytes scrollLeft
     (*semicolonState).editorScrollLeft = scrollLeft;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, scrollLeft);
+        (discard) TerminalMarkdownView_setScrollX((*semicolonState).markdownView, scrollLeft);
     }
 }
 
@@ -763,7 +762,7 @@ fn SemicolonState_scrollVertical(SemicolonState *semicolonState, int64_t deltaRo
         return;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_scrollBy((*semicolonState).markdownView, (long) deltaRows);
+        (discard) TerminalMarkdownView_scrollBy((*semicolonState).markdownView, (long) deltaRows);
         (*semicolonState).editorScrollTop = TerminalMarkdownView_getScroll((*semicolonState).markdownView);
         return;
     }
@@ -788,7 +787,7 @@ fn SemicolonState_scrollHorizontal(SemicolonState *semicolonState, int64_t delta
         return;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_scrollXBy((*semicolonState).markdownView, (long) deltaColumns);
+        (discard) TerminalMarkdownView_scrollXBy((*semicolonState).markdownView, (long) deltaColumns);
         (*semicolonState).editorScrollLeft = TerminalMarkdownView_getScrollX((*semicolonState).markdownView);
         return;
     }
@@ -810,7 +809,7 @@ fn SemicolonState_scrollToTop(SemicolonState *semicolonState) {
     (*semicolonState).editorScrollTop = 0u;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (fn) TerminalMarkdownView_setScroll((*semicolonState).markdownView, 0u);
+        (discard) TerminalMarkdownView_setScroll((*semicolonState).markdownView, 0u);
     }
 }
 
@@ -820,7 +819,7 @@ fn SemicolonState_scrollToBottom(SemicolonState *semicolonState) {
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
         bytes maxScroll = TerminalMarkdownView_maxScroll((*semicolonState).markdownView);
-        (fn) TerminalMarkdownView_setScroll((*semicolonState).markdownView, maxScroll);
+        (discard) TerminalMarkdownView_setScroll((*semicolonState).markdownView, maxScroll);
         (*semicolonState).editorScrollTop = maxScroll;
         return;
     }
@@ -975,7 +974,7 @@ const char *SemicolonState_getRailLocationPath(const SemicolonState *semicolonSt
 fn SemicolonState_setRailLocationPath(SemicolonState *semicolonState, const char *locationPath) {
     if (semicolonState == nullptr || locationPath == nullptr)
         return;
-    (fn) snprintf((*semicolonState).railLocationPath, sizeof (*semicolonState).railLocationPath, "%s", locationPath);
+    (discard) snprintf((*semicolonState).railLocationPath, sizeof (*semicolonState).railLocationPath, "%s", locationPath);
 }
 
 TerminalPanel *SemicolonState_getRootMainPanel(const SemicolonState *semicolonState) {
