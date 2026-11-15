@@ -203,7 +203,7 @@ static fn testPressureAndFailure() {
     assert(live == 0u);
 }
 
-int main() {
+i32 main() {
     testRows();
     assert(live == 0u);
     testRolesAndComments();

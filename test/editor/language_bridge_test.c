@@ -8,7 +8,7 @@
 #undef main
 #include <assert.h>
 
-int main(int argc, char **argv) {
+i32 main(i32 argc, char **argv) {
     assert(argc == 3);
     initTextures();
     gNerdIcons = false;
@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
     bytes codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
     bytes y = editorFirstRow();
     // Snapshot the genuinely painted run/hint glyph attributes, not a guessed
-    // replacement design. They must remain above the long first source line.
+    // replacement design. They must remain above the i64 first source line.
     u32 actionFg[112];
     u8 actionStyles[112];
     memcpy(actionFg, gFg + y * 112u, sizeof actionFg);

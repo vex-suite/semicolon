@@ -558,19 +558,19 @@ fn SemicolonMainPanel_paintSplitter(SemicolonState *semicolonState, TerminalCanv
 static fn SemicolonCache_pathFor(const char *rootDirectory, char *destinationBuffer, bytes destinationCapacity) {
     u64 hashValue = 1469598103934665603ull;
     for (const char *cursorPointer = rootDirectory; *cursorPointer != '\0'; ++cursorPointer) {
-        hashValue ^= (unsigned char) *cursorPointer;
+        hashValue ^= (u8) *cursorPointer;
         hashValue *= 1099511628211ull;
     }
     const char *stateOverride = getenv("SEMICOLON_STATE");
     if (stateOverride != nullptr && *stateOverride != '\0') {
         (discard) snprintf(destinationBuffer, destinationCapacity, "%s/%016llx.state",
-                        stateOverride, (unsigned long long) hashValue);
+                        stateOverride, (u64) hashValue);
         return;
     }
     const char *xdgState = getenv("XDG_STATE_HOME");
     if (xdgState != nullptr && *xdgState != '\0') {
         (discard) snprintf(destinationBuffer, destinationCapacity, "%s/semicolon/%016llx.state",
-                        xdgState, (unsigned long long) hashValue);
+                        xdgState, (u64) hashValue);
         return;
     }
     const char *homeDirectory = getenv("HOME");
@@ -579,11 +579,11 @@ static fn SemicolonCache_pathFor(const char *rootDirectory, char *destinationBuf
 #if defined(VEX_PLATFORM_APPLE)
     (discard) snprintf(destinationBuffer, destinationCapacity,
                     "%s/Library/Application Support/vexgraph/semicolon/%016llx.state",
-                    homeDirectory, (unsigned long long) hashValue);
+                    homeDirectory, (u64) hashValue);
 #else
     (discard) snprintf(destinationBuffer, destinationCapacity,
                     "%s/.local/state/vexgraph/semicolon/%016llx.state",
-                    homeDirectory, (unsigned long long) hashValue);
+                    homeDirectory, (u64) hashValue);
 #endif
 }
 
@@ -757,12 +757,12 @@ fn SemicolonState_setScrollLeft(SemicolonState *semicolonState, bytes scrollLeft
     }
 }
 
-fn SemicolonState_scrollVertical(SemicolonState *semicolonState, int64_t deltaRows) {
+fn SemicolonState_scrollVertical(SemicolonState *semicolonState, i64 deltaRows) {
     if (semicolonState == nullptr)
         return;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (discard) TerminalMarkdownView_scrollBy((*semicolonState).markdownView, (long) deltaRows);
+        (discard) TerminalMarkdownView_scrollBy((*semicolonState).markdownView, (i64) deltaRows);
         (*semicolonState).editorScrollTop = TerminalMarkdownView_getScroll((*semicolonState).markdownView);
         return;
     }
@@ -782,12 +782,12 @@ fn SemicolonState_scrollVertical(SemicolonState *semicolonState, int64_t deltaRo
     }
 }
 
-fn SemicolonState_scrollHorizontal(SemicolonState *semicolonState, int64_t deltaColumns) {
+fn SemicolonState_scrollHorizontal(SemicolonState *semicolonState, i64 deltaColumns) {
     if (semicolonState == nullptr)
         return;
     if ((*semicolonState).isMarkdownFile && (*semicolonState).isMarkdownPreview
         && (*semicolonState).markdownView != nullptr) {
-        (discard) TerminalMarkdownView_scrollXBy((*semicolonState).markdownView, (long) deltaColumns);
+        (discard) TerminalMarkdownView_scrollXBy((*semicolonState).markdownView, (i64) deltaColumns);
         (*semicolonState).editorScrollLeft = TerminalMarkdownView_getScrollX((*semicolonState).markdownView);
         return;
     }

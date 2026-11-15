@@ -160,7 +160,7 @@ typedef struct SemicolonState {
     // Interaction & dragging state
     bool isSplitterHovered;
     bool isSplitterDragging;
-    int dragStartXCoordinate;
+    i32 dragStartXCoordinate;
     bytes dragStartRailWidth;
 } SemicolonState;
 
@@ -183,8 +183,8 @@ bytes SemicolonState_getScrollTop(const SemicolonState *semicolonState);
 bytes SemicolonState_getScrollLeft(const SemicolonState *semicolonState);
 fn SemicolonState_setScrollTop(SemicolonState *semicolonState, bytes scrollTop);
 fn SemicolonState_setScrollLeft(SemicolonState *semicolonState, bytes scrollLeft);
-fn SemicolonState_scrollVertical(SemicolonState *semicolonState, int64_t deltaRows);
-fn SemicolonState_scrollHorizontal(SemicolonState *semicolonState, int64_t deltaColumns);
+fn SemicolonState_scrollVertical(SemicolonState *semicolonState, i64 deltaRows);
+fn SemicolonState_scrollHorizontal(SemicolonState *semicolonState, i64 deltaColumns);
 fn SemicolonState_scrollToTop(SemicolonState *semicolonState);
 fn SemicolonState_scrollToBottom(SemicolonState *semicolonState);
 

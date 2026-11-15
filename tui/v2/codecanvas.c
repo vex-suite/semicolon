@@ -227,9 +227,9 @@ fn SemicolonCode_syncVisibleRows(SemicolonState *semicolonState, bytes firstLine
             continue;
         }
 
-        int writtenGutter = snprintf((*semicolonState).gutterRowBuffers[rowIndex],
+        i32 writtenGutter = snprintf((*semicolonState).gutterRowBuffers[rowIndex],
                                      sizeof (*semicolonState).gutterRowBuffers[rowIndex],
-                                     "  %*zu.", (int) (*semicolonState).lineNumberWidth, currentLineIndex + 1u);
+                                     "  %*zu.", (i32) (*semicolonState).lineNumberWidth, currentLineIndex + 1u);
         if (writtenGutter < 0)
             writtenGutter = 0;
 

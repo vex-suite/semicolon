@@ -39,7 +39,7 @@ static bool SemicolonRail_isVisibleDotEntry(const char *entryName, bool isFolder
     return false;
 }
 
-static unsigned SemicolonRail_getFileSortGroup(const char *fileName) {
+static u32 SemicolonRail_getFileSortGroup(const char *fileName) {
     const char *extensionPointer = strrchr(fileName, '.');
     if (extensionPointer != nullptr && strcasecmp(extensionPointer, ".c") == 0)
         return 0u;
@@ -48,18 +48,18 @@ static unsigned SemicolonRail_getFileSortGroup(const char *fileName) {
     return 2u;
 }
 
-static int SemicolonRail_compareDirEntries(const_any leftPointer, const_any rightPointer) {
+static i32 SemicolonRail_compareDirEntries(const_any leftPointer, const_any rightPointer) {
     const SemicolonDirEntry *firstEntry = (const SemicolonDirEntry*) leftPointer;
     const SemicolonDirEntry *secondEntry = (const SemicolonDirEntry*) rightPointer;
     if ((*firstEntry).isFolder != (*secondEntry).isFolder)
         return (*firstEntry).isFolder ? -1 : 1;
     if (!(*firstEntry).isFolder) {
-        unsigned firstGroup = SemicolonRail_getFileSortGroup((*firstEntry).entryName);
-        unsigned secondGroup = SemicolonRail_getFileSortGroup((*secondEntry).entryName);
+        u32 firstGroup = SemicolonRail_getFileSortGroup((*firstEntry).entryName);
+        u32 secondGroup = SemicolonRail_getFileSortGroup((*secondEntry).entryName);
         if (firstGroup != secondGroup)
             return firstGroup < secondGroup ? -1 : 1;
     }
-    int foldedResult = strcasecmp((*firstEntry).entryName, (*secondEntry).entryName);
+    i32 foldedResult = strcasecmp((*firstEntry).entryName, (*secondEntry).entryName);
     return foldedResult != 0 ? foldedResult : strcmp((*firstEntry).entryName, (*secondEntry).entryName);
 }
 

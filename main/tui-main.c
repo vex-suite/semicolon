@@ -182,7 +182,7 @@ extern char **environ;
  *   DirEntry slot record: char name[TUI_RAIL_TEXT] (sorted entry name);
  *     bool folder (directory classification).
  *   ScrollStep slot record: bool keyed (recognized navigation key);
- *     int rows, columns (viewport delta).
+ *     i32 rows, columns (viewport delta).
  *   IgnorePattern SLOT RECORD: char *text (owned glob without leading slash or
  *     trailing directory slash); bool negated (last-match re-inclusion); bool
  *     directoryOnly (rule was written with a trailing slash).
@@ -236,7 +236,7 @@ extern char **environ;
  * FUNCTION REGISTRY:
  * ----------------------------------------------------------------------------
  * Private helpers:
- *   static fn onSignal(int)
+ *   static fn onSignal(i32)
  *   static fn initTextures()
  *   static bool fileLoad(FileText *, const char *)
  *   static fn fileFree(FileText *)
@@ -246,20 +246,20 @@ extern char **environ;
  *   static bool fileHistoryBegin/Commit/Cancel(...) / fn fileHistoryFree/Reset(...)
  *   static fn fileHistoryRestore(FileText *, FileSnapshot *) / bool fileUndo/fileRedo(...)
  *   static bool editorChange(FileText *, bool (*)(FileText *)) / editorInsertText(...)
- *   static bool editorInsertUtf8(FileText *, int) / bytes utf8SequenceLength(int)
+ *   static bool editorInsertUtf8(FileText *, i32) / bytes utf8SequenceLength(i32)
  *   static bool fileReserveLines/fileAddLine/fileReserveLine(...)
  *   static bool fileInsertBytes/fileSplit/fileJoinPrevious/fileBackspace/fileDeleteForward(...)
  *   static fn fileMoveLeft/fileMoveRight/fileMoveVertical(...)
  *   static u64 monotonicNowNs() / bool autosave(FileText *, const char *)
- *   static bool writeAll(int, const char *, bytes) / statMatches(stat, stat)
+ *   static bool writeAll(i32, const char *, bytes) / statMatches(stat, stat)
  *   static fn setSaveStatus(Scene *, const FileText *)
  *   static fn keepCursorVisible(FileText *, TerminalScrollGlide *, ...) / paintEditorCursor(...)
  *   static fn fileSyntaxRefresh(FileText *) — cold pending snapshot replacement;
  *     allocation refusal leaves source editable and disables stale ink until next edit.
  *   static fn paintEditorSyntax(canvas,file,scene,top,left) — allocation-free
  *     byte-to-cell pen projection, then restore action chips above source ink.
- *   static bool editorKey(FileText *, int)
- *   static fn editorKey(FileText *, int) / autosave(FileText *, const char *)
+ *   static bool editorKey(FileText *, i32)
+ *   static fn editorKey(FileText *, i32) / autosave(FileText *, const char *)
  *   static char *workspaceRunSource(const char *) / runBPath(bool)
  *     select the workspace graph for canonical workspace C tests; other files
  *     keep the standalone b.sh adapter. Neither path executes before a Run click.
@@ -272,7 +272,7 @@ extern char **environ;
  *   static TerminalPanel *buildChromeRow() / buildStatusBar(Scene *, FileText *)
  *   static fn railBuild(const char *)   the project as a tree, one level at a time
  *   static bool railReadChildren(id) / railRevealPath(path)
- *   static unsigned fileSortGroup(const char *) / int compareDirEntries(...)
+ *   static u32 fileSortGroup(const char *) / i32 compareDirEntries(...)
  *   static fn railClick(y) / railScrollBy(rows)   the rail's pointer contract
  *   static fn sceneSyncRail(Scene *)   point the row pool at the visible rows
   *   static bool openFile(path, node)   swap the editor's file, not the scene
@@ -331,22 +331,22 @@ extern char **environ;
  *   static fn resolveDeviceBackground()   what a fade fades TO
  *   static bool queryDeviceBackground(u32 *) / parseDeviceBackground
  *   static bool parsePackedHex(const char *, u32 *)
- *   static short colorIndex(u32)   packed colour -> 256-cube/basic index
+ *   static i16 colorIndex(u32)   packed colour -> 256-cube/basic index
  *   static fn presenterEnter/Leave/Forget/InvalidateFront()
  *     the host's cold device transaction and the front-mirror invalidation
  *   static fn presenterMessage(const char *)  one plain line on a blank grid
  *   static bool blitRun(any , TerminalRun)   absolute ANSI: CUP + SGR + UTF-8
  *   static fn drawChrome(canvas, width, height, railWidth, markdownPreview,
  *     dividerHovered)  paint the single-column preview seam or the code-mode grip
- *   static fn handlePointer(Scene *, Interaction *, int width, int height)
- *   static int dumpFrame(int, int, FileText *)
+ *   static fn handlePointer(Scene *, Interaction *, i32 width, i32 height)
+ *   static i32 dumpFrame(i32, i32, FileText *)
  *   static fn frameBracket(any , TerminalPresentPhase)  the frame transaction
  *     (synchronized output + one buffered write, no ncurses refresh)
- *   static int runInputProbe()   DEBUG: print what the terminal sends
- *   static int runBackgroundProbe()   DEBUG: what is this terminal's background?
- *   static int runTerminal(FileText *)
+ *   static i32 runInputProbe()   DEBUG: print what the terminal sends
+ *   static i32 runBackgroundProbe()   DEBUG: what is this terminal's background?
+ *   static i32 runTerminal(FileText *)
  * Entry:
- *   int main(int, char **)   --help / --dump [WxH] / --file PATH / interactive.
+ *   i32 main(i32, char **)   --help / --dump [WxH] / --file PATH / interactive.
  * Contracts:
  *   The interactive path REQUIRES a tty on stdin and stdout and refuses before
  *   ncurses otherwise. It selects the environment's LC_CTYPE before newterm, uses
@@ -486,7 +486,7 @@ extern char **environ;
 // and this is only the last resort, for a terminal that neither declares nor answers.
 // It only ever affects TRANSLUCENT colours - opaque artwork is identical either way.
 #define TUI_DEVICE_BG_FALLBACK TERMINAL_RGB(0x1A, 0x1A, 0x1A)
-// How long the device background query waits, and how much of the answer is kept. A
+// How i64 the device background query waits, and how much of the answer is kept. A
 // terminal that answers does so in a millisecond or two; one that ignores the query
 // never answers at all, so this window is the whole cost of asking.
 #define TUI_PROBE_MS 120
@@ -517,7 +517,7 @@ static const char *gEmptyLine = "";
 static bytes gEditorFirstRow = 1u;
 // The live terminal width, so a header or footer built before its first paint can still
 // decide how much room it has for a tab strip or a breadcrumb.
-static int gTerminalWidth = 80;
+static i32 gTerminalWidth = 80;
 // User-selected presentation setting; the terminal cannot report missing font glyphs.
 static bool gNerdIcons = true;
 static u32 gAccentColor = TERMINAL_RGB(0x7A, 0xC8, 0xFF);
@@ -622,7 +622,7 @@ static bool setIconMode(const char *mode) {
     return true;
 }
 
-static int showIconCatalog() {
+static i32 showIconCatalog() {
     (discard) setlocale(LC_ALL, "");
     puts("Semicolon supported icon catalog (Nerd Fonts glyphs; colors are RGB)");
     printf("%-18s %-30s %-8s %s\n", "FORMAT", "EXTENSIONS", "GLYPH", "COLOR");
@@ -633,9 +633,9 @@ static int showIconCatalog() {
            "Open folder", "expanded directories", (wchar_t) 0xf07c);
     for (bytes i = 0; i < SEMICOLON_ICON_CATALOG_COUNT; ++i) {
         const SemicolonIconEntry *entry = &SEMICOLON_ICON_CATALOG[i];
-        unsigned red = ((*entry).color >> 16) & 0xffu;
-        unsigned green = ((*entry).color >> 8) & 0xffu;
-        unsigned blue = (*entry).color & 0xffu;
+        u32 red = ((*entry).color >> 16) & 0xffu;
+        u32 green = ((*entry).color >> 8) & 0xffu;
+        u32 blue = (*entry).color & 0xffu;
         printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
                (*entry).format, (*entry).extensions, red, green, blue,
                (wchar_t) (*entry).glyph, (*entry).color);
@@ -817,10 +817,10 @@ typedef struct Scene {
 } Scene;
 
 static bytes editorFirstRow();
-static bytes editorVisibleRows(int height);
-static bytes railVisibleRows(int height);
+static bytes editorVisibleRows(i32 height);
+static bytes railVisibleRows(i32 height);
 static bytes codeLeftColumn(bytes railWidth, bytes numberWidth);
-static bytes codeColumns(bytes railWidth, bytes numberWidth, int width);
+static bytes codeColumns(bytes railWidth, bytes numberWidth, i32 width);
 static bytes maxScrollTop(const FileText *file, bytes visible);
 static bytes maxScrollLeft(const FileText *file, bytes codeWidth);
 static const char *projectRootName();
@@ -980,13 +980,13 @@ static bool gConsoleLineClipped;
 static bytes gConsoleLengths[TUI_CONSOLE_MAX_LINES];
 static char gConsoleLines[TUI_CONSOLE_MAX_LINES][TUI_CONSOLE_LINE_BYTES];
 static pid_t gRunPid = -1;
-static int gRunOutputFd = -1;
+static i32 gRunOutputFd = -1;
 static bytes gRunTabX;
 static bytes gRunTabWidth;
 static char gRunLabel[160];
 static char gRunStatus[64] = "not run";
 static char gRunOutcome[64] = "not run";
-static unsigned gRunEscapeState;
+static u32 gRunEscapeState;
 
 static bool runSourceHasMain(const FileText *file) {
     if (file == nullptr || (*file).length == SIZE_MAX)
@@ -1145,7 +1145,7 @@ static char *runBPath(bool workspaceGraph) {
         bytes length = workspaceLength + strlen(tool) + 1u;
         char *path = malloc(length);
         if (path != nullptr) {
-            (discard) snprintf(path, length, "%.*s%s", (int) workspaceLength, __FILE__, tool);
+            (discard) snprintf(path, length, "%.*s%s", (i32) workspaceLength, __FILE__, tool);
             if (access(path, X_OK) == 0)
                 return path;
             free(path);
@@ -1166,12 +1166,12 @@ static bool runStart(const char *path, const FileText *file) {
         gTabReveal = true;
         return true;
     }
-    int outputPipe[2];
+    i32 outputPipe[2];
     if (pipe(outputPipe) != 0) {
         THROW("semicolon: cannot create b.sh console pipe: %s", strerror(errno));
         return false;
     }
-    int nullInput = open("/dev/null", O_RDONLY);
+    i32 nullInput = open("/dev/null", O_RDONLY);
     if (nullInput < 0) {
         (discard) close(outputPipe[0]);
         (discard) close(outputPipe[1]);
@@ -1197,7 +1197,7 @@ static bool runStart(const char *path, const FileText *file) {
         arguments[3] = nullptr;
     }
     posix_spawn_file_actions_t actions;
-    int error = posix_spawn_file_actions_init(&actions);
+    i32 error = posix_spawn_file_actions_init(&actions);
     if (error == 0)
         error = posix_spawn_file_actions_adddup2(&actions, nullInput, STDIN_FILENO);
     if (error == 0)
@@ -1231,7 +1231,7 @@ static bool runStart(const char *path, const FileText *file) {
         THROW("semicolon: b.sh could not start: %s", strerror(error));
         return false;
     }
-    int flags = fcntl(outputPipe[0], F_GETFL, 0);
+    i32 flags = fcntl(outputPipe[0], F_GETFL, 0);
     if (flags >= 0)
         (discard) fcntl(outputPipe[0], F_SETFL, flags | O_NONBLOCK);
     gRunPid = child;
@@ -1262,7 +1262,7 @@ static bool runStart(const char *path, const FileText *file) {
 
 static fn runAppend(const char *data, bytes length) {
     for (bytes index = 0; index < length; ++index) {
-        unsigned char byte = (unsigned char) data[index];
+        u8 byte = (u8) data[index];
         if (gRunEscapeState == 1u) {
             gRunEscapeState = byte == '[' ? 2u : byte == ']' ? 3u : 0u;
             continue;
@@ -1315,7 +1315,7 @@ static fn runAppend(const char *data, bytes length) {
     }
 }
 
-static fn runRecordExit(int status) {
+static fn runRecordExit(i32 status) {
     if (WIFEXITED(status)) {
         (discard) snprintf(gRunStatus, sizeof gRunStatus, "finished (exit %d)",
                         WEXITSTATUS(status));
@@ -1347,7 +1347,7 @@ static fn runPoll() {
         }
     }
     if (gRunPid > 0) {
-        int status = 0;
+        i32 status = 0;
         pid_t result = waitpid(gRunPid, &status, WNOHANG);
         if (result == gRunPid || (result < 0 && errno != EINTR)) {
             if (result == gRunPid)
@@ -1371,7 +1371,7 @@ static fn runStop() {
     (discard) kill(gRunPid, SIGTERM);
     struct timespec pause = { .tv_sec = 0, .tv_nsec = 1000000L };
     for (bytes attempt = 0; attempt < 100u; ++attempt) {
-        int status = 0;
+        i32 status = 0;
         if (waitpid(gRunPid, &status, WNOHANG) == gRunPid) {
             runRecordExit(status);
             gRunPid = -1;
@@ -1382,7 +1382,7 @@ static fn runStop() {
     if (gRunPid > 0) {
         (discard) kill(gRunPid, SIGKILL);
         for (bytes attempt = 0; attempt < 100u; ++attempt) {
-            int status = 0;
+            i32 status = 0;
             pid_t result = waitpid(gRunPid, &status, WNOHANG);
             if (result == gRunPid || (result < 0 && errno == ECHILD)) {
                 if (result == gRunPid)
@@ -1408,7 +1408,7 @@ static bytes consoleVisibleRows(bytes height) {
     return height > start + 1u ? height - start - 1u : 0u;
 }
 
-static fn consoleScroll(long rows, bytes height) {
+static fn consoleScroll(i64 rows, bytes height) {
     bytes visible = consoleVisibleRows(height);
     bytes maximum = gConsoleCount > visible ? gConsoleCount - visible : 0u;
     bytes top = gConsoleFollow || gConsoleTop > maximum ? maximum : gConsoleTop;
@@ -1441,7 +1441,7 @@ static fn runPaint(TerminalCanvas *canvas, const Scene *scene, bytes width, byte
     TerminalPen pen = TerminalPen_3(TERMINAL_STYLE_NONE, COL_TEXT,
                                     TERMINAL_COLOR_DEFAULT);
     char header[256];
-    int count = snprintf(header, sizeof header, "%s %zu/%u omitted %zu clipped %zu",
+    i32 count = snprintf(header, sizeof header, "%s %zu/%u omitted %zu clipped %zu",
                          gRunOutcome, gConsoleCount,
                          TUI_CONSOLE_MAX_LINES, gConsoleOmitted, gConsoleClipped);
     if (count > 0)
@@ -1460,7 +1460,7 @@ static fn runPaint(TerminalCanvas *canvas, const Scene *scene, bytes width, byte
 typedef struct Interaction {
     TerminalInput input;
     bool grabbing;          // the divider is held
-    bool dividerHovered;    // the short divider grip is under the pointer
+    bool dividerHovered;    // the i16 divider grip is under the pointer
     bool tracking;          // the bottom editor rows' horizontal slider is held
     bytes trackX;          // pointer cell where the tracking drag began
     bytes trackLeft;       // horizontal offset when the tracking drag began
@@ -1482,7 +1482,7 @@ typedef struct Interaction {
 // Scroll motion lives in Determinant's TerminalScrollGlide; keepCursorVisible and
 // the frame loop borrow it and supply the file's current bounds.
 
-static fn onSignal(int signalNumber) {
+static fn onSignal(i32 signalNumber) {
     (discard) signalNumber;
     gQuit = 1;
 }
@@ -1879,7 +1879,7 @@ static bool fileLoad(FileText *file, const char *path) {
             break;
         }
     }
-    int closeResult = fclose(handle);
+    i32 closeResult = fclose(handle);
     if (!readOk || closeResult != 0) {
         free(data);
         return false;
@@ -2198,7 +2198,7 @@ static bool fileJoinPrevious(FileText *file) {
     return true;
 }
 
-static bool writeAll(int descriptor, const char *data, bytes length) {
+static bool writeAll(i32 descriptor, const char *data, bytes length) {
     bytes written = 0;
     while (written < length) {
         ssize_t count = write(descriptor, data + written, length - written);
@@ -2244,7 +2244,7 @@ static bool fileSave(FileText *file, const char *path) {
     char temporary[1200];
     memcpy(temporary, path, pathLength);
     memcpy(temporary + pathLength, suffix, sizeof suffix);
-    int descriptor = mkstemp(temporary);
+    i32 descriptor = mkstemp(temporary);
     if (descriptor < 0) {
         THROW("semicolon: cannot create staged save file");
         return false;
@@ -2259,7 +2259,7 @@ static bool fileSave(FileText *file, const char *path) {
     }
     if (ok)
         ok = fsync(descriptor) == 0;
-    int closeResult = close(descriptor);
+    i32 closeResult = close(descriptor);
     if (closeResult != 0)
         ok = false;
     if (ok) {
@@ -2271,7 +2271,7 @@ static bool fileSave(FileText *file, const char *path) {
     if (ok)
         ok = rename(temporary, path) == 0;
     if (!ok) {
-        int savedErrno = errno;
+        i32 savedErrno = errno;
         (discard) unlink(temporary);
         errno = savedErrno;
         THROW("semicolon: staged save failed; edits remain unsaved");
@@ -2294,7 +2294,7 @@ static bytes previousScalar(const char *text, bytes at) {
     if (at == 0)
         return 0;
     --at;
-    while (at > 0 && ((unsigned char) text[at] & 0xC0u) == 0x80u)
+    while (at > 0 && ((u8) text[at] & 0xC0u) == 0x80u)
         --at;
     return at;
 }
@@ -2401,7 +2401,7 @@ static fn fileMoveRight(FileText *file) {
     }
 }
 
-static fn fileMoveVertical(FileText *file, int delta) {
+static fn fileMoveVertical(FileText *file, i32 delta) {
     if (delta < 0 && (*file).cursorLine > 0)
         --(*file).cursorLine;
     else if (delta > 0 && (*file).cursorLine + 1u < (*file).lineCount)
@@ -2462,7 +2462,7 @@ static bool putPanel(TerminalPanel *parent, TerminalPanel *child, TerminalAnchor
 }
 
 // Fit a UTF-8 string into a CELL budget, ending with one ellipsis when it does not fit.
-// Truncating on bytes would split a scalar; truncating silently would make a short name
+// Truncating on bytes would split a scalar; truncating silently would make a i16 name
 // indistinguishable from a clipped one, so the ellipsis is the contract.
 static fn copyCellsEllipsis(const char *source, bytes maxCells, char *out, bytes size) {
     if (out == nullptr || size == 0u)
@@ -2578,7 +2578,7 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
 // the project root and the open path.
 static fn breadcrumbFor(const char *path, char *out, bytes size);
 
-static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int width) {
+static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 width) {
     TerminalPanel *bar = TerminalPanel();
     if (bar == nullptr)
         return nullptr;
@@ -2602,7 +2602,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
     // The right side is fixed so the breadcrumb can take whatever is left: at 80 columns
     // it still keeps every chip, and at 112 it grows to its designed maximum.
     bytes rightCells = 7u + 1u + 10u + 1u + TUI_LINE_CHIP_CELLS + 1u + TUI_PROJECT_CHIP_CELLS;
-    bytes available = width > (int) (TUI_STATUS_LEFT_CELLS + rightCells)
+    bytes available = width > (i32) (TUI_STATUS_LEFT_CELLS + rightCells)
                      ? (bytes) width - TUI_STATUS_LEFT_CELLS - rightCells : 0u;
     bytes crumbCells = available < TUI_CRUMB_MIN_CELLS ? TUI_CRUMB_MIN_CELLS : available;
     if (crumbCells > TUI_CRUMB_CELLS)
@@ -2667,7 +2667,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, int wid
 // recursive walk, no watch, no index to go stale. A symlink loop cannot hang it either,
 // because following one only adds another directory that is read when it is opened.
 //
-// The tree BORROWS every label, so each name must live as long as its node. It lives in
+// The tree BORROWS every label, so each name must live as i64 as its node. It lives in
 // RailEntry, indexed by (id - 1): ids are handed out in order and nodes are never
 // removed, which makes that index stable for the life of the process.
 
@@ -2761,7 +2761,7 @@ static fn ignorePatternsReload() {
         u64 hash = UINT64_C(1469598103934665603);
         for (bytes lineIndex = 0; lineIndex < (*gOpenFile).lineCount; ++lineIndex)
             for (bytes byte = 0; byte < (*gOpenFile).lineLengths[lineIndex]; ++byte) {
-                hash ^= (unsigned char) (*gOpenFile).lines[lineIndex][byte];
+                hash ^= (u8) (*gOpenFile).lines[lineIndex][byte];
                 hash *= UINT64_C(1099511628211);
             }
         if (!gIgnoreFromOpen || strcmp(gIgnorePath, path) != 0 || hash != gOpenIgnoreHash) {
@@ -2860,7 +2860,7 @@ static bool railEntryIgnored(const RailEntry *entry) {
     return ignored;
 }
 
-static unsigned fileSortGroup(const char *name) {
+static u32 fileSortGroup(const char *name) {
     const char *extension = strrchr(name, '.');
     if (extension != nullptr && strcasecmp(extension, ".c") == 0)
         return 0u;
@@ -2869,18 +2869,18 @@ static unsigned fileSortGroup(const char *name) {
     return 2u;
 }
 
-static int compareDirEntries(const_any left, const_any right) {
+static i32 compareDirEntries(const_any left, const_any right) {
     const DirEntry *a = left;
     const DirEntry *b = right;
     if ((*a).folder != (*b).folder)
         return (*a).folder ? -1 : 1;              // folders first, like every browser
     if (!(*a).folder) {
-        unsigned groupA = fileSortGroup((*a).name);
-        unsigned groupB = fileSortGroup((*b).name);
+        u32 groupA = fileSortGroup((*a).name);
+        u32 groupB = fileSortGroup((*b).name);
         if (groupA != groupB)
             return groupA < groupB ? -1 : 1;
     }
-    int folded = strcasecmp((*a).name, (*b).name);
+    i32 folded = strcasecmp((*a).name, (*b).name);
     return folded != 0 ? folded : strcmp((*a).name, (*b).name);
 }
 
@@ -3062,17 +3062,17 @@ static fn breadcrumbFor(const char *path, char *out, bytes size) {
     }
     // A file opened from OUTSIDE the project - the default file, or an explicit --file -
     // is shown as outside it. Prefixing it with the project's name would claim a path that
-    // does not exist, and a header that lies about where a file is, is worse than a short
+    // does not exist, and a header that lies about where a file is, is worse than a i16
     // one.
     const char *rootName = strrchr(gRailRoot, '/');
     rootName = rootName == nullptr ? gRailRoot : rootName + 1u;
     if (!inside) {
         if (count >= 2) {
             (discard) snprintf(out, size, "… > %.*s > %.*s",
-                            (int) lastLength[0], last[0],
-                            (int) lastLength[1], last[1]);
+                            (i32) lastLength[0], last[0],
+                            (i32) lastLength[1], last[1]);
         } else if (count == 1) {
-            (discard) snprintf(out, size, "… > %.*s", (int) lastLength[1], last[1]);
+            (discard) snprintf(out, size, "… > %.*s", (i32) lastLength[1], last[1]);
         } else {
             (discard) snprintf(out, size, "…");
         }
@@ -3106,9 +3106,9 @@ static fn breadcrumbFor(const char *path, char *out, bytes size) {
     // the crumb stops at the file rather than inventing one.
     (discard) snprintf(out, size, "%s > %.*s > … > %.*s > %.*s",
                     rootName,
-                    (int) firstLength[0], first[0],
-                    (int) lastLength[0], last[0],
-                    (int) lastLength[1], last[1]);
+                    (i32) firstLength[0], first[0],
+                    (i32) lastLength[0], last[0],
+                    (i32) lastLength[1], last[1]);
 }
 
 // Open a file in the editor. The OLD file stays open when the new one cannot be read: a
@@ -3469,25 +3469,25 @@ static bool editorPlaceCaret(FileText *file, bytes x, bytes y, bytes top, bytes 
 static fn cachePathFor(const char *root, char *out, bytes size) {
     u64 hash = 1469598103934665603ull;
     for (const char *at = root; *at != '\0'; ++at) {
-        hash ^= (unsigned char) *at;
+        hash ^= (u8) *at;
         hash *= 1099511628211ull;
     }
     const char *override = getenv("SEMICOLON_STATE");
     if (override != nullptr && *override != '\0') {
-        (discard) snprintf(out, size, "%s/%016llx.state", override, (unsigned long long) hash);
+        (discard) snprintf(out, size, "%s/%016llx.state", override, (u64) hash);
         return;
     }
     const char *xdg = getenv("XDG_STATE_HOME");
     if (xdg != nullptr && *xdg != '\0') {
         (discard) snprintf(out, size, "%s/semicolon/%016llx.state", xdg,
-                        (unsigned long long) hash);
+                        (u64) hash);
         return;
     }
     const char *home = getenv("HOME");
     if (home == nullptr)
         home = ".";
     (discard) snprintf(out, size, "%s/%s/%016llx.state", home, TUI_STATE_DIR,
-                    (unsigned long long) hash);
+                    (u64) hash);
 }
 
 // mkdir -p, without a shell: a state directory that does not exist yet is not an error.
@@ -4096,7 +4096,7 @@ static bool sceneUpdateNumberWidth(Scene *scene, const FileText *file) {
 // a refusal is detected before anything is partially wired. A failure here ends
 // the process with a diagnostic, which is why the not-yet-handed-over locals are
 // simply reclaimed by exit rather than untangled.
-static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, int width, int height) {
+static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, i32 width, i32 height) {
     *scene = (Scene) {0};
     (*scene).railWidth = TUI_RAIL_DEFAULT_WIDTH;
     (*scene).headerLeftWidth = TUI_RAIL_DEFAULT_WIDTH;
@@ -4168,8 +4168,8 @@ static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes l
         bytes line = first + i;
         // Match every number to the largest line number in this file. Two leading spaces
         // follow the invisible rail seam; the period is adjacent to the number.
-        int written = snprintf(gGutter[i], sizeof gGutter[i], "  %*zu.",
-                               (int) (*scene).numberWidth, line + 1);
+        i32 written = snprintf(gGutter[i], sizeof gGutter[i], "  %*zu.",
+                               (i32) (*scene).numberWidth, line + 1);
         if (written < 0)
             written = 0;
         (discard) TerminalText_setText((*row).gutter, gGutter[i], (bytes) written);
@@ -4203,7 +4203,7 @@ static fn sceneSetRailWidth(Scene *scene, bytes width) {
         return;
     if (width < TUI_RAIL_MIN)
         width = TUI_RAIL_MIN;
-    bytes maxWidth = gTerminalWidth > (int) (TUI_RAIL_MIN + TUI_RAIL_MARGIN)
+    bytes maxWidth = gTerminalWidth > (i32) (TUI_RAIL_MIN + TUI_RAIL_MARGIN)
                     ? (bytes) gTerminalWidth - TUI_RAIL_MARGIN : TUI_RAIL_MIN;
     if (width > maxWidth)
         width = maxWidth;
@@ -4263,7 +4263,7 @@ static bool sceneSetRailVisible(Scene *scene, bool visible) {
     if (visible) {
         bytes width = (*scene).railRestoreWidth >= TUI_RAIL_MIN
                      ? (*scene).railRestoreWidth : TUI_RAIL_DEFAULT_WIDTH;
-        bytes maxWidth = gTerminalWidth > (int) (TUI_RAIL_MIN + TUI_RAIL_MARGIN)
+        bytes maxWidth = gTerminalWidth > (i32) (TUI_RAIL_MIN + TUI_RAIL_MARGIN)
                         ? (bytes) gTerminalWidth - TUI_RAIL_MARGIN : TUI_RAIL_MIN;
         if (width > maxWidth)
             width = maxWidth;
@@ -4307,7 +4307,7 @@ static fn sceneSetWarning(Scene *scene, const char *text, const char *label) {
     const char *tag = label == nullptr ? "" : label;
     bool visible = message[0] != '\0';
     bytes rail = (*scene).railVisible ? (*scene).railWidth : 0u;
-    bytes centreWidth = gTerminalWidth > (int) rail ? (bytes) gTerminalWidth - rail : 0u;
+    bytes centreWidth = gTerminalWidth > (i32) rail ? (bytes) gTerminalWidth - rail : 0u;
     bytes messageCells = centreWidth > 1u + TUI_WARNING_LABEL_CELLS + 1u
                         ? centreWidth - 1u - TUI_WARNING_LABEL_CELLS - 1u : 0u;
     char fitted[256];
@@ -4531,7 +4531,7 @@ static bool sceneMarkdownCopyLink(Scene *scene, TerminalMarkdownAction action) {
         || action.targetLength >= TUI_MARKDOWN_LINK_MAX_BYTES)
         return false;
     for (bytes index = 0u; index < action.targetLength; ++index)
-        if ((unsigned char) action.target[index] < 0x20u)
+        if ((u8) action.target[index] < 0x20u)
             return false;
     char *target = Memory_alloc(TYPE_BYTE_ARRAY, action.targetLength + 1u);
     if (target == nullptr) {
@@ -4631,7 +4631,7 @@ static fn sceneRenderMarkdown(Scene *scene, TerminalCanvas *canvas, bytes railWi
 // second, and the bytes are written once, inside a synchronized-output bracket,
 // third. A run is usually a whole row on a repaint, so a row costs one cursor move
 // and its glyphs instead of a per-cell ncurses call.
-static int hexDigitValue(char c) {
+static i32 hexDigitValue(char c) {
     if (c >= '0' && c <= '9')
         return c - '0';
     if (c >= 'a' && c <= 'f')
@@ -4655,7 +4655,7 @@ static bool parsePackedHex(const char *text, u32 *color) {
     u32 value = 0u;
     bytes digits = 0;
     while (digits < 8u) {
-        int digit = hexDigitValue(text[digits]);
+        i32 digit = hexDigitValue(text[digits]);
         if (digit < 0)
             break;
         value = value * 16u + (u32) digit;
@@ -4668,7 +4668,7 @@ static bool parsePackedHex(const char *text, u32 *color) {
 }
 
 // The device answers the OSC 11 query with an X11 colour: `rgb:RRRR/GGGG/BBBB` (16 bits
-// per channel) or the short `rgb:RR/GG/BB`. Both scale to the same high Byte, so only
+// per channel) or the i16 `rgb:RR/GG/BB`. Both scale to the same high Byte, so only
 // the first two hex digits of each component are read and the two forms need no special
 // case. The reply is scanned rather than indexed because the framing around it varies
 // (BEL or ST, with or without an ESC that ncurses has already consumed).
@@ -4682,11 +4682,11 @@ static bool parseDeviceBackground(const char *text, bytes length, u32 *color) {
     at += 4u;
     u32 channels[3] = { 0u, 0u, 0u };
     for (bytes channel = 0; channel < 3u; ++channel) {
-        int high = -1;
-        int low = -1;
+        i32 high = -1;
+        i32 low = -1;
         bytes digits = 0;
         while (at < length && digits < 4u) {
-            int value = hexDigitValue(text[at]);
+            i32 value = hexDigitValue(text[at]);
             if (value < 0)
                 break;
             if (digits == 0u)
@@ -4717,7 +4717,7 @@ static bool queryDeviceBackground(u32 *color) {
     char reply[TUI_PROBE_BYTES];
     bytes length = 0;
     timeout(TUI_PROBE_MS);
-    int key = 0;
+    i32 key = 0;
     while (length + 1u < sizeof reply && (key = getch()) != ERR)
         reply[length++] = (char) (key & 0xFF);
     reply[length] = '\0';
@@ -4749,19 +4749,19 @@ static fn resolveDeviceBackground() {
     gDeviceBgSource = "the built-in fallback (this terminal did not answer)";
 }
 
-static short colorIndex(u32 color) {
+static i16 colorIndex(u32 color) {
     if (!TERMINAL_COLOR_IS_SET(color))
         return -1;
-    int r = TERMINAL_COLOR_RED(color);
-    int g = TERMINAL_COLOR_GREEN(color);
-    int b = TERMINAL_COLOR_BLUE(color);
+    i32 r = TERMINAL_COLOR_RED(color);
+    i32 g = TERMINAL_COLOR_GREEN(color);
+    i32 b = TERMINAL_COLOR_BLUE(color);
     if (COLORS >= 256) {
-        int cr = (r * 5 + 127) / 255;
-        int cg = (g * 5 + 127) / 255;
-        int cb = (b * 5 + 127) / 255;
-        return (short) (16 + 36 * cr + 6 * cg + cb);
+        i32 cr = (r * 5 + 127) / 255;
+        i32 cg = (g * 5 + 127) / 255;
+        i32 cb = (b * 5 + 127) / 255;
+        return (i16) (16 + 36 * cr + 6 * cg + cb);
     }
-    int luminance = (r * 30 + g * 59 + b * 11) / 100;
+    i32 luminance = (r * 30 + g * 59 + b * 11) / 100;
     if (luminance < 64)
         return COLOR_BLACK;
     if (luminance < 128)
@@ -4836,16 +4836,16 @@ static bytes penColour(char *params, bytes capacity, bytes at, bool foreground,
                         u32 colour) {
     if (!gDeviceColour || !TERMINAL_COLOR_IS_SET(colour))
         return at;
-    short index = colorIndex(colour);
+    i16 index = colorIndex(colour);
     if (index < 0)
         return at;
-    int written;
+    i32 written;
     if (COLORS >= 256)
         written = snprintf(params + at, capacity - at, ";%d8;5;%d",
-                           foreground ? 3 : 4, (int) index);
+                           foreground ? 3 : 4, (i32) index);
     else
         written = snprintf(params + at, capacity - at, ";%d",
-                           (int) (foreground ? 30 : 40) + index);
+                           (i32) (foreground ? 30 : 40) + index);
     if (written <= 0 || (bytes) written >= capacity - at)
         return at;
     return at + (bytes) written;
@@ -4855,7 +4855,7 @@ static bytes penColour(char *params, bytes capacity, bytes at, bool foreground,
 // decoration or colour survives into this one, then only what this cell sets.
 static bytes penParams(char *params, bytes capacity, u16 style, u32 fg,
                         u32 bg) {
-    int written = snprintf(params, capacity, "0%s%s%s%s%s",
+    i32 written = snprintf(params, capacity, "0%s%s%s%s%s",
                            (style & TERMINAL_STYLE_BOLD) ? ";1" : "",
                            (style & (TERMINAL_STYLE_DIM | TERMINAL_STYLE_MUTED)) ? ";2" : "",
                            (style & TERMINAL_STYLE_ITALIC) ? ";3" : "",
@@ -4890,7 +4890,7 @@ static fn presenterMove(bytes column, bytes row) {
     if (gCursorColumn == column && gCursorRow == row)
         return;
     char sequence[32];
-    int written = snprintf(sequence, sizeof sequence, "\033[%zu;%zuH", row + 1u, column + 1u);
+    i32 written = snprintf(sequence, sizeof sequence, "\033[%zu;%zuH", row + 1u, column + 1u);
     if (written > 0)
         presenterAppend(sequence, (bytes) written);
     gCursorColumn = column;
@@ -5039,15 +5039,15 @@ static fn presenterMessage(const char *text) {
 // between is editor, so the first editor row is 1 normally and 2 under a warning.
 static bytes editorFirstRow() { return gEditorFirstRow; }
 
-static bytes editorRowCount(int height) {
-    if (height < (int) (editorFirstRow() + 2u))
+static bytes editorRowCount(i32 height) {
+    if (height < (i32) (editorFirstRow() + 2u))
         return 0;
     return (bytes) height - editorFirstRow() - 1u;
 }
 
 // The rail lives between the chrome and the status bar and never moves for a warning:
 // folders stay where the user left them while the code/text shifts down.
-static bytes railVisibleRows(int height) {
+static bytes railVisibleRows(i32 height) {
     if (height < 3)
         return 0;
     return (bytes) height - 2u;
@@ -5062,7 +5062,7 @@ static bytes codeLeftColumn(bytes railWidth, bytes numberWidth) {
     return railWidth + numberWidth + 2u + 1u + TUI_CODE_PAD;
 }
 
-static bytes codeColumns(bytes railWidth, bytes numberWidth, int width) {
+static bytes codeColumns(bytes railWidth, bytes numberWidth, i32 width) {
     if (width <= 0 || (bytes) width <= codeLeftColumn(railWidth, numberWidth))
         return 0;
     return (bytes) width - codeLeftColumn(railWidth, numberWidth);
@@ -5080,7 +5080,7 @@ static fn paintEditorSyntax(TerminalCanvas *canvas, const FileText *file,
     bytes height = TerminalCanvas_getHeight(canvas);
     if (codeLeft >= width || first >= height)
         return;
-    bytes visible = editorVisibleRows((int) height);
+    bytes visible = editorVisibleRows((i32) height);
     if (visible > (*scene).rowCount)
         visible = (*scene).rowCount;
     for (bytes row = 0u; row < visible && top + row < (*file).lineCount; ++row) {
@@ -5114,7 +5114,7 @@ static fn paintEditorSyntax(TerminalCanvas *canvas, const FileText *file,
 
 static fn keepCursorVisible(const FileText *file, TerminalScrollGlide *glide,
                               bytes visible, bytes columns, const Scene *scene) {
-    bytes codeWidth = codeColumns((*scene).railWidth, (*scene).numberWidth, (int) columns);
+    bytes codeWidth = codeColumns((*scene).railWidth, (*scene).numberWidth, (i32) columns);
     if (visible == 0 || codeWidth == 0 || (*file).lineCount == 0)
         return;
     bytes maxTop = maxScrollTop(file, visible);
@@ -5137,7 +5137,7 @@ static fn paintEditorCursor(TerminalCanvas *canvas, const FileText *file,
                               bytes top, bytes left, bytes railWidth,
                               bytes numberWidth) {
     if (!(*file).cursorVisible || (*file).cursorLine < top
-        || (*file).cursorLine - top >= editorVisibleRows((int) (*canvas).gridHeight))
+        || (*file).cursorLine - top >= editorVisibleRows((i32) (*canvas).gridHeight))
         return;
     bytes cells = cellsOf((*file).lines[(*file).cursorLine], (*file).cursorByte);
     if (cells < left)
@@ -5176,11 +5176,11 @@ static bool editorInsertText(FileText *file, const char *data, bytes count) {
     return true;
 }
 
-static bool utf8Continuation(int key) {
+static bool utf8Continuation(i32 key) {
     return key >= 0x80 && key <= 0xBF;
 }
 
-static bytes utf8SequenceLength(int lead) {
+static bytes utf8SequenceLength(i32 lead) {
     if (lead >= 0xC2 && lead <= 0xDF)
         return 2u;
     if (lead >= 0xE0 && lead <= 0xEF)
@@ -5194,21 +5194,21 @@ static bytes utf8SequenceLength(int lead) {
 // UTF-8 character must therefore become one history transaction, or undo would leave
 // a truncated sequence behind. Gather the continuation bytes that are already queued;
 // an incomplete sequence is still inserted once rather than silently discarded.
-static bool editorInsertUtf8(FileText *file, int key) {
-    unsigned char raw[4];
-    raw[0] = (unsigned char) key;
+static bool editorInsertUtf8(FileText *file, i32 key) {
+    u8 raw[4];
+    raw[0] = (u8) key;
     bytes length = utf8SequenceLength(key);
     bytes got = 1u;
     if (length > 1u) {
         timeout(1);
         while (got < length) {
-            int next = getch();
+            i32 next = getch();
             if (!utf8Continuation(next)) {
                 if (next != ERR)
                     (discard) ungetch(next);
                 break;
             }
-            raw[got++] = (unsigned char) next;
+            raw[got++] = (u8) next;
         }
         timeout(0);
     }
@@ -5216,7 +5216,7 @@ static bool editorInsertUtf8(FileText *file, int key) {
     return editorInsertText(file, (const char*) raw, got);
 }
 
-static bool editorKey(FileText *file, int key) {
+static bool editorKey(FileText *file, i32 key) {
     // Ctrl-Z / Ctrl-Y. The host runs raw() so the tty does not turn Ctrl-Z into
     // SIGTSTP and discard the byte before ncurses can see it.
     if (key == 26)
@@ -5285,7 +5285,7 @@ static bool editorKey(FileText *file, int key) {
     return false;
 }
 
-static bytes editorVisibleRows(int height) {
+static bytes editorVisibleRows(i32 height) {
     bytes rows = editorRowCount(height);
     return rows > TUI_MAX_ROWS ? TUI_MAX_ROWS : rows;
 }
@@ -5316,7 +5316,7 @@ static fn railClick(bytes y) {
         (discard) openFile((*entry).path, id);
 }
 
-static fn railScrollBy(long rows) {
+static fn railScrollBy(i64 rows) {
     if (gRail != nullptr)
         (discard) TerminalTreeView_scrollBy(gRail, rows);
 }
@@ -5328,7 +5328,7 @@ static fn railScrollBy(long rows) {
 // in flight when the next read happens; under timeout(0) it would be left in the
 // queue and typed into the editor as ordinary digits. Wait briefly for each suffix
 // byte, and if the terminal stalls mid-report, keep feeding the remaining bytes to
-// the decoder for this long instead of treating them as text.
+// the decoder for this i64 instead of treating them as text.
 #define TUI_MOUSE_SUFFIX_MS 25
 #define TUI_MOUSE_CAPTURE_NS 5000000000ULL
 
@@ -5338,23 +5338,23 @@ static fn railScrollBy(long rows) {
 // SLOT RECORD: ScrollStep
 typedef struct ScrollStep {
     bool keyed;    // the key was a scroll key at all
-    int rows;      // vertical cells
-    int columns;   // horizontal cells
+    i32 rows;      // vertical cells
+    i32 columns;   // horizontal cells
 } ScrollStep;
 
 // Arrow keys are the point: the horizontal wheel is a pair most terminals never
 // send, Shift+wheel is routinely eaten by the terminal's own scrollback, and a
 // one-column drag edge is unhittable. The arrows exist on every keyboard.
-static ScrollStep scrollStepFor(int key) {
+static ScrollStep scrollStepFor(i32 key) {
     switch (key) {
         case KEY_UP: return (ScrollStep) { true, -1, 0 };
         case KEY_DOWN: return (ScrollStep) { true, 1, 0 };
-        case KEY_LEFT: return (ScrollStep) { true, 0, -(int) TUI_SCROLL_COLS };
-        case KEY_RIGHT: return (ScrollStep) { true, 0, (int) TUI_SCROLL_COLS };
-        case KEY_SLEFT: return (ScrollStep) { true, 0, -(int) TUI_SCROLL_COLS };
-        case KEY_SRIGHT: return (ScrollStep) { true, 0, (int) TUI_SCROLL_COLS };
-        case KEY_PPAGE: return (ScrollStep) { true, -((int) TUI_SCROLL_ROWS * 4), 0 };
-        case KEY_NPAGE: return (ScrollStep) { true, (int) TUI_SCROLL_ROWS * 4, 0 };
+        case KEY_LEFT: return (ScrollStep) { true, 0, -(i32) TUI_SCROLL_COLS };
+        case KEY_RIGHT: return (ScrollStep) { true, 0, (i32) TUI_SCROLL_COLS };
+        case KEY_SLEFT: return (ScrollStep) { true, 0, -(i32) TUI_SCROLL_COLS };
+        case KEY_SRIGHT: return (ScrollStep) { true, 0, (i32) TUI_SCROLL_COLS };
+        case KEY_PPAGE: return (ScrollStep) { true, -((i32) TUI_SCROLL_ROWS * 4), 0 };
+        case KEY_NPAGE: return (ScrollStep) { true, (i32) TUI_SCROLL_ROWS * 4, 0 };
         case KEY_HOME: return (ScrollStep) { true, -1000000, 0 };
         case KEY_END: return (ScrollStep) { true, 1000000, 0 };
         default: return (ScrollStep) { false, 0, 0 };
@@ -5374,12 +5374,12 @@ static bool readMouseSuffix(TerminalInput *input, bool sgr, bool blocking) {
     static const char *x10Prefix = "\x1b[M";
     const char *prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
-        (discard) TerminalInput_feed(input, (unsigned char) prefix[i]);
+        (discard) TerminalInput_feed(input, (u8) prefix[i]);
     if (!blocking)
         timeout(TUI_MOUSE_SUFFIX_MS);
     bool ready = false;
     for (bytes i = 0; i < 24; ++i) {
-        int byte = getch();
+        i32 byte = getch();
         if (byte == ERR)
             break;
         if (TerminalInput_feed(input, byte)) {
@@ -5399,7 +5399,7 @@ static fn beginMouseSequence(TerminalInput *input, bool sgr) {
     static const char *x10Prefix = "\x1b[M";
     const char *prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
-        (discard) TerminalInput_feed(input, (unsigned char) prefix[i]);
+        (discard) TerminalInput_feed(input, (u8) prefix[i]);
 }
 
 static TerminalPointerEvent ncursesMouseEvent() {
@@ -5455,11 +5455,11 @@ static TerminalPointerEvent ncursesMouseEvent() {
     return event;
 }
 
-static bool isMouseContinuation(const TerminalInput *input, int key) {
+static bool isMouseContinuation(const TerminalInput *input, i32 key) {
     if (input == nullptr || key < 0 || key > 255)
         return false;
     TerminalInputState state = TerminalInput_getState(input);
-    unsigned char byte = (unsigned char) key;
+    u8 byte = (u8) key;
     if (state == TERMINAL_INPUT_SGR_BUTTON || state == TERMINAL_INPUT_SGR_X
         || state == TERMINAL_INPUT_SGR_Y)
         return (byte >= '0' && byte <= '9') || byte == ';' || byte == 'M' || byte == 'm';
@@ -5518,11 +5518,11 @@ static bytes clampScroll(bytes value, bytes maximum) {
     return value > maximum ? maximum : value;
 }
 
-// The tracking line: the bottom editor row is one long horizontal slider. A drag on
+// The tracking line: the bottom editor row is one i64 horizontal slider. A drag on
 // it maps the pointer's position straight onto the offset, so dragging to either end
 // reaches that end of the document rather than nudging by a step. Clicking there does
 // nothing at all - press and drag are separable gestures, and only the drag pans.
-static bytes applyScroll(bytes value, int delta, bytes maximum) {
+static bytes applyScroll(bytes value, i32 delta, bytes maximum) {
     if (delta < 0) {
         bytes amount = (bytes) (-delta);
         return amount > value ? 0 : value - amount;
@@ -5531,7 +5531,7 @@ static bytes applyScroll(bytes value, int delta, bytes maximum) {
 }
 
 ;;TEST
-static int dumpFrame(int width, int height, FileText *file) {
+static i32 dumpFrame(i32 width, i32 height, FileText *file) {
     if (width < 1 || height < 1 || width > TUI_MAX_W || height > TUI_MAX_H) {
         fprintf(stderr, "[vex] semicolon: dump size %dx%d out of range (max %dx%d)\n",
                 width, height, TUI_MAX_W, TUI_MAX_H);
@@ -5559,7 +5559,7 @@ static int dumpFrame(int width, int height, FileText *file) {
     paintEditorSyntax(&canvas, file, &scene, 0u, 0u);
     sceneRenderMarkdown(&scene, &canvas, scene.railWidth);
     paintRailColors(&scene, &canvas, false, 0, 0);
-    for (int y = 0; y < height; ++y) {
+    for (i32 y = 0; y < height; ++y) {
         TerminalCanvasTextRow row = TerminalCanvas_copyRow(&canvas, (bytes) y);
         fwrite(row.data, 1, row.bytes, stdout);
         fputc('\n', stdout);
@@ -5572,7 +5572,7 @@ static int dumpFrame(int width, int height, FileText *file) {
 // emits a horizontal wheel (buttons 66/67) is a property of the terminal emulator,
 // not of this program, so arguing about it is pointless: swipe and read the answer.
 ;;VALIDATOR
-static int runInputProbe() {
+static i32 runInputProbe() {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
         THROW("semicolon --input-probe requires a terminal");
         return 1;
@@ -5607,9 +5607,9 @@ static int runInputProbe() {
     mvaddstr(1, 0, "a horizontal swipe shows wheel-left / wheel-right if the terminal sends it.");
     refresh();
     TerminalInput input = TerminalInput_0();
-    int line = 3;
+    i32 line = 3;
     while (!gQuit) {
-        int key = getch();
+        i32 key = getch();
         if (key == ERR)
             continue;
         bool havePointer = false;
@@ -5634,7 +5634,7 @@ static int runInputProbe() {
                 default: break;
             }
             mvprintw(line++, 0, "%-12s x=%-4zu y=%-4zu button=%d %s%s%s        ",
-                     kind, event.x, event.y, (int) event.button,
+                     kind, event.x, event.y, (i32) event.button,
                      event.shift ? "shift " : "", event.meta ? "meta " : "",
                      event.ctrl ? "ctrl" : "");
         } else {
@@ -5654,7 +5654,7 @@ static int runInputProbe() {
 // your background? Every fade in the shell is composited against that value, so when a
 // fade looks wrong, this is the number to read first and SEMICOLON_BG is the fix.
 ;;VALIDATOR
-static int runBackgroundProbe() {
+static i32 runBackgroundProbe() {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
         THROW("semicolon --bg-probe requires a terminal");
         return 1;
@@ -5672,15 +5672,15 @@ static int runBackgroundProbe() {
     endwin();
     delscreen(screen);
     printf("device background: #%02X%02X%02X\n",
-           (unsigned) TERMINAL_COLOR_RED(gDeviceBg), (unsigned) TERMINAL_COLOR_GREEN(gDeviceBg),
-           (unsigned) TERMINAL_COLOR_BLUE(gDeviceBg));
+           (u32) TERMINAL_COLOR_RED(gDeviceBg), (u32) TERMINAL_COLOR_GREEN(gDeviceBg),
+           (u32) TERMINAL_COLOR_BLUE(gDeviceBg));
     printf("source: %s\n", gDeviceBgSource);
     printf("set SEMICOLON_BG=#RRGGBB to override it.\n");
     fflush(stdout);
     return 0;
 }
 
-static int runTerminal(FileText *file) {
+static i32 runTerminal(FileText *file) {
     if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
         THROW("semicolon requires terminal stdin and stdout (use --dump for a plain render)");
         return 1;
@@ -5754,15 +5754,15 @@ static int runTerminal(FileText *file) {
     // The grid size is the tty's, read directly: ncurses caches a size it only
     // refreshes on its own resize path, and this host decides its geometry itself.
     struct winsize startSize;
-    int rawRows = 24;
-    int rawColumns = 80;
+    i32 rawRows = 24;
+    i32 rawColumns = 80;
     if (ioctl(STDIN_FILENO, TIOCGWINSZ, &startSize) == 0 && startSize.ws_row > 0
         && startSize.ws_col > 0) {
-        rawRows = (int) startSize.ws_row;
-        rawColumns = (int) startSize.ws_col;
+        rawRows = (i32) startSize.ws_row;
+        rawColumns = (i32) startSize.ws_col;
     }
-    int height = rawRows;
-    int width = rawColumns;
+    i32 height = rawRows;
+    i32 width = rawColumns;
     if (width > TUI_MAX_W)
         width = TUI_MAX_W;
     if (height > TUI_MAX_H)
@@ -5795,8 +5795,8 @@ static int runTerminal(FileText *file) {
     TerminalScrollGlide glide = TerminalScrollGlide();
     // The UNCLAMPED tty size, so a terminal wider than the grid does not look like a
     // resize on every single pass.
-    int knownRows = rawRows;
-    int knownColumns = rawColumns;
+    i32 knownRows = rawRows;
+    i32 knownColumns = rawColumns;
     if (!ok)
         THROW("semicolon: scene construction failed");
 
@@ -5818,16 +5818,16 @@ static int runTerminal(FileText *file) {
         struct winsize terminalSize;
         if (ioctl(STDIN_FILENO, TIOCGWINSZ, &terminalSize) == 0 && terminalSize.ws_row > 0
             && terminalSize.ws_col > 0
-            && ((int) terminalSize.ws_row != knownRows || (int) terminalSize.ws_col != knownColumns)) {
-            knownRows = (int) terminalSize.ws_row;
-            knownColumns = (int) terminalSize.ws_col;
+            && ((i32) terminalSize.ws_row != knownRows || (i32) terminalSize.ws_col != knownColumns)) {
+            knownRows = (i32) terminalSize.ws_row;
+            knownColumns = (i32) terminalSize.ws_col;
             gRepaintAll = true;
             presenterForget();
             presenterText("\033[H\033[2J\033[r");
             presenterFlush();
         }
-        int rows = knownRows;
-        int columns = knownColumns;
+        i32 rows = knownRows;
+        i32 columns = knownColumns;
         if (columns > TUI_MAX_W)
             columns = TUI_MAX_W;
         if (rows > TUI_MAX_H)
@@ -5862,9 +5862,9 @@ static int runTerminal(FileText *file) {
         // with a timeout still set, the read that finds the buffer empty would
         // stall the paint by the whole timeout, which is exactly the lag a drag
         // exposes.
-        // 60fps while a scroll is in flight, and a long sleep when nothing is moving.
+        // 60fps while a scroll is in flight, and a i64 sleep when nothing is moving.
         // Present-on-demand is preserved: an idle shell still emits nothing at all.
-        int waitMs = TerminalScrollGlide_isActive(&glide) ? TUI_FRAME_MS : TUI_POLL_MS;
+        i32 waitMs = TerminalScrollGlide_isActive(&glide) ? TUI_FRAME_MS : TUI_POLL_MS;
         if (gRunPid > 0 && waitMs > 50)
             waitMs = 50;
         if ((*file).dirty && !(*file).saveFailed) {
@@ -5872,7 +5872,7 @@ static int runTerminal(FileText *file) {
             u64 elapsed = now >= (*file).lastEditNs ? now - (*file).lastEditNs : 0;
             u64 remaining = elapsed < TUI_AUTOSAVE_DELAY_NS
                                ? TUI_AUTOSAVE_DELAY_NS - elapsed : 0;
-            int deadlineMs = (int) ((remaining + 999999u) / 1000000u);
+            i32 deadlineMs = (i32) ((remaining + 999999u) / 1000000u);
             if (deadlineMs < waitMs)
                 waitMs = deadlineMs;
             if (waitMs < 1)
@@ -5886,14 +5886,14 @@ static int runTerminal(FileText *file) {
         if (feedbackUntil != 0u) {
             u64 now = monotonicNowNs();
             u64 remaining = now < feedbackUntil ? feedbackUntil - now : 0u;
-            int deadlineMs = (int) ((remaining + 999999u) / 1000000u);
+            i32 deadlineMs = (i32) ((remaining + 999999u) / 1000000u);
             if (deadlineMs < waitMs)
                 waitMs = deadlineMs;
             if (waitMs < 1)
                 waitMs = 1;
         }
         timeout(waitMs);
-        int key = getch();
+        i32 key = getch();
         timeout(0);
         if (key == ERR && interaction.mouseCapture
             && monotonicNowNs() > interaction.mouseCaptureUntilNs) {
@@ -5964,7 +5964,7 @@ static int runTerminal(FileText *file) {
                 directPointer = ncursesMouseEvent();
                 havePointer = directPointer.kind != TERMINAL_POINTER_NONE;
                 if (!havePointer) {
-                    int suffix = getch();
+                    i32 suffix = getch();
                     if (suffix == ERR) {
                         interaction.mouseCapture = true;
                         interaction.mouseCaptureDetect = true;
@@ -6060,7 +6060,7 @@ static int runTerminal(FileText *file) {
                         if (scene.preview && event.x >= codeLeft) {
                             if (event.shift || event.meta || event.ctrl) {
                                 (discard) TerminalMarkdownView_scrollXBy(scene.markdown,
-                                    down ? (long) TUI_SCROLL_COLS : -(long) TUI_SCROLL_COLS);
+                                    down ? (i64) TUI_SCROLL_COLS : -(i64) TUI_SCROLL_COLS);
                             } else {
                                 (discard) TerminalMarkdownView_scrollBy(scene.markdown, down ? 1 : -1);
                             }
@@ -6076,11 +6076,11 @@ static int runTerminal(FileText *file) {
                         // asking for something other than a plain scroll.
                         // A modified wheel drives the horizontal axis: terminals differ
                         // over which modifier they forward, so all three count.
-                        long amount = down ? 1 : -1;
+                        i64 amount = down ? 1 : -1;
                         if (event.shift || event.meta || event.ctrl)
-                            TerminalScrollGlide_impulse(&glide, 0, amount * (long) TUI_SCROLL_COLS, maxTop, maxLeft);
+                            TerminalScrollGlide_impulse(&glide, 0, amount * (i64) TUI_SCROLL_COLS, maxTop, maxLeft);
                         else
-                            TerminalScrollGlide_impulse(&glide, amount * (long) TUI_SCROLL_ROWS, 0, maxTop, maxLeft);
+                            TerminalScrollGlide_impulse(&glide, amount * (i64) TUI_SCROLL_ROWS, 0, maxTop, maxLeft);
                         break;
                     }
                     case TERMINAL_POINTER_WHEEL_LEFT:
@@ -6103,12 +6103,12 @@ static int runTerminal(FileText *file) {
                             break;
                         if (scene.preview && event.x >= codeLeft) {
                             (discard) TerminalMarkdownView_scrollXBy(scene.markdown,
-                                right ? (long) TUI_SCROLL_COLS : -(long) TUI_SCROLL_COLS);
+                                right ? (i64) TUI_SCROLL_COLS : -(i64) TUI_SCROLL_COLS);
                             sceneMarkdownClearFeedback(&scene);
                             break;
                         }
-                        TerminalScrollGlide_impulse(&glide, 0, right ? (long) TUI_SCROLL_COLS
-                                                     : -(long) TUI_SCROLL_COLS, maxTop, maxLeft);
+                        TerminalScrollGlide_impulse(&glide, 0, right ? (i64) TUI_SCROLL_COLS
+                                                     : -(i64) TUI_SCROLL_COLS, maxTop, maxLeft);
                         break;
                     }
                     case TERMINAL_POINTER_PRESS:
@@ -6240,14 +6240,14 @@ static int runTerminal(FileText *file) {
                     }
                     case TERMINAL_POINTER_DRAG: {
                         if (interaction.gripPress) {
-                            long moved = (long) event.x - (long) interaction.grabX;
+                            i64 moved = (i64) event.x - (i64) interaction.grabX;
                             if (moved != 0) {
                                 interaction.grabMoved = true;
                                 if (!scene.railVisible)
                                     (discard) sceneSetRailVisible(&scene, true);
-                                long wanted = (long) interaction.grabWidth + moved;
-                                if (wanted >= (long) TUI_RAIL_MIN
-                                    && wanted <= (long) columns - (long) TUI_RAIL_MARGIN) {
+                                i64 wanted = (i64) interaction.grabWidth + moved;
+                                if (wanted >= (i64) TUI_RAIL_MIN
+                                    && wanted <= (i64) columns - (i64) TUI_RAIL_MARGIN) {
                                     gRailWidthCustomized = true;
                                     sceneSetRailWidth(&scene, (bytes) wanted);
                                     codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
@@ -6266,17 +6266,17 @@ static int runTerminal(FileText *file) {
                             // by as much as the finger moved, so the point under the
                             // finger stays under the finger.
                             bytes wanted = applyScroll(interaction.trackLeft,
-                                                        (int) event.x - (int) interaction.trackX,
+                                                        (i32) event.x - (i32) interaction.trackX,
                                                         maxLeft);
                             TerminalScrollGlide_setColumnPosition(&glide, wanted, maxLeft);
                             break;
                         }
                         if (interaction.grabbing) {
-                            long moved = (long) event.x - (long) interaction.grabX;
-                            long wanted = (long) interaction.grabWidth + moved;
+                            i64 moved = (i64) event.x - (i64) interaction.grabX;
+                            i64 wanted = (i64) interaction.grabWidth + moved;
                             if (moved != 0)
                                 interaction.grabMoved = true;
-                            if (event.x <= 1u || wanted < (long) TUI_RAIL_MIN) {
+                            if (event.x <= 1u || wanted < (i64) TUI_RAIL_MIN) {
                                 if (scene.railVisible)
                                     (discard) sceneSetRailVisible(&scene, false);
                                 codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
@@ -6284,8 +6284,8 @@ static int runTerminal(FileText *file) {
                                                                          scene.numberWidth,
                                                                          columns));
                                 TerminalScrollGlide_clamp(&glide, maxTop, maxLeft);
-                            } else if (wanted >= (long) TUI_RAIL_MIN
-                                && wanted <= (long) columns - (long) TUI_RAIL_MARGIN) {
+                            } else if (wanted >= (i64) TUI_RAIL_MIN
+                                && wanted <= (i64) columns - (i64) TUI_RAIL_MARGIN) {
                                 if (!scene.railVisible)
                                     (discard) sceneSetRailVisible(&scene, true);
                                 gRailWidthCustomized = true;
@@ -6439,7 +6439,7 @@ static int runTerminal(FileText *file) {
     return ok ? 0 : 1;
 }
 
-int main(int argc, char **argv) {
+i32 main(i32 argc, char **argv) {
     initTextures();
     const char *configuredAccent = getenv("SEMICOLON_ACCENT");
     if (configuredAccent != nullptr && *configuredAccent != '\0') {
@@ -6454,11 +6454,11 @@ int main(int argc, char **argv) {
         return 1;
     bool dump = false;
     bool fileGiven = false;
-    int width = 0;
-    int height = 0;
+    i32 width = 0;
+    i32 height = 0;
     char path[1024];
     path[0] = '\0';
-    for (int i = 1; i < argc; ++i) {
+    for (i32 i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "icons") == 0)
             return showIconCatalog();
         if (strcmp(argv[i], "--help") == 0) {
@@ -6492,16 +6492,16 @@ int main(int argc, char **argv) {
             dump = true;
             if (i + 1 < argc && strchr(argv[i + 1], 'x') != nullptr) {
                 char *end = nullptr;
-                long parsedWidth = strtol(argv[++i], &end, 10);
+                i64 parsedWidth = strtol(argv[++i], &end, 10);
                 char *heightEnd = nullptr;
-                long parsedHeight = end != nullptr ? strtol(end + 1, &heightEnd, 10) : 0;
+                i64 parsedHeight = end != nullptr ? strtol(end + 1, &heightEnd, 10) : 0;
                 if (end == nullptr || *end != 'x' || heightEnd == nullptr || *heightEnd != '\0'
                     || parsedWidth < 1 || parsedHeight < 1) {
                     THROW("semicolon: --dump size must look like 103x23");
                     return 1;
                 }
-                width = (int) parsedWidth;
-                height = (int) parsedHeight;
+                width = (i32) parsedWidth;
+                height = (i32) parsedHeight;
             }
             continue;
         }
@@ -6578,7 +6578,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     gActiveTabIndex = 0u;
-    int status = 0;
+    i32 status = 0;
     if (dump) {
         if (width < 1)
             width = 103;

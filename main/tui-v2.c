@@ -55,38 +55,38 @@ static u16 gFrontBufferStyles[SEMICOLON_V2_MAX_CELL_COUNT];
 static u32 gFrontBufferForeground[SEMICOLON_V2_MAX_CELL_COUNT];
 static u32 gFrontBufferBackground[SEMICOLON_V2_MAX_CELL_COUNT];
 
-static int SemicolonV2_colorIndex(u32 colorValue) {
-    static const int colorLevels[] = { 0, 95, 135, 175, 215, 255 };
-    int redChannel = TERMINAL_COLOR_RED(colorValue);
-    int greenChannel = TERMINAL_COLOR_GREEN(colorValue);
-    int blueChannel = TERMINAL_COLOR_BLUE(colorValue);
+static i32 SemicolonV2_colorIndex(u32 colorValue) {
+    static const i32 colorLevels[] = { 0, 95, 135, 175, 215, 255 };
+    i32 redChannel = TERMINAL_COLOR_RED(colorValue);
+    i32 greenChannel = TERMINAL_COLOR_GREEN(colorValue);
+    i32 blueChannel = TERMINAL_COLOR_BLUE(colorValue);
 
-    int redLevel = redChannel < 48 ? 0 : redChannel < 115 ? 1 : redChannel < 155 ? 2
+    i32 redLevel = redChannel < 48 ? 0 : redChannel < 115 ? 1 : redChannel < 155 ? 2
                  : redChannel < 195 ? 3 : redChannel < 235 ? 4 : 5;
-    int greenLevel = greenChannel < 48 ? 0 : greenChannel < 115 ? 1 : greenChannel < 155 ? 2
+    i32 greenLevel = greenChannel < 48 ? 0 : greenChannel < 115 ? 1 : greenChannel < 155 ? 2
                    : greenChannel < 195 ? 3 : greenChannel < 235 ? 4 : 5;
-    int blueLevel = blueChannel < 48 ? 0 : blueChannel < 115 ? 1 : blueChannel < 155 ? 2
+    i32 blueLevel = blueChannel < 48 ? 0 : blueChannel < 115 ? 1 : blueChannel < 155 ? 2
                   : blueChannel < 195 ? 3 : blueChannel < 235 ? 4 : 5;
 
-    int cubeIndex = 16 + 36 * redLevel + 6 * greenLevel + blueLevel;
-    int grayAverage = (redChannel + greenChannel + blueChannel) / 3;
-    int grayIndex = grayAverage < 8 ? 16 : grayAverage > 238 ? 231 : 232 + (grayAverage - 8) / 10;
+    i32 cubeIndex = 16 + 36 * redLevel + 6 * greenLevel + blueLevel;
+    i32 grayAverage = (redChannel + greenChannel + blueChannel) / 3;
+    i32 grayIndex = grayAverage < 8 ? 16 : grayAverage > 238 ? 231 : 232 + (grayAverage - 8) / 10;
 
-    int cubeDistance = (redChannel - colorLevels[redLevel]) * (redChannel - colorLevels[redLevel])
+    i32 cubeDistance = (redChannel - colorLevels[redLevel]) * (redChannel - colorLevels[redLevel])
                      + (greenChannel - colorLevels[greenLevel]) * (greenChannel - colorLevels[greenLevel])
                      + (blueChannel - colorLevels[blueLevel]) * (blueChannel - colorLevels[blueLevel]);
-    int grayValue = grayIndex <= 231 ? 0 : 8 + (grayIndex - 232) * 10;
-    int grayDistance = (redChannel - grayValue) * (redChannel - grayValue)
+    i32 grayValue = grayIndex <= 231 ? 0 : 8 + (grayIndex - 232) * 10;
+    i32 grayDistance = (redChannel - grayValue) * (redChannel - grayValue)
                      + (greenChannel - grayValue) * (greenChannel - grayValue)
                      + (blueChannel - grayValue) * (blueChannel - grayValue);
 
     return grayDistance < cubeDistance ? grayIndex : cubeIndex;
 }
 
-static short SemicolonV2_colorPair(u32 foregroundColor, u32 backgroundColor) {
+static i16 SemicolonV2_colorPair(u32 foregroundColor, u32 backgroundColor) {
     static u32 cachedKeysForeground[64];
     static u32 cachedKeysBackground[64];
-    static short cachedValuesPair[64];
+    static i16 cachedValuesPair[64];
     static bytes cachedPairCount = 0u;
 
     u32 effectiveFg = TERMINAL_COLOR_IS_SET(foregroundColor) ? foregroundColor : 0u;
@@ -100,9 +100,9 @@ static short SemicolonV2_colorPair(u32 foregroundColor, u32 backgroundColor) {
     if (cachedPairCount >= 64u || cachedPairCount + 1u >= (bytes) COLOR_PAIRS)
         return 0;
 
-    short allocatedPair = (short) (cachedPairCount + 1u);
-    short fgIndex = (short) (effectiveFg == 0u ? -1 : SemicolonV2_colorIndex(effectiveFg));
-    short bgIndex = (short) (effectiveBg == 0u ? -1 : SemicolonV2_colorIndex(effectiveBg));
+    i16 allocatedPair = (i16) (cachedPairCount + 1u);
+    i16 fgIndex = (i16) (effectiveFg == 0u ? -1 : SemicolonV2_colorIndex(effectiveFg));
+    i16 bgIndex = (i16) (effectiveBg == 0u ? -1 : SemicolonV2_colorIndex(effectiveBg));
 
     if (init_pair(allocatedPair, fgIndex, bgIndex) == ERR)
         return 0;
@@ -155,13 +155,13 @@ static bool SemicolonV2_presentRun(any callbackContext, TerminalRun terminalRun)
             ? TerminalColor_over(foregroundRgb, backdropColor)
             : TERMINAL_COLOR_DEFAULT;
 
-        short activePair = has_colors() ? SemicolonV2_colorPair(compositedFg, compositedBg) : 0;
+        i16 activePair = has_colors() ? SemicolonV2_colorPair(compositedFg, compositedBg) : 0;
 
         if (setcchar(&compositeCell, glyphWideString, SemicolonV2_terminalAttributes(styleBits),
                      activePair, nullptr) == ERR)
             return false;
 
-        int writeStatus = mvadd_wch((int) terminalRun.y, (int) (terminalRun.x + cellIndex), &compositeCell);
+        i32 writeStatus = mvadd_wch((i32) terminalRun.y, (i32) (terminalRun.x + cellIndex), &compositeCell);
         bool isTerminalBottomRight = terminalRun.y == (bytes) (LINES - 1)
                                    && terminalRun.x + cellIndex == (bytes) (COLS - 1);
         if (writeStatus == ERR && !isTerminalBottomRight)
@@ -200,12 +200,12 @@ static bool SemicolonV2_readMouseSuffix(TerminalInput *terminalInput, bool isSgr
     static const char *x10Prefix = "\x1b[M";
     const char *prefixString = isSgrMode ? sgrPrefix : x10Prefix;
     for (bytes byteIndex = 0u; prefixString[byteIndex] != '\0'; ++byteIndex)
-        (discard) TerminalInput_feed(terminalInput, (unsigned char) prefixString[byteIndex]);
+        (discard) TerminalInput_feed(terminalInput, (u8) prefixString[byteIndex]);
 
     timeout(TUI_MOUSE_SUFFIX_MS);
     bool isReady = false;
     for (bytes readIndex = 0u; readIndex < 24u; ++readIndex) {
-        int readByte = getch();
+        i32 readByte = getch();
         if (readByte == ERR)
             break;
         if (TerminalInput_feed(terminalInput, readByte)) {
@@ -221,12 +221,12 @@ static bool SemicolonV2_readMouseSuffix(TerminalInput *terminalInput, bool isSgr
 
 static bool SemicolonV2_renderInteractiveFrame(SemicolonState *semicolonState, TerminalPanel *rootPanel,
                                                TerminalSurface *terminalSurface) {
-    int terminalColumns = 0;
-    int terminalLines = 0;
+    i32 terminalColumns = 0;
+    i32 terminalLines = 0;
     getmaxyx(stdscr, terminalLines, terminalColumns);
     if (terminalColumns < 1 || terminalLines < 1
-        || terminalColumns > (int) SEMICOLON_V2_MAX_GRID_WIDTH
-        || terminalLines > (int) SEMICOLON_V2_MAX_GRID_HEIGHT)
+        || terminalColumns > (i32) SEMICOLON_V2_MAX_GRID_WIDTH
+        || terminalLines > (i32) SEMICOLON_V2_MAX_GRID_HEIGHT)
         return false;
 
     SemicolonState_setTerminalDimensions(semicolonState, (bytes) terminalColumns, (bytes) terminalLines);
@@ -305,7 +305,7 @@ static bool SemicolonV2_parseHexColor(const char *hexString, u32 *outColor) {
     if (stringLength != 6u && stringLength != 8u)
         return false;
 
-    unsigned long parsedValue = strtoul(hexString, nullptr, 16);
+    u64 parsedValue = strtoul(hexString, nullptr, 16);
     if (stringLength == 6u) {
         u8 redByte = (u8) ((parsedValue >> 16u) & 0xFFu);
         u8 greenByte = (u8) ((parsedValue >> 8u) & 0xFFu);
@@ -321,7 +321,7 @@ static bool SemicolonV2_parseHexColor(const char *hexString, u32 *outColor) {
     return true;
 }
 
-int main(int argumentCount, char **argumentVector) {
+i32 main(i32 argumentCount, char **argumentVector) {
     (discard) setlocale(LC_CTYPE, "");
 
     bool isDumpModeRequested = false;
@@ -336,7 +336,7 @@ int main(int argumentCount, char **argumentVector) {
     bool isNerdIconsConfigured = true;
     u32 parsedAccentColor = SEMICOLON_V2_ACCENT;
 
-    for (int argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
+    for (i32 argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
         const char *currentArgument = argumentVector[argumentIndex];
         if (strcmp(currentArgument, "--help") == 0) {
             puts("smc2 [--dump [WxH]] [--file PATH] [--root PATH] [--icons MODE] [--accent HEX] [--help]");
@@ -352,9 +352,9 @@ int main(int argumentCount, char **argumentVector) {
             isDumpModeRequested = true;
             if (argumentIndex + 1 < argumentCount && strchr(argumentVector[argumentIndex + 1], 'x') != nullptr) {
                 char *widthEndPointer = nullptr;
-                long parsedWidth = strtol(argumentVector[++argumentIndex], &widthEndPointer, 10);
+                i64 parsedWidth = strtol(argumentVector[++argumentIndex], &widthEndPointer, 10);
                 char *heightEndPointer = nullptr;
-                long parsedHeight = widthEndPointer != nullptr ? strtol(widthEndPointer + 1, &heightEndPointer, 10) : 0;
+                i64 parsedHeight = widthEndPointer != nullptr ? strtol(widthEndPointer + 1, &heightEndPointer, 10) : 0;
                 if (parsedWidth > 0 && parsedHeight > 0) {
                     requestedDumpWidth = (bytes) parsedWidth;
                     requestedDumpHeight = (bytes) parsedHeight;
@@ -443,7 +443,7 @@ int main(int argumentCount, char **argumentVector) {
         return 1;
     }
 
-    int exitStatusCode = 0;
+    i32 exitStatusCode = 0;
 
     // Phase 3: Run Host Loop
     if (isDumpModeRequested) {
@@ -531,10 +531,10 @@ int main(int argumentCount, char **argumentVector) {
         TerminalSurface terminalSurface = TerminalSurface();
         TerminalInput terminalInput = TerminalInput_0();
         bool isLoopRunning = true;
-        int inputKeyCode = ERR;
+        i32 inputKeyCode = ERR;
         bool isGrabbingDivider = false;
         bool isGrabMoved = false;
-        int grabStartX = 0;
+        i32 grabStartX = 0;
         bytes grabStartWidth = 0u;
         bool haveLastDividerClick = false;
         u64 lastDividerClickNs = 0u;
@@ -629,7 +629,7 @@ int main(int argumentCount, char **argumentVector) {
                             && pointerEvent.y >= middleRowY - 1u && pointerEvent.y <= middleRowY + 1u) {
                             SemicolonState_setRailVisible(semicolonState, true);
                             isGrabbingDivider = true;
-                            grabStartX = (int) pointerEvent.x;
+                            grabStartX = (i32) pointerEvent.x;
                             grabStartWidth = SemicolonState_getRailWidth(semicolonState);
                             isGrabMoved = false;
                             SemicolonState_setSplitterDragging(semicolonState, true);
@@ -641,7 +641,7 @@ int main(int argumentCount, char **argumentVector) {
                             && (pointerEvent.x == seamColumn || pointerEvent.x + 1u == seamColumn || pointerEvent.x == seamColumn + 1u)
                             && pointerEvent.y > 0u && pointerEvent.y + 1u < SemicolonState_getTerminalHeight(semicolonState)) {
                             isGrabbingDivider = true;
-                            grabStartX = (int) pointerEvent.x;
+                            grabStartX = (i32) pointerEvent.x;
                             grabStartWidth = SemicolonState_getRailWidth(semicolonState);
                             isGrabMoved = false;
                             SemicolonState_setSplitterDragging(semicolonState, true);
@@ -751,15 +751,15 @@ int main(int argumentCount, char **argumentVector) {
                     }
                     case TERMINAL_POINTER_DRAG: {
                         if (isGrabbingDivider) {
-                            int moveDelta = (int) pointerEvent.x - grabStartX;
+                            i32 moveDelta = (i32) pointerEvent.x - grabStartX;
                             if (moveDelta != 0)
                                 isGrabMoved = true;
-                            int wantedWidth = (int) grabStartWidth + moveDelta;
-                            if (pointerEvent.x <= 1u || wantedWidth < (int) SEMICOLON_V2_RAIL_MIN_WIDTH) {
+                            i32 wantedWidth = (i32) grabStartWidth + moveDelta;
+                            if (pointerEvent.x <= 1u || wantedWidth < (i32) SEMICOLON_V2_RAIL_MIN_WIDTH) {
                                 if (SemicolonState_isRailVisible(semicolonState))
                                     SemicolonState_setRailVisible(semicolonState, false);
-                            } else if (wantedWidth >= (int) SEMICOLON_V2_RAIL_MIN_WIDTH
-                                       && wantedWidth <= (int) SemicolonState_getTerminalWidth(semicolonState) - 20) {
+                            } else if (wantedWidth >= (i32) SEMICOLON_V2_RAIL_MIN_WIDTH
+                                       && wantedWidth <= (i32) SemicolonState_getTerminalWidth(semicolonState) - 20) {
                                 if (!SemicolonState_isRailVisible(semicolonState))
                                     SemicolonState_setRailVisible(semicolonState, true);
                                 SemicolonState_setRailWidth(semicolonState, (bytes) wantedWidth);
@@ -801,10 +801,10 @@ int main(int argumentCount, char **argumentVector) {
                     SemicolonState_scrollHorizontal(semicolonState, 4);
                 } else if (inputKeyCode == KEY_PPAGE) {
                     bytes stepRows = SemicolonCode_visibleRows(SemicolonState_getTerminalHeight(semicolonState));
-                    SemicolonState_scrollVertical(semicolonState, -(int64_t) stepRows);
+                    SemicolonState_scrollVertical(semicolonState, -(i64) stepRows);
                 } else if (inputKeyCode == KEY_NPAGE) {
                     bytes stepRows = SemicolonCode_visibleRows(SemicolonState_getTerminalHeight(semicolonState));
-                    SemicolonState_scrollVertical(semicolonState, (int64_t) stepRows);
+                    SemicolonState_scrollVertical(semicolonState, (i64) stepRows);
                 } else if (inputKeyCode == KEY_HOME) {
                     SemicolonState_scrollToTop(semicolonState);
                 } else if (inputKeyCode == KEY_END) {

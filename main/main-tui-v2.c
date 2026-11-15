@@ -27,35 +27,35 @@ static u16 gFrontStyles[SEMICOLON_V2_MAX_CELLS];
 static u32 gFrontForeground[SEMICOLON_V2_MAX_CELLS];
 static u32 gFrontBackground[SEMICOLON_V2_MAX_CELLS];
 
-static int colorIndex(u32 color) {
-    static const int levels[] = { 0, 95, 135, 175, 215, 255 };
-    int red = TERMINAL_COLOR_RED(color);
-    int green = TERMINAL_COLOR_GREEN(color);
-    int blue = TERMINAL_COLOR_BLUE(color);
-    int redLevel = red < 48 ? 0 : red < 115 ? 1 : red < 155 ? 2
+static i32 colorIndex(u32 color) {
+    static const i32 levels[] = { 0, 95, 135, 175, 215, 255 };
+    i32 red = TERMINAL_COLOR_RED(color);
+    i32 green = TERMINAL_COLOR_GREEN(color);
+    i32 blue = TERMINAL_COLOR_BLUE(color);
+    i32 redLevel = red < 48 ? 0 : red < 115 ? 1 : red < 155 ? 2
                  : red < 195 ? 3 : red < 235 ? 4 : 5;
-    int greenLevel = green < 48 ? 0 : green < 115 ? 1 : green < 155 ? 2
+    i32 greenLevel = green < 48 ? 0 : green < 115 ? 1 : green < 155 ? 2
                    : green < 195 ? 3 : green < 235 ? 4 : 5;
-    int blueLevel = blue < 48 ? 0 : blue < 115 ? 1 : blue < 155 ? 2
+    i32 blueLevel = blue < 48 ? 0 : blue < 115 ? 1 : blue < 155 ? 2
                   : blue < 195 ? 3 : blue < 235 ? 4 : 5;
-    int cube = 16 + 36 * redLevel + 6 * greenLevel + blueLevel;
-    int gray = (red + green + blue) / 3;
-    int grayIndex = gray < 8 ? 16 : gray > 238 ? 231 : 232 + (gray - 8) / 10;
-    int cubeDistance = (red - levels[redLevel]) * (red - levels[redLevel])
+    i32 cube = 16 + 36 * redLevel + 6 * greenLevel + blueLevel;
+    i32 gray = (red + green + blue) / 3;
+    i32 grayIndex = gray < 8 ? 16 : gray > 238 ? 231 : 232 + (gray - 8) / 10;
+    i32 cubeDistance = (red - levels[redLevel]) * (red - levels[redLevel])
                      + (green - levels[greenLevel]) * (green - levels[greenLevel])
                      + (blue - levels[blueLevel]) * (blue - levels[blueLevel]);
-    int grayValue = grayIndex <= 231 ? 0 : 8 + (grayIndex - 232) * 10;
-    int grayDistance = (red - grayValue) * (red - grayValue)
+    i32 grayValue = grayIndex <= 231 ? 0 : 8 + (grayIndex - 232) * 10;
+    i32 grayDistance = (red - grayValue) * (red - grayValue)
                      + (green - grayValue) * (green - grayValue)
                      + (blue - grayValue) * (blue - grayValue);
 
     return grayDistance < cubeDistance ? grayIndex : cube;
 }
 
-static short colorPair(u32 foreground, u32 background) {
+static i16 colorPair(u32 foreground, u32 background) {
     static u32 keysFg[64];
     static u32 keysBg[64];
-    static short values[64];
+    static i16 values[64];
     static bytes count;
     u32 fg = TERMINAL_COLOR_IS_SET(foreground) ? foreground : 0u;
     u32 bg = TERMINAL_COLOR_IS_SET(background) ? background : 0u;
@@ -66,9 +66,9 @@ static short colorPair(u32 foreground, u32 background) {
     if (count >= 64u || count + 1u >= (bytes) COLOR_PAIRS)
         return 0;
 
-    short pair = (short) (count + 1u);
-    short fgIndex = (short) (fg == 0u ? -1 : colorIndex(fg));
-    short bgIndex = (short) (bg == 0u ? -1 : colorIndex(bg));
+    i16 pair = (i16) (count + 1u);
+    i16 fgIndex = (i16) (fg == 0u ? -1 : colorIndex(fg));
+    i16 bgIndex = (i16) (bg == 0u ? -1 : colorIndex(bg));
     if (init_pair(pair, fgIndex, bgIndex) == ERR)
         return 0;
 
@@ -124,10 +124,10 @@ static bool presentRun(any context, TerminalRun run) {
         u16 style = run.styles == nullptr ? TERMINAL_STYLE_NONE : run.styles[index];
         u32 fg = run.fg == nullptr ? TERMINAL_COLOR_DEFAULT : run.fg[index];
         u32 bg = run.bg == nullptr ? TERMINAL_COLOR_DEFAULT : run.bg[index];
-        short pair = has_colors() ? colorPair(fg, bg) : 0;
+        i16 pair = has_colors() ? colorPair(fg, bg) : 0;
         if (setcchar(&cell, glyph, terminalAttributes(style), pair, nullptr) == ERR)
             return false;
-        int written = mvadd_wch((int) run.y, (int) (run.x + index), &cell);
+        i32 written = mvadd_wch((i32) run.y, (i32) (run.x + index), &cell);
         bool terminalBottomRight = run.y == (bytes) (LINES - 1)
             && run.x + index == (bytes) (COLS - 1);
         if (written == ERR && !terminalBottomRight)
@@ -146,11 +146,11 @@ static fn frameBracket(any context, TerminalPresentPhase phase) {
 }
 
 static bool renderPreview(TerminalPanel *root, TerminalSurface *surface) {
-    int width = 0;
-    int height = 0;
+    i32 width = 0;
+    i32 height = 0;
     getmaxyx(stdscr, height, width);
-    if (width < 1 || height < 1 || width > (int) SEMICOLON_V2_MAX_WIDTH
-        || height > (int) SEMICOLON_V2_MAX_HEIGHT) {
+    if (width < 1 || height < 1 || width > (i32) SEMICOLON_V2_MAX_WIDTH
+        || height > (i32) SEMICOLON_V2_MAX_HEIGHT) {
         THROW("smc2: terminal dimensions must be within 1..%u columns and 1..%u rows",
               SEMICOLON_V2_MAX_WIDTH, SEMICOLON_V2_MAX_HEIGHT);
         return false;
@@ -186,7 +186,7 @@ static fn restoreTerminal(SCREEN *screen) {
     (discard) delscreen(screen);
 }
 
-int main(int argc, char **argv) {
+i32 main(i32 argc, char **argv) {
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
         puts("smc2: show the Semicolon v2 layout preview; press q to quit");
         return 0;
@@ -226,7 +226,7 @@ int main(int argc, char **argv) {
 
     TerminalSurface surface = TerminalSurface();
     bool ok = true;
-    int key = ERR;
+    i32 key = ERR;
     while (ok && key != 'q' && key != 'Q') {
         ok = renderPreview(root, &surface);
         if (ok)
