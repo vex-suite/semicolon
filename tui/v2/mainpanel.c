@@ -256,8 +256,10 @@ TerminalPanel *createMainPanel(SemicolonState *semicolonState) {
     (*semicolonState).codeChildId = TerminalPanel_addPanel(
         rootPanel, codePanel, TerminalAnchor_0());
 
-    if (!(*semicolonState).headerChildId.generation || !(*semicolonState).footerChildId.generation
-        || !(*semicolonState).railChildId.generation || !(*semicolonState).codeChildId.generation) {
+    if (!TerminalPanel_isChildId((*semicolonState).headerChildId)
+        || !TerminalPanel_isChildId((*semicolonState).footerChildId)
+        || !TerminalPanel_isChildId((*semicolonState).railChildId)
+        || !TerminalPanel_isChildId((*semicolonState).codeChildId)) {
         TerminalPanel_free(rootPanel);
         return nullptr;
     }
