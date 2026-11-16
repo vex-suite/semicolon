@@ -12,7 +12,7 @@
 #include "ui/surface/terminal_surface.h"
 #include "events/terminal_input.h"
 #include "format/terminal_style.h"
-#include "../../re/clipboard/clipboard.h"
+#include "re/clipboard/clipboard.h"
 #include "system/browser.h"
 #include "nio/mem.h"
 #include "oop/oop.h"

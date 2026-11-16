@@ -43,7 +43,7 @@ def c23_std_flag(compiler):
     """
     compiler_cmd = shlex.split(compiler) if isinstance(compiler, str) else list(compiler)
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as probe:
-        probe.write("#include <stddef.h>\nint main() { any p = nullptr; return p != 0; }\n")
+        probe.write("#include <stddef.h>\nint main() { void *p = nullptr; return p != 0; }\n")
         probe_path = probe.name
     try:
         for flag in ("-std=gnu23", "-std=gnu2x"):
@@ -63,12 +63,12 @@ def sources(determinant, vexspoke, engine, language):
     produced = sorted(determinant.glob("ui/*/*.c"))
     produced += sorted(determinant.glob("events/*.c"))
     produced += sorted(determinant.glob("format/*.c"))
-    produced += [vexspoke / "primitive/vex-string.c", vexspoke / "atomic/spin.c",
+    produced += [vexspoke / "primitive/vex-string.c", engine / "atomic/spin_lock.c",
                  vexspoke / "system/browser.c", engine / "nio/mem.c"]
     # The real system clipboard is an R2 engine seam: NSPasteboard on macOS, the
     # in-process stub elsewhere. A preview never reaches the pasteboard itself.
-    produced += [engine / ("io/clipboard_mac.m" if sys.platform == "darwin"
-                          else "io/clipboard_stub.c")]
+    produced += [engine / ("clipboard/clipboard_mac.m" if sys.platform == "darwin"
+                          else "clipboard/clipboard_stub.c")]
     produced += [ROOT / "editor/semicolon_syntax.c"]
     produced += [language / name for name in (
         "adapters/c/c23_highlights.c", "adapters/c/c23_lexer.c",
