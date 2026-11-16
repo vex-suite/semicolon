@@ -196,6 +196,26 @@ static bool SemicolonRail_addGitignorePattern(SemicolonState *semicolonState, co
     return true;
 }
 
+;;GETTER
+static time_t Timespec_tvSec(const struct timespec *mtime) {
+    return (*mtime).tv_sec;
+}
+
+;;SETTER
+static fn Timespec_setTvSec(struct timespec *mtime, time_t sec) {
+    (*mtime).tv_sec = sec;
+}
+
+;;GETTER
+static const struct timespec *SemicolonState_ignoreFileModifiedTime(const SemicolonState *semicolonState) {
+    return &(*semicolonState).ignoreFileModifiedTime;
+}
+
+;;GETTER
+static struct timespec *SemicolonState_ignoreFileModifiedTimeMut(SemicolonState *semicolonState) {
+    return &(*semicolonState).ignoreFileModifiedTime;
+}
+
 fn SemicolonRail_reloadGitignore(SemicolonState *semicolonState) {
     if (semicolonState == nullptr || (*semicolonState).railRootDirectory[0] == '\0')
         return;
@@ -205,7 +225,7 @@ fn SemicolonRail_reloadGitignore(SemicolonState *semicolonState) {
     struct stat fileStat;
     bool fileExists = stat(gitignorePath, &fileStat) == 0 && S_ISREG(fileStat.st_mode);
     if (fileExists && (*semicolonState).isIgnoreStatValid
-        && fileStat.st_mtime == (*semicolonState).ignoreFileModifiedTime.tv_sec)
+        && fileStat.st_mtime == Timespec_tvSec(SemicolonState_ignoreFileModifiedTime(semicolonState)))
         return;
 
     SemicolonRail_clearGitignore(semicolonState);
@@ -213,7 +233,7 @@ fn SemicolonRail_reloadGitignore(SemicolonState *semicolonState) {
     if (!fileExists)
         return;
 
-    (*semicolonState).ignoreFileModifiedTime.tv_sec = fileStat.st_mtime;
+    Timespec_setTvSec(SemicolonState_ignoreFileModifiedTimeMut(semicolonState), fileStat.st_mtime);
     FILE *filePointer = fopen(gitignorePath, "rb");
     if (filePointer == nullptr)
         return;
