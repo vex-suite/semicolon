@@ -25,14 +25,13 @@ fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, const char *
         return;
 
     TerminalBreadcrumb breadcrumbHelper = TerminalBreadcrumb_4(
-        (*semicolonState).railRootDirectory, filePath, " › ", 44u);
-    (discard) TerminalBreadcrumb_format(&breadcrumbHelper, (*semicolonState).breadcrumbBuffer,
-                                     sizeof (*semicolonState).breadcrumbBuffer);
+        SemicolonState_getRailRootDirectory(semicolonState), filePath, " › ", 44u);
+    char *breadcrumbBuf = SemicolonState_breadcrumbBufferMut(semicolonState);
+    (discard) TerminalBreadcrumb_format(&breadcrumbHelper, breadcrumbBuf, 512u);
 
-    if ((*semicolonState).breadcrumbText != nullptr) {
-        (discard) TerminalText_setText((*semicolonState).breadcrumbText,
-                                    (*semicolonState).breadcrumbBuffer,
-                                    strlen((*semicolonState).breadcrumbBuffer));
+    TerminalText *crumbText = SemicolonState_breadcrumbText(semicolonState);
+    if (crumbText != nullptr) {
+        (discard) TerminalText_setText(crumbText, breadcrumbBuf, strlen(breadcrumbBuf));
     }
 }
 
@@ -41,31 +40,28 @@ fn SemicolonFooter_updateClock(SemicolonState *semicolonState) {
         return;
     time_t rawClockTime = time(nullptr);
     struct tm *localCalendarTime = localtime(&rawClockTime);
+    char *timeBuf = SemicolonState_timeChipBufferMut(semicolonState);
     if (localCalendarTime != nullptr) {
-        (discard) snprintf((*semicolonState).timeChipBuffer, sizeof (*semicolonState).timeChipBuffer,
-                        "%02d:%02d:%02d",
-                        (*localCalendarTime).tm_hour,
-                        (*localCalendarTime).tm_min,
-                        (*localCalendarTime).tm_sec);
+        struct tm cal = *localCalendarTime;
+        (discard) snprintf(timeBuf, 32u, "%02d:%02d:%02d",
+                        cal.tm_hour, cal.tm_min, cal.tm_sec);
     } else {
-        (discard) snprintf((*semicolonState).timeChipBuffer, sizeof (*semicolonState).timeChipBuffer, "--:--:--");
+        (discard) snprintf(timeBuf, 32u, "--:--:--");
     }
-    if ((*semicolonState).timeChipText != nullptr) {
-        (discard) TerminalText_setText((*semicolonState).timeChipText,
-                                    (*semicolonState).timeChipBuffer,
-                                    strlen((*semicolonState).timeChipBuffer));
+    TerminalText *timeText = SemicolonState_timeChipText(semicolonState);
+    if (timeText != nullptr) {
+        (discard) TerminalText_setText(timeText, timeBuf, strlen(timeBuf));
     }
 }
 
 fn SemicolonFooter_updateCursor(SemicolonState *semicolonState, bytes lineNumber, bytes columnNumber) {
     if (semicolonState == nullptr)
         return;
-    (discard) snprintf((*semicolonState).lineChipBuffer, sizeof (*semicolonState).lineChipBuffer,
-                    "ln:%zu:%zu", lineNumber, columnNumber);
-    if ((*semicolonState).lineChipText != nullptr) {
-        (discard) TerminalText_setText((*semicolonState).lineChipText,
-                                    (*semicolonState).lineChipBuffer,
-                                    strlen((*semicolonState).lineChipBuffer));
+    char *lineBuf = SemicolonState_lineChipBufferMut(semicolonState);
+    (discard) snprintf(lineBuf, 32u, "ln:%zu:%zu", lineNumber, columnNumber);
+    TerminalText *lineText = SemicolonState_lineChipText(semicolonState);
+    if (lineText != nullptr) {
+        (discard) TerminalText_setText(lineText, lineBuf, strlen(lineBuf));
     }
 }
 
@@ -98,49 +94,53 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
 
     (discard) TerminalText_setForegroundColor(spacerOne, SEMICOLON_V2_TEXT);
 
-    (*semicolonState).codeModeBadgeText = codeBadge;
-    (*semicolonState).agentsModeBadgeText = agentsBadge;
+    SemicolonState_setCodeModeBadgeText(semicolonState, codeBadge);
+    SemicolonState_setAgentsModeBadgeText(semicolonState, agentsBadge);
 
     (discard) TerminalPanel_addText(footerPanel, codeBadge, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 5u));
     (discard) TerminalPanel_addText(footerPanel, agentsBadge, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 5u));
     (discard) TerminalPanel_addText(footerPanel, spacerOne, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 1u));
 
-    const char *openPathPointer = (*semicolonState).openFilePath[0] != '\0'
-                                ? (*semicolonState).openFilePath
-                                : (*semicolonState).openFileName;
+    const char *openPath = SemicolonState_getOpenFilePath(semicolonState);
+    const char *openName = SemicolonState_getOpenFileName(semicolonState);
+    const char *openPathPointer = openPath[0] != '\0' ? openPath : openName;
+    const char *rootDir = SemicolonState_getRailRootDirectory(semicolonState);
     TerminalBreadcrumb initialBreadcrumb = TerminalBreadcrumb_4(
-        (*semicolonState).railRootDirectory, openPathPointer, " › ", 44u);
-    (discard) TerminalBreadcrumb_format(&initialBreadcrumb, (*semicolonState).breadcrumbBuffer,
-                                     sizeof (*semicolonState).breadcrumbBuffer);
+        rootDir, openPathPointer, " › ", 44u);
+    char *breadcrumbBuf = SemicolonState_breadcrumbBufferMut(semicolonState);
+    (discard) TerminalBreadcrumb_format(&initialBreadcrumb, breadcrumbBuf, 512u);
 
-    TerminalText *crumbText = TerminalText((*semicolonState).breadcrumbBuffer);
+    TerminalText *crumbText = TerminalText(breadcrumbBuf);
     if (crumbText != nullptr) {
         (discard) TerminalText_setBrackets(crumbText, '[', ']');
         (discard) TerminalText_setForegroundColor(crumbText, SEMICOLON_V2_TEXT);
-        (*semicolonState).breadcrumbText = crumbText;
+        SemicolonState_setBreadcrumbText(semicolonState, crumbText);
         (discard) TerminalPanel_addText(footerPanel, crumbText, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 44u));
     }
 
     TerminalText *encodingChip = TerminalText("utf-8");
     TerminalText *spacerRightOne = TerminalText(" ");
-    (discard) snprintf((*semicolonState).timeChipBuffer, sizeof (*semicolonState).timeChipBuffer, "--:--:--");
-    TerminalText *timeChip = TerminalText((*semicolonState).timeChipBuffer);
+    char *timeBuf = SemicolonState_timeChipBufferMut(semicolonState);
+    (discard) snprintf(timeBuf, 32u, "--:--:--");
+    TerminalText *timeChip = TerminalText(timeBuf);
     TerminalText *spacerRightTwo = TerminalText(" ");
-    (discard) snprintf((*semicolonState).lineChipBuffer, sizeof (*semicolonState).lineChipBuffer, "ln:1:1");
-    TerminalText *lineChip = TerminalText((*semicolonState).lineChipBuffer);
+    char *lineBuf = SemicolonState_lineChipBufferMut(semicolonState);
+    (discard) snprintf(lineBuf, 32u, "ln:1:1");
+    TerminalText *lineChip = TerminalText(lineBuf);
     TerminalText *spacerRightThree = TerminalText(" ");
 
-    const char *slashPointer = strrchr((*semicolonState).railRootDirectory, '/');
-    const char *rootBaseName = slashPointer != nullptr ? slashPointer + 1u : (*semicolonState).railRootDirectory;
+    const char *slashPointer = strrchr(rootDir, '/');
+    const char *rootBaseName = slashPointer != nullptr ? slashPointer + 1u : rootDir;
     if (*rootBaseName == '\0')
         rootBaseName = "root";
-    (discard) snprintf((*semicolonState).projectChipBuffer, sizeof (*semicolonState).projectChipBuffer, "%s", rootBaseName);
-    TerminalText *projectChip = TerminalText((*semicolonState).projectChipBuffer);
+    char *projectBuf = SemicolonState_projectChipBufferMut(semicolonState);
+    (discard) snprintf(projectBuf, 64u, "%s", rootBaseName);
+    TerminalText *projectChip = TerminalText(projectBuf);
 
     if (encodingChip != nullptr) {
         (discard) TerminalText_setBrackets(encodingChip, '[', ']');
         (discard) TerminalText_setForegroundColor(encodingChip, SEMICOLON_V2_MUTED);
-        (*semicolonState).encodingChipText = encodingChip;
+        SemicolonState_setEncodingChipText(semicolonState, encodingChip);
         (discard) TerminalPanel_addText(footerPanel, encodingChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 7u));
     }
     if (spacerRightOne != nullptr)
@@ -149,7 +149,7 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
     if (timeChip != nullptr) {
         (discard) TerminalText_setBrackets(timeChip, '[', ']');
         (discard) TerminalText_setForegroundColor(timeChip, SEMICOLON_V2_MUTED);
-        (*semicolonState).timeChipText = timeChip;
+        SemicolonState_setTimeChipText(semicolonState, timeChip);
         (discard) TerminalPanel_addText(footerPanel, timeChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 10u));
     }
     if (spacerRightTwo != nullptr)
@@ -158,7 +158,7 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
     if (lineChip != nullptr) {
         (discard) TerminalText_setBrackets(lineChip, '[', ']');
         (discard) TerminalText_setForegroundColor(lineChip, SEMICOLON_V2_MUTED);
-        (*semicolonState).lineChipText = lineChip;
+        SemicolonState_setLineChipText(semicolonState, lineChip);
         (discard) TerminalPanel_addText(footerPanel, lineChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 12u));
     }
     if (spacerRightThree != nullptr)
@@ -167,11 +167,11 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
     if (projectChip != nullptr) {
         (discard) TerminalText_setBrackets(projectChip, '[', ']');
         (discard) TerminalText_setForegroundColor(projectChip, SEMICOLON_V2_MUTED);
-        (*semicolonState).projectChipText = projectChip;
+        SemicolonState_setProjectChipText(semicolonState, projectChip);
         (discard) TerminalPanel_addText(footerPanel, projectChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 16u));
     }
 
     SemicolonFooter_updateClock(semicolonState);
-    (*semicolonState).footerPanel = footerPanel;
+    SemicolonState_setFooterPanel(semicolonState, footerPanel);
     return footerPanel;
 }
