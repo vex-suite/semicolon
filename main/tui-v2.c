@@ -279,15 +279,16 @@ static bool SemicolonV2_firstFileIn(const char *rootDirectory, char *destination
     bestFileName[0] = '\0';
     struct dirent *dirItem = nullptr;
     while ((dirItem = readdir(dirHandle)) != nullptr) {
-        if ((*dirItem).d_name[0] == '.' || strlen((*dirItem).d_name) >= sizeof bestFileName)
+        struct dirent entry = *dirItem;
+        if (entry.d_name[0] == '.' || strlen(entry.d_name) >= sizeof bestFileName)
             continue;
         char childPath[SEMICOLON_V2_MAX_PATH];
-        (discard) snprintf(childPath, sizeof childPath, "%s/%s", rootDirectory, (*dirItem).d_name);
+        (discard) snprintf(childPath, sizeof childPath, "%s/%s", rootDirectory, entry.d_name);
         struct stat fileStat;
         if (stat(childPath, &fileStat) != 0 || !S_ISREG(fileStat.st_mode))
             continue;
-        if (bestFileName[0] == '\0' || strcasecmp((*dirItem).d_name, bestFileName) < 0)
-            (discard) snprintf(bestFileName, sizeof bestFileName, "%s", (*dirItem).d_name);
+        if (bestFileName[0] == '\0' || strcasecmp(entry.d_name, bestFileName) < 0)
+            (discard) snprintf(bestFileName, sizeof bestFileName, "%s", entry.d_name);
     }
     (discard) closedir(dirHandle);
     if (bestFileName[0] == '\0')

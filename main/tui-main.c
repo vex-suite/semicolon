@@ -632,30 +632,30 @@ static i32 showIconCatalog() {
     printf("%-18s %-30s \033[38;2;197;138;82m%lc\033[0m   #C58A52\n",
            "Open folder", "expanded directories", (wchar_t) 0xf07c);
     for (bytes i = 0; i < SEMICOLON_ICON_CATALOG_COUNT; ++i) {
-        const SemicolonIconEntry *entry = &SEMICOLON_ICON_CATALOG[i];
-        u32 red = ((*entry).color >> 16) & 0xffu;
-        u32 green = ((*entry).color >> 8) & 0xffu;
-        u32 blue = (*entry).color & 0xffu;
+        SemicolonIconEntry entry = SEMICOLON_ICON_CATALOG[i];
+        u32 red = (entry.color >> 16) & 0xffu;
+        u32 green = (entry.color >> 8) & 0xffu;
+        u32 blue = entry.color & 0xffu;
         printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               (*entry).format, (*entry).extensions, red, green, blue,
-               (wchar_t) (*entry).glyph, (*entry).color);
+               entry.format, entry.extensions, red, green, blue,
+               (wchar_t) entry.glyph, entry.color);
     }
     puts("\nSpecial filenames and workspace UI:");
     for (bytes i = 0; i < SEMICOLON_NAMED_ICON_COUNT; ++i) {
-        const SemicolonNamedIcon *entry = &SEMICOLON_NAMED_ICONS[i];
+        SemicolonNamedIcon entry = SEMICOLON_NAMED_ICONS[i];
         printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               (*entry).name, (*entry).description,
-               ((*entry).color >> 16) & 0xffu, ((*entry).color >> 8) & 0xffu,
-               (*entry).color & 0xffu, (wchar_t) (*entry).glyph, (*entry).color);
+               entry.name, entry.description,
+               (entry.color >> 16) & 0xffu, (entry.color >> 8) & 0xffu,
+               entry.color & 0xffu, (wchar_t) entry.glyph, entry.color);
     }
     puts("Unknown extensions use the generic file icon; fonts must provide these glyphs.");
     puts("\nIDE UI icon inventory (design vocabulary, not all implemented controls):");
     for (bytes i = 0; i < SEMICOLON_UI_ICON_COUNT; ++i) {
-        const SemicolonNamedIcon *entry = &SEMICOLON_UI_ICONS[i];
+        SemicolonNamedIcon entry = SEMICOLON_UI_ICONS[i];
         printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               (*entry).name, (*entry).description,
-               ((*entry).color >> 16) & 0xffu, ((*entry).color >> 8) & 0xffu,
-               (*entry).color & 0xffu, (wchar_t) (*entry).glyph, (*entry).color);
+               entry.name, entry.description,
+               (entry.color >> 16) & 0xffu, (entry.color >> 8) & 0xffu,
+               entry.color & 0xffu, (wchar_t) entry.glyph, entry.color);
     }
     return 0;
 }
@@ -688,11 +688,71 @@ typedef struct FileSnapshot {
     bool valid;
 } FileSnapshot;
 
+;;GETTER
+static inline char **FileSnapshot_lineStorageMut(const FileSnapshot *s) { return (*s).lineStorage; }
+;;SETTER
+static inline fn FileSnapshot_setLineStorage(FileSnapshot *s, char **v) { (*s).lineStorage = v; }
+;;GETTER
+static inline const char **FileSnapshot_linesMut(const FileSnapshot *s) { return (*s).lines; }
+;;SETTER
+static inline fn FileSnapshot_setLines(FileSnapshot *s, const char **v) { (*s).lines = v; }
+;;GETTER
+static inline bytes *FileSnapshot_lineLengthsMut(const FileSnapshot *s) { return (*s).lineLengths; }
+;;SETTER
+static inline fn FileSnapshot_setLineLengths(FileSnapshot *s, bytes *v) { (*s).lineLengths = v; }
+;;GETTER
+static inline bytes *FileSnapshot_lineCapacitiesMut(const FileSnapshot *s) { return (*s).lineCapacities; }
+;;SETTER
+static inline fn FileSnapshot_setLineCapacities(FileSnapshot *s, bytes *v) { (*s).lineCapacities = v; }
+;;GETTER
+static inline u8 *FileSnapshot_lineEndingsMut(const FileSnapshot *s) { return (*s).lineEndings; }
+;;SETTER
+static inline fn FileSnapshot_setLineEndings(FileSnapshot *s, u8 *v) { (*s).lineEndings = v; }
+;;GETTER
+static inline bytes FileSnapshot_lineCount(const FileSnapshot *s) { return (*s).lineCount; }
+;;SETTER
+static inline fn FileSnapshot_setLineCount(FileSnapshot *s, bytes v) { (*s).lineCount = v; }
+;;GETTER
+static inline bytes FileSnapshot_lineCapacity(const FileSnapshot *s) { return (*s).lineCapacity; }
+;;SETTER
+static inline fn FileSnapshot_setLineCapacity(FileSnapshot *s, bytes v) { (*s).lineCapacity = v; }
+;;GETTER
+static inline bytes FileSnapshot_cursorLine(const FileSnapshot *s) { return (*s).cursorLine; }
+;;SETTER
+static inline fn FileSnapshot_setCursorLine(FileSnapshot *s, bytes v) { (*s).cursorLine = v; }
+;;GETTER
+static inline bytes FileSnapshot_cursorByte(const FileSnapshot *s) { return (*s).cursorByte; }
+;;SETTER
+static inline fn FileSnapshot_setCursorByte(FileSnapshot *s, bytes v) { (*s).cursorByte = v; }
+;;GETTER
+static inline u64 FileSnapshot_revision(const FileSnapshot *s) { return (*s).revision; }
+;;SETTER
+static inline fn FileSnapshot_setRevision(FileSnapshot *s, u64 v) { (*s).revision = v; }
+;;GETTER
+static inline bool FileSnapshot_valid(const FileSnapshot *s) { return (*s).valid; }
+;;SETTER
+static inline fn FileSnapshot_setValid(FileSnapshot *s, bool v) { (*s).valid = v; }
+
 typedef struct FileSnapshotStack {
     FileSnapshot *items;
     bytes count;
     bytes capacity;
 } FileSnapshotStack;
+
+;;GETTER
+static inline FileSnapshot *FileSnapshotStack_itemsMut(const FileSnapshotStack *s) { return (*s).items; }
+;;SETTER
+static inline fn FileSnapshotStack_setItems(FileSnapshotStack *s, FileSnapshot *v) { (*s).items = v; }
+;;GETTER
+static inline bytes FileSnapshotStack_count(const FileSnapshotStack *s) { return (*s).count; }
+;;GETTER
+static inline bytes *FileSnapshotStack_countMut(FileSnapshotStack *s) { return &(*s).count; }
+;;SETTER
+static inline fn FileSnapshotStack_setCount(FileSnapshotStack *s, bytes v) { (*s).count = v; }
+;;GETTER
+static inline bytes FileSnapshotStack_capacity(const FileSnapshotStack *s) { return (*s).capacity; }
+;;SETTER
+static inline fn FileSnapshotStack_setCapacity(FileSnapshotStack *s, bytes v) { (*s).capacity = v; }
 
 // A bounded stack pair. pending is the pre-edit state captured by fileHistoryBegin;
 // it is committed only after the edit actually changes the document, so a refused
@@ -706,6 +766,39 @@ typedef struct FileHistory {
     u64 nextRevision;
     u64 savedRevision;
 } FileHistory;
+
+;;GETTER
+static inline FileSnapshotStack *FileHistory_undoMut(FileHistory *h) { return &(*h).undo; }
+;;GETTER
+static inline const FileSnapshotStack *FileHistory_undo(const FileHistory *h) { return &(*h).undo; }
+;;GETTER
+static inline FileSnapshotStack *FileHistory_redoMut(FileHistory *h) { return &(*h).redo; }
+;;GETTER
+static inline const FileSnapshotStack *FileHistory_redo(const FileHistory *h) { return &(*h).redo; }
+;;GETTER
+static inline FileSnapshot *FileHistory_pendingMut(FileHistory *h) { return &(*h).pending; }
+;;GETTER
+static inline FileSnapshot FileHistory_pendingVal(const FileHistory *h) { return (*h).pending; }
+;;SETTER
+static inline fn FileHistory_setPending(FileHistory *h, FileSnapshot v) { (*h).pending = v; }
+;;GETTER
+static inline bool FileHistory_pendingValid(const FileHistory *h) { return (*h).pendingValid; }
+;;SETTER
+static inline fn FileHistory_setPendingValid(FileHistory *h, bool v) { (*h).pendingValid = v; }
+;;GETTER
+static inline u64 FileHistory_currentRevision(const FileHistory *h) { return (*h).currentRevision; }
+;;SETTER
+static inline fn FileHistory_setCurrentRevision(FileHistory *h, u64 v) { (*h).currentRevision = v; }
+;;GETTER
+static inline u64 FileHistory_nextRevision(const FileHistory *h) { return (*h).nextRevision; }
+;;GETTER
+static inline u64 *FileHistory_nextRevisionMut(FileHistory *s) { return &(*s).nextRevision; }
+;;SETTER
+static inline fn FileHistory_setNextRevision(FileHistory *h, u64 v) { (*h).nextRevision = v; }
+;;GETTER
+static inline u64 FileHistory_savedRevision(const FileHistory *h) { return (*h).savedRevision; }
+;;SETTER
+static inline fn FileHistory_setSavedRevision(FileHistory *h, u64 v) { (*h).savedRevision = v; }
 
 typedef struct FileText {
     char **lineStorage;      // individually owned editable UTF-8 lines
@@ -733,6 +826,105 @@ typedef struct FileText {
     FileHistory history;     // bounded snapshot undo/redo, owned with this buffer
 } FileText;
 
+;;GETTER
+static inline char **FileText_lineStorageMut(const FileText *f) { return (*f).lineStorage; }
+;;SETTER
+static inline fn FileText_setLineStorage(FileText *f, char **v) { (*f).lineStorage = v; }
+;;GETTER
+static inline bytes FileText_length(const FileText *f) { return (*f).length; }
+;;SETTER
+static inline fn FileText_setLength(FileText *f, bytes v) { (*f).length = v; }
+;;GETTER
+static inline const char **FileText_linesMut(const FileText *f) { return (*f).lines; }
+;;SETTER
+static inline fn FileText_setLines(FileText *f, const char **v) { (*f).lines = v; }
+;;GETTER
+static inline bytes *FileText_lineLengthsMut(const FileText *f) { return (*f).lineLengths; }
+;;SETTER
+static inline fn FileText_setLineLengths(FileText *f, bytes *v) { (*f).lineLengths = v; }
+;;GETTER
+static inline bytes *FileText_lineCapacitiesMut(const FileText *f) { return (*f).lineCapacities; }
+;;SETTER
+static inline fn FileText_setLineCapacities(FileText *f, bytes *v) { (*f).lineCapacities = v; }
+;;GETTER
+static inline u8 *FileText_lineEndingsMut(const FileText *f) { return (*f).lineEndings; }
+;;SETTER
+static inline fn FileText_setLineEndings(FileText *f, u8 *v) { (*f).lineEndings = v; }
+;;GETTER
+static inline bytes FileText_lineCount(const FileText *f) { return (*f).lineCount; }
+;;GETTER
+static inline bytes *FileText_lineCountMut(FileText *s) { return &(*s).lineCount; }
+;;SETTER
+static inline fn FileText_setLineCount(FileText *f, bytes v) { (*f).lineCount = v; }
+;;GETTER
+static inline bytes FileText_lineCapacity(const FileText *f) { return (*f).lineCapacity; }
+;;SETTER
+static inline fn FileText_setLineCapacity(FileText *f, bytes v) { (*f).lineCapacity = v; }
+;;GETTER
+static inline bytes FileText_longestCells(const FileText *f) { return (*f).longestCells; }
+;;SETTER
+static inline fn FileText_setLongestCells(FileText *f, bytes v) { (*f).longestCells = v; }
+;;GETTER
+static inline bytes FileText_longestLine(const FileText *f) { return (*f).longestLine; }
+;;SETTER
+static inline fn FileText_setLongestLine(FileText *f, bytes v) { (*f).longestLine = v; }
+;;GETTER
+static inline bytes FileText_cursorLine(const FileText *f) { return (*f).cursorLine; }
+;;SETTER
+static inline fn FileText_setCursorLine(FileText *f, bytes v) { (*f).cursorLine = v; }
+;;GETTER
+static inline bytes FileText_cursorByte(const FileText *f) { return (*f).cursorByte; }
+;;SETTER
+static inline fn FileText_setCursorByte(FileText *f, bytes v) { (*f).cursorByte = v; }
+;;GETTER
+static inline bool FileText_cursorVisible(const FileText *f) { return (*f).cursorVisible; }
+;;SETTER
+static inline fn FileText_setCursorVisible(FileText *f, bool v) { (*f).cursorVisible = v; }
+;;GETTER
+static inline u64 FileText_lastEditNs(const FileText *f) { return (*f).lastEditNs; }
+;;SETTER
+static inline fn FileText_setLastEditNs(FileText *f, u64 v) { (*f).lastEditNs = v; }
+;;GETTER
+static inline bool FileText_dirty(const FileText *f) { return (*f).dirty; }
+;;SETTER
+static inline fn FileText_setDirty(FileText *f, bool v) { (*f).dirty = v; }
+;;GETTER
+static inline bool FileText_saveFailed(const FileText *f) { return (*f).saveFailed; }
+;;SETTER
+static inline fn FileText_setSaveFailed(FileText *f, bool v) { (*f).saveFailed = v; }
+;;GETTER
+static inline bool FileText_baselineValid(const FileText *f) { return (*f).baselineValid; }
+;;SETTER
+static inline fn FileText_setBaselineValid(FileText *f, bool v) { (*f).baselineValid = v; }
+;;GETTER
+static inline struct stat *FileText_baselineMut(FileText *f) { return &(*f).baseline; }
+;;GETTER
+static inline const struct stat *FileText_baseline(const FileText *f) { return &(*f).baseline; }
+;;SETTER
+static inline fn FileText_setBaseline(FileText *f, struct stat v) { (*f).baseline = v; }
+;;GETTER
+static inline char *FileText_nameMut(FileText *f) { return (*f).name; }
+;;GETTER
+static inline const char *FileText_name(const FileText *f) { return (*f).name; }
+;;GETTER
+static inline SemicolonSyntax *FileText_syntax(const FileText *f) { return (*f).syntax; }
+;;SETTER
+static inline fn FileText_setSyntax(FileText *f, SemicolonSyntax *v) { (*f).syntax = v; }
+;;GETTER
+static inline bool FileText_syntaxPending(const FileText *f) { return (*f).syntaxPending; }
+;;SETTER
+static inline fn FileText_setSyntaxPending(FileText *f, bool v) { (*f).syntaxPending = v; }
+;;GETTER
+static inline bool FileText_syntaxCurrent(const FileText *f) { return (*f).syntaxCurrent; }
+;;GETTER
+static inline bool *FileText_syntaxCurrentMut(FileText *s) { return &(*s).syntaxCurrent; }
+;;SETTER
+static inline fn FileText_setSyntaxCurrent(FileText *f, bool v) { (*f).syntaxCurrent = v; }
+;;GETTER
+static inline FileHistory *FileText_historyMut(FileText *f) { return &(*f).history; }
+;;GETTER
+static inline const FileHistory *FileText_history(const FileText *f) { return &(*f).history; }
+
 // SLOT RECORD: EditorTab
 typedef struct EditorTab {
     char path[1024];
@@ -747,10 +939,58 @@ typedef struct EditorTab {
     TerminalChildId child;
 } EditorTab;
 
+;;GETTER
+static inline char *EditorTab_pathMut(EditorTab *t) { return (*t).path; }
+;;GETTER
+static inline const char *EditorTab_path(const EditorTab *t) { return (*t).path; }
+;;GETTER
+static inline char *EditorTab_labelMut(EditorTab *t) { return (*t).label; }
+;;GETTER
+static inline const char *EditorTab_label(const EditorTab *t) { return (*t).label; }
+;;GETTER
+static inline char *EditorTab_displayMut(EditorTab *t) { return (*t).display; }
+;;GETTER
+static inline char *EditorTab_shownMut(EditorTab *t) { return (*t).shown; }
+;;GETTER
+static inline FileText *EditorTab_suspendedMut(EditorTab *t) { return &(*t).suspended; }
+;;SETTER
+static inline fn EditorTab_setSuspended(EditorTab *t, FileText v) { (*t).suspended = v; }
+;;GETTER
+static inline bytes EditorTab_x(const EditorTab *t) { return (*t).x; }
+;;SETTER
+static inline fn EditorTab_setX(EditorTab *t, bytes v) { (*t).x = v; }
+;;GETTER
+static inline bytes EditorTab_width(const EditorTab *t) { return (*t).width; }
+;;SETTER
+static inline fn EditorTab_setWidth(EditorTab *t, bytes v) { (*t).width = v; }
+;;GETTER
+static inline bool EditorTab_preview(const EditorTab *t) { return (*t).preview; }
+;;SETTER
+static inline fn EditorTab_setPreview(EditorTab *t, bool v) { (*t).preview = v; }
+;;GETTER
+static inline TerminalText *EditorTab_view(const EditorTab *t) { return (*t).view; }
+;;SETTER
+static inline fn EditorTab_setView(EditorTab *t, TerminalText *v) { (*t).view = v; }
+;;GETTER
+static inline TerminalChildId EditorTab_child(const EditorTab *t) { return (*t).child; }
+;;GETTER
+static inline TerminalChildId *EditorTab_childMut(EditorTab *s) { return &(*s).child; }
+;;SETTER
+static inline fn EditorTab_setChild(EditorTab *t, TerminalChildId v) { (*t).child = v; }
+
 typedef struct TuiRow {
     TerminalText *gutter;
     TerminalText *code;
 } TuiRow;
+
+;;GETTER
+static inline TerminalText *TuiRow_gutter(const TuiRow *r) { return (*r).gutter; }
+;;SETTER
+static inline fn TuiRow_setGutter(TuiRow *r, TerminalText *v) { (*r).gutter = v; }
+;;GETTER
+static inline TerminalText *TuiRow_code(const TuiRow *r) { return (*r).code; }
+;;SETTER
+static inline fn TuiRow_setCode(TuiRow *r, TerminalText *v) { (*r).code = v; }
 
 typedef struct Scene {
     TerminalPanel *root;
@@ -816,6 +1056,236 @@ typedef struct Scene {
     u64 markdownNoticeUntilNs;
 } Scene;
 
+;;GETTER
+static inline u32 *TerminalCanvas_fgMut(TerminalCanvas *c) { return (*c).fg; }
+;;GETTER
+static inline u16 *TerminalCanvas_stylesMut(TerminalCanvas *c) { return (*c).styles; }
+;;GETTER
+static inline bytes TerminalCanvas_x(const TerminalCanvas *c) { return (*c).x; }
+;;GETTER
+static inline bytes TerminalCanvas_y(const TerminalCanvas *c) { return (*c).y; }
+;;GETTER
+static inline bytes TerminalCanvas_gridWidth(const TerminalCanvas *c) { return (*c).gridWidth; }
+;;GETTER
+static inline bytes TerminalCanvas_gridHeight(const TerminalCanvas *c) { return (*c).gridHeight; }
+
+;;GETTER
+static inline TerminalPanel *Scene_root(const Scene *s) { return (*s).root; }
+;;SETTER
+static inline fn Scene_setRoot(Scene *s, TerminalPanel *v) { (*s).root = v; }
+;;GETTER
+static inline TerminalPanel *Scene_header(const Scene *s) { return (*s).header; }
+;;SETTER
+static inline fn Scene_setHeader(Scene *s, TerminalPanel *v) { (*s).header = v; }
+;;GETTER
+static inline TerminalPanel *Scene_rail(const Scene *s) { return (*s).rail; }
+;;SETTER
+static inline fn Scene_setRail(Scene *s, TerminalPanel *v) { (*s).rail = v; }
+;;GETTER
+static inline TerminalPanel *Scene_centre(const Scene *s) { return (*s).centre; }
+;;SETTER
+static inline fn Scene_setCentre(Scene *s, TerminalPanel *v) { (*s).centre = v; }
+;;GETTER
+static inline TerminalPanel *Scene_editor(const Scene *s) { return (*s).editor; }
+;;SETTER
+static inline fn Scene_setEditor(Scene *s, TerminalPanel *v) { (*s).editor = v; }
+;;GETTER
+static inline TerminalPanel *Scene_codeActions(const Scene *s) { return (*s).codeActions; }
+;;SETTER
+static inline fn Scene_setCodeActions(Scene *s, TerminalPanel *v) { (*s).codeActions = v; }
+;;GETTER
+static inline TerminalChildId Scene_railId(const Scene *s) { return (*s).railId; }
+;;GETTER
+static inline TerminalChildId *Scene_railIdMut(Scene *s) { return &(*s).railId; }
+;;SETTER
+static inline fn Scene_setRailId(Scene *s, TerminalChildId v) { (*s).railId = v; }
+;;GETTER
+static inline TerminalChildId Scene_gutterId(const Scene *s) { return (*s).gutterId; }
+;;GETTER
+static inline TerminalChildId *Scene_gutterIdMut(Scene *s) { return &(*s).gutterId; }
+;;SETTER
+static inline fn Scene_setGutterId(Scene *s, TerminalChildId v) { (*s).gutterId = v; }
+;;GETTER
+static inline TerminalChildId Scene_editorId(const Scene *s) { return (*s).editorId; }
+;;SETTER
+static inline fn Scene_setEditorId(Scene *s, TerminalChildId v) { (*s).editorId = v; }
+;;GETTER
+static inline bool Scene_editorPanelVisible(const Scene *s) { return (*s).editorPanelVisible; }
+;;SETTER
+static inline fn Scene_setEditorPanelVisible(Scene *s, bool v) { (*s).editorPanelVisible = v; }
+;;GETTER
+static inline TerminalChildId Scene_projectTextId(const Scene *s) { return (*s).projectTextId; }
+;;GETTER
+static inline TerminalChildId *Scene_projectTextIdMut(Scene *s) { return &(*s).projectTextId; }
+;;SETTER
+static inline fn Scene_setProjectTextId(Scene *s, TerminalChildId v) { (*s).projectTextId = v; }
+;;GETTER
+static inline TerminalChildId Scene_gripId(const Scene *s) { return (*s).gripId; }
+;;GETTER
+static inline TerminalChildId *Scene_gripIdMut(Scene *s) { return &(*s).gripId; }
+;;SETTER
+static inline fn Scene_setGripId(Scene *s, TerminalChildId v) { (*s).gripId = v; }
+;;GETTER
+static inline TerminalChildId Scene_warningId(const Scene *s) { return (*s).warningId; }
+;;GETTER
+static inline TerminalChildId *Scene_warningIdMut(Scene *s) { return &(*s).warningId; }
+;;SETTER
+static inline fn Scene_setWarningId(Scene *s, TerminalChildId v) { (*s).warningId = v; }
+;;GETTER
+static inline bytes Scene_headerLeftWidth(const Scene *s) { return (*s).headerLeftWidth; }
+;;SETTER
+static inline fn Scene_setHeaderLeftWidth(Scene *s, bytes v) { (*s).headerLeftWidth = v; }
+;;GETTER
+static inline bool Scene_railVisible(const Scene *s) { return (*s).railVisible; }
+;;SETTER
+static inline fn Scene_setRailVisible(Scene *s, bool v) { (*s).railVisible = v; }
+;;GETTER
+static inline bool Scene_edgeRailHandle(const Scene *s) { return (*s).edgeRailHandle; }
+;;SETTER
+static inline fn Scene_setEdgeRailHandle(Scene *s, bool v) { (*s).edgeRailHandle = v; }
+;;GETTER
+static inline bytes Scene_railRestoreWidth(const Scene *s) { return (*s).railRestoreWidth; }
+;;SETTER
+static inline fn Scene_setRailRestoreWidth(Scene *s, bytes v) { (*s).railRestoreWidth = v; }
+;;GETTER
+static inline bool Scene_warningVisible(const Scene *s) { return (*s).warningVisible; }
+;;SETTER
+static inline fn Scene_setWarningVisible(Scene *s, bool v) { (*s).warningVisible = v; }
+;;GETTER
+static inline TuiRow *Scene_rowAt(Scene *s, bytes i) { return &(*s).rows[i]; }
+;;GETTER
+static inline TuiRow *Scene_rowsMut(Scene *s) { return (*s).rows; }
+;;GETTER
+static inline bytes Scene_rowCount(const Scene *s) { return (*s).rowCount; }
+;;SETTER
+static inline fn Scene_setRowCount(Scene *s, bytes v) { (*s).rowCount = v; }
+;;GETTER
+static inline TerminalText *Scene_lineChip(const Scene *s) { return (*s).lineChip; }
+;;SETTER
+static inline fn Scene_setLineChip(Scene *s, TerminalText *v) { (*s).lineChip = v; }
+;;GETTER
+static inline TerminalText *Scene_projectChip(const Scene *s) { return (*s).projectChip; }
+;;SETTER
+static inline fn Scene_setProjectChip(Scene *s, TerminalText *v) { (*s).projectChip = v; }
+;;GETTER
+static inline TerminalText *Scene_timeChip(const Scene *s) { return (*s).timeChip; }
+;;SETTER
+static inline fn Scene_setTimeChip(Scene *s, TerminalText *v) { (*s).timeChip = v; }
+;;GETTER
+static inline TerminalText *Scene_gripChip(const Scene *s) { return (*s).gripChip; }
+;;SETTER
+static inline fn Scene_setGripChip(Scene *s, TerminalText *v) { (*s).gripChip = v; }
+;;GETTER
+static inline TerminalText *Scene_warningText(const Scene *s) { return (*s).warningText; }
+;;SETTER
+static inline fn Scene_setWarningText(Scene *s, TerminalText *v) { (*s).warningText = v; }
+;;GETTER
+static inline TerminalText *Scene_warningLabel(const Scene *s) { return (*s).warningLabel; }
+;;SETTER
+static inline fn Scene_setWarningLabel(Scene *s, TerminalText *v) { (*s).warningLabel = v; }
+;;GETTER
+static inline bool Scene_gripHovered(const Scene *s) { return (*s).gripHovered; }
+;;SETTER
+static inline fn Scene_setGripHovered(Scene *s, bool v) { (*s).gripHovered = v; }
+;;GETTER
+static inline bytes Scene_railWidth(const Scene *s) { return (*s).railWidth; }
+;;SETTER
+static inline fn Scene_setRailWidth(Scene *s, bytes v) { (*s).railWidth = v; }
+;;GETTER
+static inline bytes Scene_numberWidth(const Scene *s) { return (*s).numberWidth; }
+;;SETTER
+static inline fn Scene_setNumberWidth(Scene *s, bytes v) { (*s).numberWidth = v; }
+;;GETTER
+static inline TerminalText **Scene_railRowsMut(Scene *s) { return (*s).railRows; }
+;;GETTER
+static inline bytes Scene_railRowCount(const Scene *s) { return (*s).railRowCount; }
+;;SETTER
+static inline fn Scene_setRailRowCount(Scene *s, bytes v) { (*s).railRowCount = v; }
+;;GETTER
+static inline char *Scene_railTextAt(Scene *s, bytes i) { return (*s).railText[i]; }
+;;GETTER
+static inline TerminalText *Scene_breadcrumb(const Scene *s) { return (*s).breadcrumb; }
+;;SETTER
+static inline fn Scene_setBreadcrumb(Scene *s, TerminalText *v) { (*s).breadcrumb = v; }
+;;GETTER
+static inline TerminalText *Scene_activeTab(const Scene *s) { return (*s).activeTab; }
+;;SETTER
+static inline fn Scene_setActiveTab(Scene *s, TerminalText *v) { (*s).activeTab = v; }
+;;GETTER
+static inline TerminalText *Scene_languageHints(const Scene *s) { return (*s).languageHints; }
+;;SETTER
+static inline fn Scene_setLanguageHints(Scene *s, TerminalText *v) { (*s).languageHints = v; }
+;;GETTER
+static inline TerminalText *Scene_runHint(const Scene *s) { return (*s).runHint; }
+;;SETTER
+static inline fn Scene_setRunHint(Scene *s, TerminalText *v) { (*s).runHint = v; }
+;;GETTER
+static inline TerminalText *Scene_runTab(const Scene *s) { return (*s).runTab; }
+;;SETTER
+static inline fn Scene_setRunTab(Scene *s, TerminalText *v) { (*s).runTab = v; }
+;;GETTER
+static inline TerminalChildId Scene_runTabId(const Scene *s) { return (*s).runTabId; }
+;;GETTER
+static inline TerminalChildId *Scene_runTabIdMut(Scene *s) { return &(*s).runTabId; }
+;;SETTER
+static inline fn Scene_setRunTabId(Scene *s, TerminalChildId v) { (*s).runTabId = v; }
+;;GETTER
+static inline char *Scene_runTabTextMut(Scene *s) { return (*s).runTabText; }
+;;GETTER
+static inline const char *Scene_runTabText(const Scene *s) { return (*s).runTabText; }
+;;GETTER
+static inline char *Scene_runTabShownMut(Scene *s) { return (*s).runTabShown; }
+;;GETTER
+static inline const char *Scene_runTabShown(const Scene *s) { return (*s).runTabShown; }
+;;GETTER
+static inline TerminalText *Scene_codeMode(const Scene *s) { return (*s).codeMode; }
+;;SETTER
+static inline fn Scene_setCodeMode(Scene *s, TerminalText *v) { (*s).codeMode = v; }
+;;GETTER
+static inline TerminalText *Scene_previewMode(const Scene *s) { return (*s).previewMode; }
+;;SETTER
+static inline fn Scene_setPreviewMode(Scene *s, TerminalText *v) { (*s).previewMode = v; }
+;;GETTER
+static inline TerminalMarkdownView *Scene_markdown(const Scene *s) { return (*s).markdown; }
+;;SETTER
+static inline fn Scene_setMarkdown(Scene *s, TerminalMarkdownView *v) { (*s).markdown = v; }
+;;GETTER
+static inline bool Scene_markdownFile(const Scene *s) { return (*s).markdownFile; }
+;;SETTER
+static inline fn Scene_setMarkdownFile(Scene *s, bool v) { (*s).markdownFile = v; }
+;;GETTER
+static inline bool Scene_preview(const Scene *s) { return (*s).preview; }
+;;SETTER
+static inline fn Scene_setPreview(Scene *s, bool v) { (*s).preview = v; }
+;;GETTER
+static inline bytes Scene_codeModeWidth(const Scene *s) { return (*s).codeModeWidth; }
+;;SETTER
+static inline fn Scene_setCodeModeWidth(Scene *s, bytes v) { (*s).codeModeWidth = v; }
+;;GETTER
+static inline bytes Scene_previewModeWidth(const Scene *s) { return (*s).previewModeWidth; }
+;;SETTER
+static inline fn Scene_setPreviewModeWidth(Scene *s, bytes v) { (*s).previewModeWidth = v; }
+;;GETTER
+static inline bytes Scene_markdownModeGap(const Scene *s) { return (*s).markdownModeGap; }
+;;SETTER
+static inline fn Scene_setMarkdownModeGap(Scene *s, bytes v) { (*s).markdownModeGap = v; }
+;;GETTER
+static inline bytes Scene_copiedBlock(const Scene *s) { return (*s).copiedBlock; }
+;;SETTER
+static inline fn Scene_setCopiedBlock(Scene *s, bytes v) { (*s).copiedBlock = v; }
+;;GETTER
+static inline u64 Scene_copiedUntilNs(const Scene *s) { return (*s).copiedUntilNs; }
+;;SETTER
+static inline fn Scene_setCopiedUntilNs(Scene *s, u64 v) { (*s).copiedUntilNs = v; }
+;;GETTER
+static inline char *Scene_markdownNoticeMut(Scene *s) { return (*s).markdownNotice; }
+;;GETTER
+static inline const char *Scene_markdownNotice(const Scene *s) { return (*s).markdownNotice; }
+;;GETTER
+static inline u64 Scene_markdownNoticeUntilNs(const Scene *s) { return (*s).markdownNoticeUntilNs; }
+;;SETTER
+static inline fn Scene_setMarkdownNoticeUntilNs(Scene *s, u64 v) { (*s).markdownNoticeUntilNs = v; }
+
 static bytes editorFirstRow();
 static bytes editorVisibleRows(i32 height);
 static bytes railVisibleRows(i32 height);
@@ -847,35 +1317,35 @@ static fn sceneSetGripHover(Scene *scene, bool hovered);
 
 static fn sceneMarkdownSource(Scene *scene, const FileText *file) {
     sceneMarkdownClearFeedback(scene);
-    (*scene).markdownFile = isMarkdownFile((*file).name);
-    if ((*scene).markdown == nullptr)
-        (*scene).markdown = TerminalMarkdownView();
-    if ((*scene).markdown == nullptr)
+    Scene_setMarkdownFile(scene, isMarkdownFile(FileText_name(file)));
+    if (Scene_markdown(scene) == nullptr)
+        Scene_setMarkdown(scene, TerminalMarkdownView());
+    if (Scene_markdown(scene) == nullptr)
         return;
-    (discard) TerminalMarkdownView_setSource((*scene).markdown,
-                                          (*scene).markdownFile ? (*file).lines : nullptr,
-                                          (*scene).markdownFile ? (*file).lineCount : 0u);
-    (*scene).preview = (*scene).markdownFile;
-    if ((*scene).codeMode != nullptr) {
-        (discard) TerminalText_setForegroundColor((*scene).codeMode,
-                                               (*scene).preview ? COL_MUTED : COL_ACCENT);
-        (discard) TerminalText_setBackgroundColor((*scene).codeMode,
-                                               (*scene).preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
+    (discard) TerminalMarkdownView_setSource(Scene_markdown(scene),
+                                          Scene_markdownFile(scene) ? FileText_linesMut(file) : nullptr,
+                                          Scene_markdownFile(scene) ? FileText_lineCount(file) : 0u);
+    Scene_setPreview(scene, Scene_markdownFile(scene));
+    if (Scene_codeMode(scene) != nullptr) {
+        (discard) TerminalText_setForegroundColor(Scene_codeMode(scene),
+                                               Scene_preview(scene) ? COL_MUTED : COL_ACCENT);
+        (discard) TerminalText_setBackgroundColor(Scene_codeMode(scene),
+                                               Scene_preview(scene) ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
     }
-    if ((*scene).previewMode != nullptr) {
-        (discard) TerminalText_setForegroundColor((*scene).previewMode,
-                                               (*scene).preview ? COL_ACCENT : COL_MUTED);
-        (discard) TerminalText_setBackgroundColor((*scene).previewMode,
-                                               (*scene).preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
+    if (Scene_previewMode(scene) != nullptr) {
+        (discard) TerminalText_setForegroundColor(Scene_previewMode(scene),
+                                               Scene_preview(scene) ? COL_ACCENT : COL_MUTED);
+        (discard) TerminalText_setBackgroundColor(Scene_previewMode(scene),
+                                               Scene_preview(scene) ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
     }
     syncRunControls(scene, gOpenPath, file);
-    if ((*scene).codeMode != nullptr) {
-        const char *code = (*scene).markdownFile ? "[ Code]" : "";
-        (discard) TerminalText_setText((*scene).codeMode, code, strlen(code));
+    if (Scene_codeMode(scene) != nullptr) {
+        const char *code = Scene_markdownFile(scene) ? "[ Code]" : "";
+        (discard) TerminalText_setText(Scene_codeMode(scene), code, strlen(code));
     }
-    if ((*scene).previewMode != nullptr) {
-        const char *preview = (*scene).markdownFile ? "[ Preview]" : "";
-        (discard) TerminalText_setText((*scene).previewMode, preview, strlen(preview));
+    if (Scene_previewMode(scene) != nullptr) {
+        const char *preview = Scene_markdownFile(scene) ? "[ Preview]" : "";
+        (discard) TerminalText_setText(Scene_previewMode(scene), preview, strlen(preview));
     }
 }
 
@@ -885,18 +1355,18 @@ static fn setSaveStatus(Scene *scene, const FileText *file) {
     // have. The root's name is stable, so the chip does not wander as files change.
     const char *root = projectRootName();
     (discard) snprintf(gProjectChip, sizeof gProjectChip, "[%s%s]", root,
-                    (*file).saveFailed ? "!" : (*file).dirty ? "*" : "");
-    if ((*scene).projectChip != nullptr) {
-        (discard) TerminalText_setText((*scene).projectChip, gProjectChip, strlen(gProjectChip));
-        (discard) TerminalText_setForegroundColor((*scene).projectChip,
-                                               (*file).saveFailed ? COL_ERROR
-                                               : (*file).dirty ? COL_ACCENT : COL_MUTED);
+                    FileText_saveFailed(file) ? "!" : FileText_dirty(file) ? "*" : "");
+    if (Scene_projectChip(scene) != nullptr) {
+        (discard) TerminalText_setText(Scene_projectChip(scene), gProjectChip, strlen(gProjectChip));
+        (discard) TerminalText_setForegroundColor(Scene_projectChip(scene),
+                                               FileText_saveFailed(file) ? COL_ERROR
+                                               : FileText_dirty(file) ? COL_ACCENT : COL_MUTED);
     }
     // A refused save is the one condition the shell must shout about: the buffer is
     // still only in memory. The warning is cleared when the save finally lands.
-    if ((*file).saveFailed && !(*scene).warningVisible)
+    if (FileText_saveFailed(file) && !Scene_warningVisible(scene))
         sceneSetWarning(scene, "Save failed; changes are only in memory", "save");
-    else if (!(*file).saveFailed && strcmp(gWarningLabel, "save") == 0)
+    else if (!FileText_saveFailed(file) && strcmp(gWarningLabel, "save") == 0)
         sceneSetWarning(scene, "", "");
 }
 
@@ -904,7 +1374,7 @@ static fn setSaveStatus(Scene *scene, const FileText *file) {
 // displayed text actually changes. It is still a per-frame call, but it is a localtime
 // read and a string compare, not an allocation or a terminal write.
 static fn updateClock(Scene *scene) {
-    if (scene == nullptr || (*scene).timeChip == nullptr)
+    if (scene == nullptr || Scene_timeChip(scene) == nullptr)
         return;
     time_t now = time(nullptr);
     struct tm local;
@@ -916,7 +1386,7 @@ static fn updateClock(Scene *scene) {
     if (strcmp(text, gTimeChip) == 0)
         return;
     (discard) snprintf(gTimeChip, sizeof gTimeChip, "%s", text);
-    (discard) TerminalText_setText((*scene).timeChip, gTimeChip, strlen(gTimeChip));
+    (discard) TerminalText_setText(Scene_timeChip(scene), gTimeChip, strlen(gTimeChip));
 }
 
 // SLOT RECORD: RailEntry
@@ -927,6 +1397,27 @@ typedef struct RailEntry {
     bool loaded;                    // children have been read (exactly once)
     bool folder;
 } RailEntry;
+
+;;GETTER
+static inline char *RailEntry_labelMut(RailEntry *e) { return (*e).label; }
+;;GETTER
+static inline const char *RailEntry_label(const RailEntry *e) { return (*e).label; }
+;;GETTER
+static inline char *RailEntry_pathMut(RailEntry *e) { return (*e).path; }
+;;GETTER
+static inline const char *RailEntry_path(const RailEntry *e) { return (*e).path; }
+;;GETTER
+static inline TerminalTreeNodeId RailEntry_parent(const RailEntry *e) { return (*e).parent; }
+;;SETTER
+static inline fn RailEntry_setParent(RailEntry *e, TerminalTreeNodeId v) { (*e).parent = v; }
+;;GETTER
+static inline bool RailEntry_loaded(const RailEntry *e) { return (*e).loaded; }
+;;SETTER
+static inline fn RailEntry_setLoaded(RailEntry *e, bool v) { (*e).loaded = v; }
+;;GETTER
+static inline bool RailEntry_folder(const RailEntry *e) { return (*e).folder; }
+;;SETTER
+static inline fn RailEntry_setFolder(RailEntry *e, bool v) { (*e).folder = v; }
 
 static TerminalTreeView *gRail;
 static RailEntry *gRailEntries;
@@ -989,20 +1480,20 @@ static char gRunOutcome[64] = "not run";
 static u32 gRunEscapeState;
 
 static bool runSourceHasMain(const FileText *file) {
-    if (file == nullptr || (*file).length == SIZE_MAX)
+    if (file == nullptr || FileText_length(file) == SIZE_MAX)
         return false;
-    if ((*file).lineCount > SIZE_MAX - (*file).length - 1u)
+    if (FileText_lineCount(file) > SIZE_MAX - FileText_length(file) - 1u)
         return false;
-    bytes sourceCapacity = (*file).length + (*file).lineCount + 1u;
+    bytes sourceCapacity = FileText_length(file) + FileText_lineCount(file) + 1u;
     char *source = malloc(sourceCapacity);
     if (source == nullptr)
         return false;
     bytes used = 0u;
-    for (bytes line = 0; line < (*file).lineCount; ++line) {
-        bytes length = (*file).lineLengths[line];
+    for (bytes line = 0; line < FileText_lineCount(file); ++line) {
+        bytes length = FileText_lineLengthsMut(file)[line];
         if (used >= sourceCapacity || length >= sourceCapacity - used)
             break;
-        memcpy(source + used, (*file).lines[line], length);
+        memcpy(source + used, FileText_linesMut(file)[line], length);
         used += length;
         source[used++] = '\n';
     }
@@ -1094,21 +1585,21 @@ static bool runEligible(const char *path, const FileText *file) {
 static fn syncRunControls(Scene *scene, const char *path, const FileText *file) {
     if (scene == nullptr)
         return;
-    gRunEligible = !(*scene).markdownFile && runEligible(path, file);
-    if ((*scene).runHint == nullptr)
+    gRunEligible = !Scene_markdownFile(scene) && runEligible(path, file);
+    if (Scene_runHint(scene) == nullptr)
         return;
     bool running = gRunPid > 0;
     const char *hint = gRunEligible ? (running ? "■ stop" : "▶ run") : "";
-    (discard) TerminalText_setText((*scene).runHint, hint, strlen(hint));
-    (discard) TerminalText_setBrackets((*scene).runHint, gRunEligible ? '[' : 0u,
+    (discard) TerminalText_setText(Scene_runHint(scene), hint, strlen(hint));
+    (discard) TerminalText_setBrackets(Scene_runHint(scene), gRunEligible ? '[' : 0u,
                                     gRunEligible ? ']' : 0u);
-    (discard) TerminalText_setForegroundColor((*scene).runHint,
+    (discard) TerminalText_setForegroundColor(Scene_runHint(scene),
                                             running ? COL_ERROR : TERMINAL_RGB(0x70, 0xC9, 0x83));
-    if ((*scene).languageHints != nullptr) {
+    if (Scene_languageHints(scene) != nullptr) {
         const char *hintState = gNerdIcons ? "\uf071 off" : "! off";
-        (discard) TerminalText_setText((*scene).languageHints, hintState, strlen(hintState));
-        (discard) TerminalText_setBrackets((*scene).languageHints, '[', ']');
-        (discard) TerminalText_setForegroundColor((*scene).languageHints, COL_MUTED);
+        (discard) TerminalText_setText(Scene_languageHints(scene), hintState, strlen(hintState));
+        (discard) TerminalText_setBrackets(Scene_languageHints(scene), '[', ']');
+        (discard) TerminalText_setForegroundColor(Scene_languageHints(scene), COL_MUTED);
     }
 }
 
@@ -1427,7 +1918,7 @@ static fn consoleScroll(i64 rows, bytes height) {
 static fn runPaint(TerminalCanvas *canvas, const Scene *scene, bytes width, bytes height) {
     if (!gRunSelected || canvas == nullptr || scene == nullptr)
         return;
-    bytes x = (*scene).railWidth;
+    bytes x = Scene_railWidth(scene);
     bytes y = editorFirstRow();
     if (x >= width || y + 1u >= height)
         return;
@@ -1534,15 +2025,15 @@ static bytes bytesForCells(const char *data, bytes length, bytes cells) {
 static fn fileSnapshotFree(FileSnapshot *snapshot) {
     if (snapshot == nullptr)
         return;
-    if ((*snapshot).lineStorage != nullptr) {
-        for (bytes i = 0; i < (*snapshot).lineCount; ++i)
-            free((*snapshot).lineStorage[i]);
+    if (FileSnapshot_lineStorageMut(snapshot) != nullptr) {
+        for (bytes i = 0; i < FileSnapshot_lineCount(snapshot); ++i)
+            free(FileSnapshot_lineStorageMut(snapshot)[i]);
     }
-    free((*snapshot).lineStorage);
-    free((*snapshot).lines);
-    free((*snapshot).lineLengths);
-    free((*snapshot).lineCapacities);
-    free((*snapshot).lineEndings);
+    free(FileSnapshot_lineStorageMut(snapshot));
+    free(FileSnapshot_linesMut(snapshot));
+    free(FileSnapshot_lineLengthsMut(snapshot));
+    free(FileSnapshot_lineCapacitiesMut(snapshot));
+    free(FileSnapshot_lineEndingsMut(snapshot));
     *snapshot = (FileSnapshot) {0};
 }
 
@@ -1551,9 +2042,9 @@ static fn fileSnapshotFree(FileSnapshot *snapshot) {
 // line the next edit is about to realloc or move.
 static FileSnapshot fileSnapshot(const FileText *file) {
     FileSnapshot snapshot = {0};
-    if (file == nullptr || (*file).lineCount == 0)
+    if (file == nullptr || FileText_lineCount(file) == 0)
         return snapshot;
-    bytes count = (*file).lineCount;
+    bytes count = FileText_lineCount(file);
     if (count > SIZE_MAX / sizeof(char*) || count > SIZE_MAX / sizeof(bytes)
         || count > SIZE_MAX / sizeof(u8))
         return snapshot;
@@ -1570,12 +2061,12 @@ static FileSnapshot fileSnapshot(const FileText *file) {
     }
     snapshot.lineCount = count;
     snapshot.lineCapacity = count;
-    snapshot.cursorLine = (*file).cursorLine;
-    snapshot.cursorByte = (*file).cursorByte;
-    const FileHistory *history = &(*file).history;
-    snapshot.revision = (*history).currentRevision;
+    snapshot.cursorLine = FileText_cursorLine(file);
+    snapshot.cursorByte = FileText_cursorByte(file);
+    const FileHistory *history = FileText_history(file);
+    snapshot.revision = FileHistory_currentRevision(history);
     for (bytes i = 0; i < count; ++i) {
-        bytes length = (*file).lineLengths[i];
+        bytes length = FileText_lineLengthsMut(file)[i];
         if (length == SIZE_MAX) {
             fileSnapshotFree(&snapshot);
             return (FileSnapshot) {0};
@@ -1586,13 +2077,13 @@ static FileSnapshot fileSnapshot(const FileText *file) {
             return (FileSnapshot) {0};
         }
         if (length != 0)
-            memcpy(copy, (*file).lineStorage[i], length);
+            memcpy(copy, FileText_lineStorageMut(file)[i], length);
         copy[length] = '\0';
         snapshot.lineStorage[i] = copy;
         snapshot.lines[i] = copy;
         snapshot.lineLengths[i] = length;
         snapshot.lineCapacities[i] = length + 1u;
-        snapshot.lineEndings[i] = (*file).lineEndings[i];
+        snapshot.lineEndings[i] = FileText_lineEndingsMut(file)[i];
     }
     snapshot.valid = true;
     return snapshot;
@@ -1601,23 +2092,23 @@ static FileSnapshot fileSnapshot(const FileText *file) {
 static fn fileSnapshotStackClear(FileSnapshotStack *stack) {
     if (stack == nullptr)
         return;
-    for (bytes i = 0; i < (*stack).count; ++i)
-        fileSnapshotFree(&(*stack).items[i]);
-    (*stack).count = 0;
+    for (bytes i = 0; i < FileSnapshotStack_count(stack); ++i)
+        fileSnapshotFree(&FileSnapshotStack_itemsMut(stack)[i]);
+    FileSnapshotStack_setCount(stack, 0);
 }
 
 static fn fileSnapshotStackFree(FileSnapshotStack *stack) {
     if (stack == nullptr)
         return;
     fileSnapshotStackClear(stack);
-    free((*stack).items);
+    free(FileSnapshotStack_itemsMut(stack));
     *stack = (FileSnapshotStack) {0};
 }
 
 static bool fileSnapshotStackReserve(FileSnapshotStack *stack, bytes needed) {
-    if (stack == nullptr || needed <= (*stack).capacity)
+    if (stack == nullptr || needed <= FileSnapshotStack_capacity(stack))
         return true;
-    bytes next = (*stack).capacity == 0 ? 8u : (*stack).capacity;
+    bytes next = FileSnapshotStack_capacity(stack) == 0 ? 8u : FileSnapshotStack_capacity(stack);
     while (next < needed) {
         if (next > SIZE_MAX / 2u)
             return false;
@@ -1625,11 +2116,11 @@ static bool fileSnapshotStackReserve(FileSnapshotStack *stack, bytes needed) {
     }
     if (next > SIZE_MAX / sizeof(FileSnapshot))
         return false;
-    FileSnapshot *grown = realloc((*stack).items, next * sizeof *grown);
+    FileSnapshot *grown = realloc(FileSnapshotStack_itemsMut(stack), next * sizeof *grown);
     if (grown == nullptr)
         return false;
-    (*stack).items = grown;
-    (*stack).capacity = next;
+    FileSnapshotStack_setItems(stack, grown);
+    FileSnapshotStack_setCapacity(stack, next);
     return true;
 }
 
@@ -1640,29 +2131,29 @@ static fn fileSnapshotStackPush(FileSnapshotStack *stack, FileSnapshot snapshot)
         fileSnapshotFree(&snapshot);
         return;
     }
-    if ((*stack).count >= TUI_HISTORY_LIMIT) {
-        fileSnapshotFree(&(*stack).items[0]);
-        memmove((*stack).items, (*stack).items + 1u,
-                ((*stack).count - 1u) * sizeof *(*stack).items);
-        --(*stack).count;
+    if (FileSnapshotStack_count(stack) >= TUI_HISTORY_LIMIT) {
+        fileSnapshotFree(&FileSnapshotStack_itemsMut(stack)[0]);
+        memmove(FileSnapshotStack_itemsMut(stack), FileSnapshotStack_itemsMut(stack) + 1u,
+                (FileSnapshotStack_count(stack) - 1u) * sizeof *FileSnapshotStack_itemsMut(stack));
+        FileSnapshotStack_setCount(stack, FileSnapshotStack_count(stack) - 1u);
     }
-    (*stack).items[(*stack).count++] = snapshot;
+    FileSnapshotStack_itemsMut(stack)[(*FileSnapshotStack_countMut(stack))++] = snapshot;
 }
 
 static fn fileHistoryFree(FileHistory *history) {
     if (history == nullptr)
         return;
-    fileSnapshotStackFree(&(*history).undo);
-    fileSnapshotStackFree(&(*history).redo);
-    fileSnapshotFree(&(*history).pending);
+    fileSnapshotStackFree(FileHistory_undoMut(history));
+    fileSnapshotStackFree(FileHistory_redoMut(history));
+    fileSnapshotFree(FileHistory_pendingMut(history));
     *history = (FileHistory) {0};
 }
 
 static fn fileHistoryReset(FileHistory *history) {
     fileHistoryFree(history);
-    (*history).currentRevision = 1u;
-    (*history).nextRevision = 1u;
-    (*history).savedRevision = 1u;
+    FileHistory_setCurrentRevision(history, 1u);
+    FileHistory_setNextRevision(history, 1u);
+    FileHistory_setSavedRevision(history, 1u);
 }
 
 // Capture the pre-edit state and make sure the undo stack can accept it. The snapshot
@@ -1670,56 +2161,56 @@ static fn fileHistoryReset(FileHistory *history) {
 static bool fileHistoryBegin(FileText *file) {
     if (file == nullptr)
         return false;
-    FileHistory *history = &(*file).history;
-    FileSnapshotStack *undo = &(*history).undo;
-    if ((*history).pendingValid)
+    FileHistory *history = FileText_historyMut(file);
+    FileSnapshotStack *undo = FileHistory_undoMut(history);
+    if (FileHistory_pendingValid(history))
         return false;
-    if ((*undo).count < TUI_HISTORY_LIMIT
-        && !fileSnapshotStackReserve(undo, (*undo).count + 1u))
+    if (FileSnapshotStack_count(undo) < TUI_HISTORY_LIMIT
+        && !fileSnapshotStackReserve(undo, FileSnapshotStack_count(undo) + 1u))
         return false;
     FileSnapshot snapshot = fileSnapshot(file);
     if (!snapshot.valid)
         return false;
-    (*history).pending = snapshot;
-    (*history).pendingValid = true;
+    FileHistory_setPending(history, snapshot);
+    FileHistory_setPendingValid(history, true);
     return true;
 }
 
 static fn fileHistoryCommit(FileText *file) {
     if (file == nullptr)
         return;
-    FileHistory *history = &(*file).history;
-    if (!(*history).pendingValid)
+    FileHistory *history = FileText_historyMut(file);
+    if (!FileHistory_pendingValid(history))
         return;
-    fileSnapshotStackPush(&(*history).undo, (*history).pending);
-    (*history).pending = (FileSnapshot) {0};
-    (*history).pendingValid = false;
-    fileSnapshotStackClear(&(*history).redo);
-    (*history).currentRevision = ++(*history).nextRevision;
-    (*file).dirty = (*history).currentRevision != (*history).savedRevision;
+    fileSnapshotStackPush(FileHistory_undoMut(history), FileHistory_pendingVal(history));
+    FileHistory_setPending(history, (FileSnapshot) {0});
+    FileHistory_setPendingValid(history, false);
+    fileSnapshotStackClear(FileHistory_redoMut(history));
+    FileHistory_setCurrentRevision(history, ++(*FileHistory_nextRevisionMut(history)));
+    FileText_setDirty(file, FileHistory_currentRevision(history) != FileHistory_savedRevision(history));
 }
 
 static fn fileHistoryCancel(FileText *file) {
     if (file == nullptr)
         return;
-    FileHistory *history = &(*file).history;
-    if (!(*history).pendingValid)
+    FileHistory *history = FileText_historyMut(file);
+    if (!FileHistory_pendingValid(history))
         return;
-    fileSnapshotFree(&(*history).pending);
-    (*history).pending = (FileSnapshot) {0};
-    (*history).pendingValid = false;
+    fileSnapshotFree(FileHistory_pendingMut(history));
+    FileHistory_setPending(history, (FileSnapshot) {0});
+    FileHistory_setPendingValid(history, false);
 }
 
 static fn fileFree(FileText *file) {
-    SemicolonSyntax_free((*file).syntax);
-    for (bytes i = 0; i < (*file).lineCount; ++i)
-        free((*file).lineStorage[i]);
-    free((*file).lineStorage);
-    free((*file).lines);
-    free((*file).lineLengths);
-    free((*file).lineCapacities);
-    free((*file).lineEndings);
-    fileHistoryFree(&(*file).history);
+    SemicolonSyntax_free(FileText_syntax(file));
+    for (bytes i = 0; i < FileText_lineCount(file); ++i)
+        free(FileText_lineStorageMut(file)[i]);
+    free(FileText_lineStorageMut(file));
+    free(FileText_linesMut(file));
+    free(FileText_lineLengthsMut(file));
+    free(FileText_lineCapacitiesMut(file));
+    free(FileText_lineEndingsMut(file));
+    fileHistoryFree(FileText_historyMut(file));
     *file = (FileText) {0};
 }
 
@@ -1757,16 +2248,16 @@ static bool tabAdmit(const char *path, const char *name) {
         || strlen(name) >= sizeof gTabs[0].label || !tabReserve(gTabCount + 1u))
         return false;
     EditorTab *tab = &gTabs[gTabCount];
-    (discard) snprintf((*tab).path, sizeof (*tab).path, "%s", path);
-    (discard) snprintf((*tab).label, sizeof (*tab).label, "%s", name);
+    (discard) snprintf(EditorTab_pathMut(tab), sizeof ((EditorTab){0}).path, "%s", path);
+    (discard) snprintf(EditorTab_labelMut(tab), sizeof ((EditorTab){0}).label, "%s", name);
     ++gTabCount;
     return true;
 }
 
 static bool fileReserveLines(FileText *file, bytes needed) {
-    if (needed <= (*file).lineCapacity)
+    if (needed <= FileText_lineCapacity(file))
         return true;
-    bytes next = (*file).lineCapacity == 0 ? TUI_INITIAL_LINE_CAPACITY : (*file).lineCapacity;
+    bytes next = FileText_lineCapacity(file) == 0 ? TUI_INITIAL_LINE_CAPACITY : FileText_lineCapacity(file);
     while (next < needed) {
         if (next > SIZE_MAX / 2u)
             return false;
@@ -1788,29 +2279,29 @@ static bool fileReserveLines(FileText *file, bytes needed) {
         free(endings);
         return false;
     }
-    if ((*file).lineCount != 0) {
-        memcpy(storage, (*file).lineStorage, (*file).lineCount * sizeof *storage);
-        memcpy(lines, (*file).lines, (*file).lineCount * sizeof *lines);
-        memcpy(lengths, (*file).lineLengths, (*file).lineCount * sizeof *lengths);
-        memcpy(capacities, (*file).lineCapacities, (*file).lineCount * sizeof *capacities);
-        memcpy(endings, (*file).lineEndings, (*file).lineCount * sizeof *endings);
+    if (FileText_lineCount(file) != 0) {
+        memcpy(storage, FileText_lineStorageMut(file), FileText_lineCount(file) * sizeof *storage);
+        memcpy(lines, FileText_linesMut(file), FileText_lineCount(file) * sizeof *lines);
+        memcpy(lengths, FileText_lineLengthsMut(file), FileText_lineCount(file) * sizeof *lengths);
+        memcpy(capacities, FileText_lineCapacitiesMut(file), FileText_lineCount(file) * sizeof *capacities);
+        memcpy(endings, FileText_lineEndingsMut(file), FileText_lineCount(file) * sizeof *endings);
     }
-    free((*file).lineStorage);
-    free((*file).lines);
-    free((*file).lineLengths);
-    free((*file).lineCapacities);
-    free((*file).lineEndings);
-    (*file).lineStorage = storage;
-    (*file).lines = lines;
-    (*file).lineLengths = lengths;
-    (*file).lineCapacities = capacities;
-    (*file).lineEndings = endings;
-    (*file).lineCapacity = next;
+    free(FileText_lineStorageMut(file));
+    free(FileText_linesMut(file));
+    free(FileText_lineLengthsMut(file));
+    free(FileText_lineCapacitiesMut(file));
+    free(FileText_lineEndingsMut(file));
+    FileText_setLineStorage(file, storage);
+    FileText_setLines(file, lines);
+    FileText_setLineLengths(file, lengths);
+    FileText_setLineCapacities(file, capacities);
+    FileText_setLineEndings(file, endings);
+    FileText_setLineCapacity(file, next);
     return true;
 }
 
 static bool fileAddLine(FileText *file, const char *data, bytes length, u8 ending) {
-    if (length == SIZE_MAX || !fileReserveLines(file, (*file).lineCount + 1u))
+    if (length == SIZE_MAX || !fileReserveLines(file, FileText_lineCount(file) + 1u))
         return false;
     char *line = malloc(length + 1u);
     if (line == nullptr)
@@ -1818,12 +2309,12 @@ static bool fileAddLine(FileText *file, const char *data, bytes length, u8 endin
     if (length != 0)
         memcpy(line, data, length);
     line[length] = '\0';
-    bytes index = (*file).lineCount++;
-    (*file).lineStorage[index] = line;
-    (*file).lines[index] = line;
-    (*file).lineLengths[index] = length;
-    (*file).lineCapacities[index] = length + 1u;
-    (*file).lineEndings[index] = ending;
+    bytes index = (*FileText_lineCountMut(file))++;
+    FileText_lineStorageMut(file)[index] = line;
+    FileText_linesMut(file)[index] = line;
+    FileText_lineLengthsMut(file)[index] = length;
+    FileText_lineCapacitiesMut(file)[index] = length + 1u;
+    FileText_lineEndingsMut(file)[index] = ending;
     return true;
 }
 
@@ -1835,7 +2326,7 @@ static bool fileLoad(FileText *file, const char *path) {
     *file = (FileText) {0};
     const char *slash = strrchr(path, '/');
     const char *base = slash != nullptr ? slash + 1 : path;
-    (discard) snprintf((*file).name, sizeof (*file).name, "%s", base);
+    (discard) snprintf(FileText_nameMut(file), sizeof ((FileText){0}).name, "%s", base);
     struct stat initial;
     if (lstat(path, &initial) != 0 || !S_ISREG(initial.st_mode))
         return false;
@@ -1902,41 +2393,41 @@ static bool fileLoad(FileText *file, const char *path) {
         start = at + 1u;
     }
     free(data);
-    if ((*file).lineCount == 0 && !fileAddLine(file, "", 0, TUI_LINE_ENDING_NONE)) {
+    if (FileText_lineCount(file) == 0 && !fileAddLine(file, "", 0, TUI_LINE_ENDING_NONE)) {
         fileFree(file);
         return false;
     }
-    (*file).length = length;
-    if (stat(path, &(*file).baseline) != 0 || !statMatches(&initial, &(*file).baseline)) {
+    FileText_setLength(file, length);
+    if (stat(path, FileText_baselineMut(file)) != 0 || !statMatches(&initial, FileText_baselineMut(file))) {
         fileFree(file);
         return false;
     }
-    (*file).baselineValid = true;
+    FileText_setBaselineValid(file, true);
     bytes longest = 0;
-    for (bytes i = 0; i < (*file).lineCount; ++i) {
-        bytes cells = cellsOf((*file).lines[i], (*file).lineLengths[i]);
+    for (bytes i = 0; i < FileText_lineCount(file); ++i) {
+        bytes cells = cellsOf(FileText_linesMut(file)[i], FileText_lineLengthsMut(file)[i]);
         if (cells > longest) {
             longest = cells;
-            (*file).longestLine = i;
+            FileText_setLongestLine(file, i);
         }
     }
-    (*file).longestCells = longest;
+    FileText_setLongestCells(file, longest);
     if (SemicolonSyntax_acceptsPath(path)) {
-        (*file).syntax = SemicolonSyntax();
-        (*file).syntaxPending = (*file).syntax != nullptr;
+        FileText_setSyntax(file, SemicolonSyntax());
+        FileText_setSyntaxPending(file, FileText_syntax(file) != nullptr);
     }
-    fileHistoryReset(&(*file).history);
+    fileHistoryReset(FileText_historyMut(file));
     return true;
 }
 
 // Only document mutation requests analysis; a rejected replacement never paints
 // yesterday's spans over today's source. The next edit permits a fresh attempt.
 static fn fileSyntaxRefresh(FileText *file) {
-    if (!(*file).syntaxPending)
+    if (!FileText_syntaxPending(file))
         return;
-    (*file).syntaxPending = false;
-    (*file).syntaxCurrent = SemicolonSyntax_setLines((*file).syntax, (*file).lines,
-                                                    (*file).lineLengths, (*file).lineCount);
+    FileText_setSyntaxPending(file, false);
+    (*FileText_syntaxCurrentMut(file)) = SemicolonSyntax_setLines(FileText_syntax(file), FileText_linesMut(file),
+                                                    FileText_lineLengthsMut(file), FileText_lineCount(file));
 }
 
 static u64 monotonicNowNs() {
@@ -1947,9 +2438,9 @@ static u64 monotonicNowNs() {
 }
 
 static bool fileReserveLine(FileText *file, bytes line, bytes needed) {
-    if (line >= (*file).lineCount || needed == SIZE_MAX)
+    if (line >= FileText_lineCount(file) || needed == SIZE_MAX)
         return false;
-    bytes capacity = (*file).lineCapacities[line];
+    bytes capacity = FileText_lineCapacitiesMut(file)[line];
     if (needed + 1u <= capacity)
         return true;
     bytes next = capacity == 0 ? TUI_DEFAULT_LINE_CAPACITY : capacity;
@@ -1958,30 +2449,30 @@ static bool fileReserveLine(FileText *file, bytes line, bytes needed) {
             return false;
         next *= 2u;
     }
-    char *grown = realloc((*file).lineStorage[line], next);
+    char *grown = realloc(FileText_lineStorageMut(file)[line], next);
     if (grown == nullptr)
         return false;
-    (*file).lineStorage[line] = grown;
-    (*file).lines[line] = grown;
-    (*file).lineCapacities[line] = next;
+    FileText_lineStorageMut(file)[line] = grown;
+    FileText_linesMut(file)[line] = grown;
+    FileText_lineCapacitiesMut(file)[line] = next;
     return true;
 }
 
 static fn fileRefreshLengthAndWidth(FileText *file) {
-    (*file).syntaxPending = (*file).syntax != nullptr;
-    (*file).syntaxCurrent = false;
-    (*file).length = 0;
-    (*file).longestCells = 0;
-    (*file).longestLine = 0;
-    for (bytes i = 0; i < (*file).lineCount; ++i) {
-        bytes ending = (*file).lineEndings[i] == TUI_LINE_ENDING_CRLF ? 2u
-                      : (*file).lineEndings[i] == TUI_LINE_ENDING_LF ? 1u : 0u;
-        if ((*file).lineLengths[i] <= SIZE_MAX - ending)
-            (*file).length += (*file).lineLengths[i] + ending;
-        bytes cells = cellsOf((*file).lines[i], (*file).lineLengths[i]);
-        if (cells > (*file).longestCells) {
-            (*file).longestCells = cells;
-            (*file).longestLine = i;
+    FileText_setSyntaxPending(file, FileText_syntax(file) != nullptr);
+    FileText_setSyntaxCurrent(file, false);
+    FileText_setLength(file, 0);
+    FileText_setLongestCells(file, 0);
+    FileText_setLongestLine(file, 0);
+    for (bytes i = 0; i < FileText_lineCount(file); ++i) {
+        bytes ending = FileText_lineEndingsMut(file)[i] == TUI_LINE_ENDING_CRLF ? 2u
+                      : FileText_lineEndingsMut(file)[i] == TUI_LINE_ENDING_LF ? 1u : 0u;
+        if (FileText_lineLengthsMut(file)[i] <= SIZE_MAX - ending)
+            FileText_setLength(file, FileText_length(file) + (FileText_lineLengthsMut(file)[i] + ending));
+        bytes cells = cellsOf(FileText_linesMut(file)[i], FileText_lineLengthsMut(file)[i]);
+        if (cells > FileText_longestCells(file)) {
+            FileText_setLongestCells(file, cells);
+            FileText_setLongestLine(file, i);
         }
     }
 }
@@ -1989,30 +2480,30 @@ static fn fileRefreshLengthAndWidth(FileText *file) {
 // Move a snapshot's owned rows into the live document. The snapshot is zeroed because
 // FileText now owns its arrays; freeing it again would d64-free every line.
 static fn fileHistoryRestore(FileText *file, FileSnapshot *snapshot) {
-    if (file == nullptr || snapshot == nullptr || !(*snapshot).valid)
+    if (file == nullptr || snapshot == nullptr || !FileSnapshot_valid(snapshot))
         return;
-    for (bytes i = 0; i < (*file).lineCount; ++i)
-        free((*file).lineStorage[i]);
-    free((*file).lineStorage);
-    free((*file).lines);
-    free((*file).lineLengths);
-    free((*file).lineCapacities);
-    free((*file).lineEndings);
-    (*file).lineStorage = (*snapshot).lineStorage;
-    (*file).lines = (*snapshot).lines;
-    (*file).lineLengths = (*snapshot).lineLengths;
-    (*file).lineCapacities = (*snapshot).lineCapacities;
-    (*file).lineEndings = (*snapshot).lineEndings;
-    (*file).lineCount = (*snapshot).lineCount;
-    (*file).lineCapacity = (*snapshot).lineCapacity;
-    (*file).cursorLine = (*snapshot).cursorLine;
-    (*file).cursorByte = (*snapshot).cursorByte;
-    FileHistory *history = &(*file).history;
-    (*history).currentRevision = (*snapshot).revision;
-    (*file).cursorVisible = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
-    (*file).dirty = (*history).currentRevision != (*history).savedRevision;
+    for (bytes i = 0; i < FileText_lineCount(file); ++i)
+        free(FileText_lineStorageMut(file)[i]);
+    free(FileText_lineStorageMut(file));
+    free(FileText_linesMut(file));
+    free(FileText_lineLengthsMut(file));
+    free(FileText_lineCapacitiesMut(file));
+    free(FileText_lineEndingsMut(file));
+    FileText_setLineStorage(file, FileSnapshot_lineStorageMut(snapshot));
+    FileText_setLines(file, FileSnapshot_linesMut(snapshot));
+    FileText_setLineLengths(file, FileSnapshot_lineLengthsMut(snapshot));
+    FileText_setLineCapacities(file, FileSnapshot_lineCapacitiesMut(snapshot));
+    FileText_setLineEndings(file, FileSnapshot_lineEndingsMut(snapshot));
+    FileText_setLineCount(file, FileSnapshot_lineCount(snapshot));
+    FileText_setLineCapacity(file, FileSnapshot_lineCapacity(snapshot));
+    FileText_setCursorLine(file, FileSnapshot_cursorLine(snapshot));
+    FileText_setCursorByte(file, FileSnapshot_cursorByte(snapshot));
+    FileHistory *history = FileText_historyMut(file);
+    FileHistory_setCurrentRevision(history, FileSnapshot_revision(snapshot));
+    FileText_setCursorVisible(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
+    FileText_setDirty(file, FileHistory_currentRevision(history) != FileHistory_savedRevision(history));
     *snapshot = (FileSnapshot) {0};
     fileRefreshLengthAndWidth(file);
 }
@@ -2020,19 +2511,19 @@ static fn fileHistoryRestore(FileText *file, FileSnapshot *snapshot) {
 static bool fileUndo(FileText *file) {
     if (file == nullptr)
         return false;
-    FileHistory *history = &(*file).history;
-    FileSnapshotStack *undo = &(*history).undo;
-    FileSnapshotStack *redo = &(*history).redo;
-    if ((*undo).count == 0)
+    FileHistory *history = FileText_historyMut(file);
+    FileSnapshotStack *undo = FileHistory_undoMut(history);
+    FileSnapshotStack *redo = FileHistory_redoMut(history);
+    if (FileSnapshotStack_count(undo) == 0)
         return false;
-    if ((*redo).count < TUI_HISTORY_LIMIT
-        && !fileSnapshotStackReserve(redo, (*redo).count + 1u))
+    if (FileSnapshotStack_count(redo) < TUI_HISTORY_LIMIT
+        && !fileSnapshotStackReserve(redo, FileSnapshotStack_count(redo) + 1u))
         return false;
     FileSnapshot current = fileSnapshot(file);
     if (!current.valid)
         return false;
-    FileSnapshot restore = (*undo).items[--(*undo).count];
-    (*undo).items[(*undo).count] = (FileSnapshot) {0};
+    FileSnapshot restore = FileSnapshotStack_itemsMut(undo)[--(*FileSnapshotStack_countMut(undo))];
+    FileSnapshotStack_itemsMut(undo)[FileSnapshotStack_count(undo)] = (FileSnapshot) {0};
     fileSnapshotStackPush(redo, current);
     fileHistoryRestore(file, &restore);
     return true;
@@ -2041,159 +2532,159 @@ static bool fileUndo(FileText *file) {
 static bool fileRedo(FileText *file) {
     if (file == nullptr)
         return false;
-    FileHistory *history = &(*file).history;
-    FileSnapshotStack *undo = &(*history).undo;
-    FileSnapshotStack *redo = &(*history).redo;
-    if ((*redo).count == 0)
+    FileHistory *history = FileText_historyMut(file);
+    FileSnapshotStack *undo = FileHistory_undoMut(history);
+    FileSnapshotStack *redo = FileHistory_redoMut(history);
+    if (FileSnapshotStack_count(redo) == 0)
         return false;
-    if ((*undo).count < TUI_HISTORY_LIMIT
-        && !fileSnapshotStackReserve(undo, (*undo).count + 1u))
+    if (FileSnapshotStack_count(undo) < TUI_HISTORY_LIMIT
+        && !fileSnapshotStackReserve(undo, FileSnapshotStack_count(undo) + 1u))
         return false;
     FileSnapshot current = fileSnapshot(file);
     if (!current.valid)
         return false;
-    FileSnapshot restore = (*redo).items[--(*redo).count];
-    (*redo).items[(*redo).count] = (FileSnapshot) {0};
+    FileSnapshot restore = FileSnapshotStack_itemsMut(redo)[--(*FileSnapshotStack_countMut(redo))];
+    FileSnapshotStack_itemsMut(redo)[FileSnapshotStack_count(redo)] = (FileSnapshot) {0};
     fileSnapshotStackPush(undo, current);
     fileHistoryRestore(file, &restore);
     return true;
 }
 
 static fn fileRefreshEditedWidth(FileText *file, bytes line, bytes oldWidth) {
-    (*file).syntaxPending = (*file).syntax != nullptr;
-    (*file).syntaxCurrent = false;
-    bytes width = cellsOf((*file).lines[line], (*file).lineLengths[line]);
-    if (line == (*file).longestLine && width < oldWidth) {
-        (*file).longestCells = 0;
-        (*file).longestLine = 0;
-        for (bytes i = 0; i < (*file).lineCount; ++i) {
-            bytes candidate = cellsOf((*file).lines[i], (*file).lineLengths[i]);
-            if (candidate > (*file).longestCells) {
-                (*file).longestCells = candidate;
-                (*file).longestLine = i;
+    FileText_setSyntaxPending(file, FileText_syntax(file) != nullptr);
+    FileText_setSyntaxCurrent(file, false);
+    bytes width = cellsOf(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line]);
+    if (line == FileText_longestLine(file) && width < oldWidth) {
+        FileText_setLongestCells(file, 0);
+        FileText_setLongestLine(file, 0);
+        for (bytes i = 0; i < FileText_lineCount(file); ++i) {
+            bytes candidate = cellsOf(FileText_linesMut(file)[i], FileText_lineLengthsMut(file)[i]);
+            if (candidate > FileText_longestCells(file)) {
+                FileText_setLongestCells(file, candidate);
+                FileText_setLongestLine(file, i);
             }
         }
-    } else if (width >= (*file).longestCells) {
-        (*file).longestCells = width;
-        (*file).longestLine = line;
+    } else if (width >= FileText_longestCells(file)) {
+        FileText_setLongestCells(file, width);
+        FileText_setLongestLine(file, line);
     }
 }
 
 static bool fileInsertBytes(FileText *file, bytes line, bytes at,
                             const char *data, bytes count) {
-    if (line >= (*file).lineCount || at > (*file).lineLengths[line]
-        || count > SIZE_MAX - (*file).lineLengths[line])
+    if (line >= FileText_lineCount(file) || at > FileText_lineLengthsMut(file)[line]
+        || count > SIZE_MAX - FileText_lineLengthsMut(file)[line])
         return false;
     if (count == 0)
         return true;
-    bytes oldLength = (*file).lineLengths[line];
-    if (count > SIZE_MAX - (*file).length)
+    bytes oldLength = FileText_lineLengthsMut(file)[line];
+    if (count > SIZE_MAX - FileText_length(file))
         return false;
-    bytes oldWidth = cellsOf((*file).lines[line], oldLength);
+    bytes oldWidth = cellsOf(FileText_linesMut(file)[line], oldLength);
     if (!fileReserveLine(file, line, oldLength + count))
         return false;
-    char *text = (*file).lineStorage[line];
+    char *text = FileText_lineStorageMut(file)[line];
     memmove(text + at + count, text + at, oldLength - at + 1u);
     memcpy(text + at, data, count);
-    (*file).lineLengths[line] = oldLength + count;
-    (*file).length += count;
-    (*file).cursorLine = line;
-    (*file).cursorByte = at + count;
-    (*file).dirty = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
+    FileText_lineLengthsMut(file)[line] = oldLength + count;
+    FileText_setLength(file, FileText_length(file) + (count));
+    FileText_setCursorLine(file, line);
+    FileText_setCursorByte(file, at + count);
+    FileText_setDirty(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
     fileRefreshEditedWidth(file, line, oldWidth);
     return true;
 }
 
 static bool fileInsertRow(FileText *file, bytes index, char *text, bytes length,
                           bytes capacity, u8 ending) {
-    if (index > (*file).lineCount || !fileReserveLines(file, (*file).lineCount + 1u))
+    if (index > FileText_lineCount(file) || !fileReserveLines(file, FileText_lineCount(file) + 1u))
         return false;
-    bytes move = (*file).lineCount - index;
-    memmove((*file).lineStorage + index + 1u, (*file).lineStorage + index, move * sizeof *(*file).lineStorage);
-    memmove((*file).lines + index + 1u, (*file).lines + index, move * sizeof *(*file).lines);
-    memmove((*file).lineLengths + index + 1u, (*file).lineLengths + index, move * sizeof *(*file).lineLengths);
-    memmove((*file).lineCapacities + index + 1u, (*file).lineCapacities + index,
-            move * sizeof *(*file).lineCapacities);
-    memmove((*file).lineEndings + index + 1u, (*file).lineEndings + index, move * sizeof *(*file).lineEndings);
-    (*file).lineStorage[index] = text;
-    (*file).lines[index] = text;
-    (*file).lineLengths[index] = length;
-    (*file).lineCapacities[index] = capacity;
-    (*file).lineEndings[index] = ending;
-    ++(*file).lineCount;
+    bytes move = FileText_lineCount(file) - index;
+    memmove(FileText_lineStorageMut(file) + index + 1u, FileText_lineStorageMut(file) + index, move * sizeof *FileText_lineStorageMut(file));
+    memmove(FileText_linesMut(file) + index + 1u, FileText_linesMut(file) + index, move * sizeof *FileText_linesMut(file));
+    memmove(FileText_lineLengthsMut(file) + index + 1u, FileText_lineLengthsMut(file) + index, move * sizeof *FileText_lineLengthsMut(file));
+    memmove(FileText_lineCapacitiesMut(file) + index + 1u, FileText_lineCapacitiesMut(file) + index,
+            move * sizeof *FileText_lineCapacitiesMut(file));
+    memmove(FileText_lineEndingsMut(file) + index + 1u, FileText_lineEndingsMut(file) + index, move * sizeof *FileText_lineEndingsMut(file));
+    FileText_lineStorageMut(file)[index] = text;
+    FileText_linesMut(file)[index] = text;
+    FileText_lineLengthsMut(file)[index] = length;
+    FileText_lineCapacitiesMut(file)[index] = capacity;
+    FileText_lineEndingsMut(file)[index] = ending;
+    FileText_setLineCount(file, FileText_lineCount(file) + 1u);
     return true;
 }
 
 static bool fileSplit(FileText *file) {
-    bytes line = (*file).cursorLine;
-    bytes at = (*file).cursorByte;
-    if (line >= (*file).lineCount || at > (*file).lineLengths[line])
+    bytes line = FileText_cursorLine(file);
+    bytes at = FileText_cursorByte(file);
+    if (line >= FileText_lineCount(file) || at > FileText_lineLengthsMut(file)[line])
         return false;
-    bytes oldLength = (*file).lineLengths[line];
+    bytes oldLength = FileText_lineLengthsMut(file)[line];
     bytes tailLength = oldLength - at;
     char *tail = malloc(tailLength + 1u);
     if (tail == nullptr)
         return false;
-    memcpy(tail, (*file).lineStorage[line] + at, tailLength);
+    memcpy(tail, FileText_lineStorageMut(file)[line] + at, tailLength);
     tail[tailLength] = '\0';
     bytes tailCapacity = tailLength + 1u;
-    u8 oldEnding = (*file).lineEndings[line];
+    u8 oldEnding = FileText_lineEndingsMut(file)[line];
     u8 newEnding = oldEnding == TUI_LINE_ENDING_NONE ? TUI_LINE_ENDING_LF : oldEnding;
-    if (!fileReserveLines(file, (*file).lineCount + 1u)) {
+    if (!fileReserveLines(file, FileText_lineCount(file) + 1u)) {
         free(tail);
         return false;
     }
-    if (oldLength - at + 1u > (*file).lineCapacities[line]) {
+    if (oldLength - at + 1u > FileText_lineCapacitiesMut(file)[line]) {
         free(tail);
         return false;
     }
-    (*file).lineStorage[line][at] = '\0';
-    (*file).lineLengths[line] = at;
-    (*file).lineEndings[line] = newEnding;
+    FileText_lineStorageMut(file)[line][at] = '\0';
+    FileText_lineLengthsMut(file)[line] = at;
+    FileText_lineEndingsMut(file)[line] = newEnding;
     if (!fileInsertRow(file, line + 1u, tail, tailLength, tailCapacity, oldEnding)) {
         free(tail);
         return false;
     }
-    (*file).cursorLine = line + 1u;
-    (*file).cursorByte = 0;
-    (*file).dirty = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
+    FileText_setCursorLine(file, line + 1u);
+    FileText_setCursorByte(file, 0);
+    FileText_setDirty(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
     fileRefreshLengthAndWidth(file);
     return true;
 }
 
 static bool fileJoinPrevious(FileText *file) {
-    bytes line = (*file).cursorLine;
-    if (line == 0 || line >= (*file).lineCount)
+    bytes line = FileText_cursorLine(file);
+    if (line == 0 || line >= FileText_lineCount(file))
         return false;
     bytes previous = line - 1u;
-    bytes prefix = (*file).lineLengths[previous];
-    bytes suffix = (*file).lineLengths[line];
+    bytes prefix = FileText_lineLengthsMut(file)[previous];
+    bytes suffix = FileText_lineLengthsMut(file)[line];
     if (suffix > SIZE_MAX - prefix || !fileReserveLine(file, previous, prefix + suffix))
         return false;
-    memcpy((*file).lineStorage[previous] + prefix, (*file).lineStorage[line], suffix + 1u);
-    (*file).lineLengths[previous] = prefix + suffix;
-    (*file).lineEndings[previous] = (*file).lineEndings[line];
-    free((*file).lineStorage[line]);
-    memmove((*file).lineStorage + line, (*file).lineStorage + line + 1u,
-            ((*file).lineCount - line - 1u) * sizeof *(*file).lineStorage);
-    memmove((*file).lines + line, (*file).lines + line + 1u,
-            ((*file).lineCount - line - 1u) * sizeof *(*file).lines);
-    memmove((*file).lineLengths + line, (*file).lineLengths + line + 1u,
-            ((*file).lineCount - line - 1u) * sizeof *(*file).lineLengths);
-    memmove((*file).lineCapacities + line, (*file).lineCapacities + line + 1u,
-            ((*file).lineCount - line - 1u) * sizeof *(*file).lineCapacities);
-    memmove((*file).lineEndings + line, (*file).lineEndings + line + 1u,
-            ((*file).lineCount - line - 1u) * sizeof *(*file).lineEndings);
-    --(*file).lineCount;
-    (*file).cursorLine = previous;
-    (*file).cursorByte = prefix;
-    (*file).dirty = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
+    memcpy(FileText_lineStorageMut(file)[previous] + prefix, FileText_lineStorageMut(file)[line], suffix + 1u);
+    FileText_lineLengthsMut(file)[previous] = prefix + suffix;
+    FileText_lineEndingsMut(file)[previous] = FileText_lineEndingsMut(file)[line];
+    free(FileText_lineStorageMut(file)[line]);
+    memmove(FileText_lineStorageMut(file) + line, FileText_lineStorageMut(file) + line + 1u,
+            (FileText_lineCount(file) - line - 1u) * sizeof *FileText_lineStorageMut(file));
+    memmove(FileText_linesMut(file) + line, FileText_linesMut(file) + line + 1u,
+            (FileText_lineCount(file) - line - 1u) * sizeof *FileText_linesMut(file));
+    memmove(FileText_lineLengthsMut(file) + line, FileText_lineLengthsMut(file) + line + 1u,
+            (FileText_lineCount(file) - line - 1u) * sizeof *FileText_lineLengthsMut(file));
+    memmove(FileText_lineCapacitiesMut(file) + line, FileText_lineCapacitiesMut(file) + line + 1u,
+            (FileText_lineCount(file) - line - 1u) * sizeof *FileText_lineCapacitiesMut(file));
+    memmove(FileText_lineEndingsMut(file) + line, FileText_lineEndingsMut(file) + line + 1u,
+            (FileText_lineCount(file) - line - 1u) * sizeof *FileText_lineEndingsMut(file));
+    FileText_setLineCount(file, FileText_lineCount(file) - 1u);
+    FileText_setCursorLine(file, previous);
+    FileText_setCursorByte(file, prefix);
+    FileText_setDirty(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
     fileRefreshLengthAndWidth(file);
     return true;
 }
@@ -2212,26 +2703,29 @@ static bool writeAll(i32 descriptor, const char *data, bytes length) {
 }
 
 static struct timespec statModified(const struct stat *info) {
+    struct stat infoVal = *info;
 #if defined(VEX_PLATFORM_APPLE)
-    return (*info).st_mtimespec;
+    return infoVal.st_mtimespec;
 #else
-    return (*info).st_mtim;
+    return infoVal.st_mtim;
 #endif
 }
 
 static bool statMatches(const struct stat *left, const struct stat *right) {
-    return (*left).st_dev == (*right).st_dev && (*left).st_ino == (*right).st_ino
-        && (*left).st_size == (*right).st_size && (*left).st_mtime == (*right).st_mtime
+    struct stat leftVal = *left;
+    struct stat rightVal = *right;
+    return leftVal.st_dev == rightVal.st_dev && leftVal.st_ino == rightVal.st_ino
+        && leftVal.st_size == rightVal.st_size && leftVal.st_mtime == rightVal.st_mtime
         && statModified(left).tv_nsec == statModified(right).tv_nsec;
 }
 
 static bool fileSave(FileText *file, const char *path) {
-    if (file == nullptr || path == nullptr || path[0] == '\0' || !(*file).baselineValid)
+    if (file == nullptr || path == nullptr || path[0] == '\0' || !FileText_baselineValid(file))
         return false;
     struct stat current;
     struct stat linkInfo;
     if (lstat(path, &linkInfo) != 0 || !S_ISREG(linkInfo.st_mode) || linkInfo.st_nlink != 1
-        || stat(path, &current) != 0 || !statMatches(&(*file).baseline, &current)) {
+        || stat(path, &current) != 0 || !statMatches(FileText_baselineMut(file), &current)) {
         THROW("semicolon: save refused because the source changed or is not a single regular file");
         return false;
     }
@@ -2250,11 +2744,11 @@ static bool fileSave(FileText *file, const char *path) {
         return false;
     }
     bool ok = fchmod(descriptor, current.st_mode & 07777) == 0;
-    for (bytes i = 0; ok && i < (*file).lineCount; ++i) {
-        ok = writeAll(descriptor, (*file).lines[i], (*file).lineLengths[i]);
-        if (ok && (*file).lineEndings[i] == TUI_LINE_ENDING_LF)
+    for (bytes i = 0; ok && i < FileText_lineCount(file); ++i) {
+        ok = writeAll(descriptor, FileText_linesMut(file)[i], FileText_lineLengthsMut(file)[i]);
+        if (ok && FileText_lineEndingsMut(file)[i] == TUI_LINE_ENDING_LF)
             ok = writeAll(descriptor, "\n", 1u);
-        else if (ok && (*file).lineEndings[i] == TUI_LINE_ENDING_CRLF)
+        else if (ok && FileText_lineEndingsMut(file)[i] == TUI_LINE_ENDING_CRLF)
             ok = writeAll(descriptor, "\r\n", 2u);
     }
     if (ok)
@@ -2266,7 +2760,7 @@ static bool fileSave(FileText *file, const char *path) {
         // Recheck immediately before publication. This is conflict detection for
         // ordinary concurrent edits, not hostile-writer race protection.
         struct stat latest;
-        ok = stat(path, &latest) == 0 && statMatches(&(*file).baseline, &latest);
+        ok = stat(path, &latest) == 0 && statMatches(FileText_baselineMut(file), &latest);
     }
     if (ok)
         ok = rename(temporary, path) == 0;
@@ -2277,16 +2771,16 @@ static bool fileSave(FileText *file, const char *path) {
         THROW("semicolon: staged save failed; edits remain unsaved");
         return false;
     }
-    if (stat(path, &(*file).baseline) != 0) {
-        (*file).baselineValid = false;
+    if (stat(path, FileText_baselineMut(file)) != 0) {
+        FileText_setBaselineValid(file, false);
         THROW("semicolon: save published but baseline refresh failed");
         return false;
     }
-    (*file).baselineValid = true;
-    FileHistory *history = &(*file).history;
-    (*history).savedRevision = (*history).currentRevision;
-    (*file).dirty = false;
-    (*file).saveFailed = false;
+    FileText_setBaselineValid(file, true);
+    FileHistory *history = FileText_historyMut(file);
+    FileHistory_setSavedRevision(history, FileHistory_currentRevision(history));
+    FileText_setDirty(file, false);
+    FileText_setSaveFailed(file, false);
     return true;
 }
 
@@ -2307,118 +2801,118 @@ static bytes nextScalar(const char *text, bytes length, bytes at) {
 }
 
 static bool fileBackspace(FileText *file) {
-    bytes line = (*file).cursorLine;
-    if (line >= (*file).lineCount)
+    bytes line = FileText_cursorLine(file);
+    if (line >= FileText_lineCount(file))
         return false;
-    if ((*file).cursorByte == 0)
+    if (FileText_cursorByte(file) == 0)
         return fileJoinPrevious(file);
-    bytes previous = previousScalar((*file).lineStorage[line], (*file).cursorByte);
-    bytes count = (*file).cursorByte - previous;
-    bytes oldWidth = cellsOf((*file).lines[line], (*file).lineLengths[line]);
-    memmove((*file).lineStorage[line] + previous, (*file).lineStorage[line] + (*file).cursorByte,
-            (*file).lineLengths[line] - (*file).cursorByte + 1u);
-    (*file).lineLengths[line] -= count;
-    (*file).length -= count;
-    (*file).cursorByte = previous;
-    (*file).dirty = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
+    bytes previous = previousScalar(FileText_lineStorageMut(file)[line], FileText_cursorByte(file));
+    bytes count = FileText_cursorByte(file) - previous;
+    bytes oldWidth = cellsOf(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line]);
+    memmove(FileText_lineStorageMut(file)[line] + previous, FileText_lineStorageMut(file)[line] + FileText_cursorByte(file),
+            FileText_lineLengthsMut(file)[line] - FileText_cursorByte(file) + 1u);
+    FileText_lineLengthsMut(file)[line] -= count;
+    FileText_setLength(file, FileText_length(file) - (count));
+    FileText_setCursorByte(file, previous);
+    FileText_setDirty(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
     fileRefreshEditedWidth(file, line, oldWidth);
     return true;
 }
 
 static bool fileDeleteForward(FileText *file) {
-    bytes line = (*file).cursorLine;
-    if (line >= (*file).lineCount)
+    bytes line = FileText_cursorLine(file);
+    if (line >= FileText_lineCount(file))
         return false;
-    if ((*file).cursorByte == (*file).lineLengths[line]) {
-        if (line + 1u >= (*file).lineCount)
+    if (FileText_cursorByte(file) == FileText_lineLengthsMut(file)[line]) {
+        if (line + 1u >= FileText_lineCount(file))
             return false;
-        bytes firstLength = (*file).lineLengths[line];
-        bytes secondLength = (*file).lineLengths[line + 1u];
-        bytes separatorLength = (*file).lineEndings[line] == TUI_LINE_ENDING_CRLF ? 2u
-                               : (*file).lineEndings[line] == TUI_LINE_ENDING_LF ? 1u : 0u;
+        bytes firstLength = FileText_lineLengthsMut(file)[line];
+        bytes secondLength = FileText_lineLengthsMut(file)[line + 1u];
+        bytes separatorLength = FileText_lineEndingsMut(file)[line] == TUI_LINE_ENDING_CRLF ? 2u
+                               : FileText_lineEndingsMut(file)[line] == TUI_LINE_ENDING_LF ? 1u : 0u;
         if (secondLength > SIZE_MAX - firstLength
             || !fileReserveLine(file, line, firstLength + secondLength))
             return false;
-        memcpy((*file).lineStorage[line] + firstLength, (*file).lineStorage[line + 1u], secondLength + 1u);
-        (*file).lineLengths[line] = firstLength + secondLength;
-        (*file).lineEndings[line] = (*file).lineEndings[line + 1u];
-        free((*file).lineStorage[line + 1u]);
-        memmove((*file).lineStorage + line + 1u, (*file).lineStorage + line + 2u,
-                ((*file).lineCount - line - 2u) * sizeof *(*file).lineStorage);
-        memmove((*file).lines + line + 1u, (*file).lines + line + 2u,
-                ((*file).lineCount - line - 2u) * sizeof *(*file).lines);
-        memmove((*file).lineLengths + line + 1u, (*file).lineLengths + line + 2u,
-                ((*file).lineCount - line - 2u) * sizeof *(*file).lineLengths);
-        memmove((*file).lineCapacities + line + 1u, (*file).lineCapacities + line + 2u,
-                ((*file).lineCount - line - 2u) * sizeof *(*file).lineCapacities);
-        memmove((*file).lineEndings + line + 1u, (*file).lineEndings + line + 2u,
-                ((*file).lineCount - line - 2u) * sizeof *(*file).lineEndings);
-        --(*file).lineCount;
-        (*file).length -= separatorLength;
+        memcpy(FileText_lineStorageMut(file)[line] + firstLength, FileText_lineStorageMut(file)[line + 1u], secondLength + 1u);
+        FileText_lineLengthsMut(file)[line] = firstLength + secondLength;
+        FileText_lineEndingsMut(file)[line] = FileText_lineEndingsMut(file)[line + 1u];
+        free(FileText_lineStorageMut(file)[line + 1u]);
+        memmove(FileText_lineStorageMut(file) + line + 1u, FileText_lineStorageMut(file) + line + 2u,
+                (FileText_lineCount(file) - line - 2u) * sizeof *FileText_lineStorageMut(file));
+        memmove(FileText_linesMut(file) + line + 1u, FileText_linesMut(file) + line + 2u,
+                (FileText_lineCount(file) - line - 2u) * sizeof *FileText_linesMut(file));
+        memmove(FileText_lineLengthsMut(file) + line + 1u, FileText_lineLengthsMut(file) + line + 2u,
+                (FileText_lineCount(file) - line - 2u) * sizeof *FileText_lineLengthsMut(file));
+        memmove(FileText_lineCapacitiesMut(file) + line + 1u, FileText_lineCapacitiesMut(file) + line + 2u,
+                (FileText_lineCount(file) - line - 2u) * sizeof *FileText_lineCapacitiesMut(file));
+        memmove(FileText_lineEndingsMut(file) + line + 1u, FileText_lineEndingsMut(file) + line + 2u,
+                (FileText_lineCount(file) - line - 2u) * sizeof *FileText_lineEndingsMut(file));
+        FileText_setLineCount(file, FileText_lineCount(file) - 1u);
+        FileText_setLength(file, FileText_length(file) - (separatorLength));
     } else {
-        bytes end = nextScalar((*file).lineStorage[line], (*file).lineLengths[line], (*file).cursorByte);
-        bytes removed = end - (*file).cursorByte;
-        bytes oldWidth = cellsOf((*file).lines[line], (*file).lineLengths[line]);
-        memmove((*file).lineStorage[line] + (*file).cursorByte, (*file).lineStorage[line] + end,
-                (*file).lineLengths[line] - end + 1u);
-        (*file).lineLengths[line] -= removed;
-        (*file).length -= removed;
-        (*file).dirty = true;
-        (*file).saveFailed = false;
-        (*file).lastEditNs = monotonicNowNs();
+        bytes end = nextScalar(FileText_lineStorageMut(file)[line], FileText_lineLengthsMut(file)[line], FileText_cursorByte(file));
+        bytes removed = end - FileText_cursorByte(file);
+        bytes oldWidth = cellsOf(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line]);
+        memmove(FileText_lineStorageMut(file)[line] + FileText_cursorByte(file), FileText_lineStorageMut(file)[line] + end,
+                FileText_lineLengthsMut(file)[line] - end + 1u);
+        FileText_lineLengthsMut(file)[line] -= removed;
+        FileText_setLength(file, FileText_length(file) - (removed));
+        FileText_setDirty(file, true);
+        FileText_setSaveFailed(file, false);
+        FileText_setLastEditNs(file, monotonicNowNs());
         fileRefreshEditedWidth(file, line, oldWidth);
         return true;
     }
-    (*file).dirty = true;
-    (*file).saveFailed = false;
-    (*file).lastEditNs = monotonicNowNs();
+    FileText_setDirty(file, true);
+    FileText_setSaveFailed(file, false);
+    FileText_setLastEditNs(file, monotonicNowNs());
     fileRefreshLengthAndWidth(file);
     return true;
 }
 
 static fn fileMoveLeft(FileText *file) {
-    if ((*file).cursorLine >= (*file).lineCount)
+    if (FileText_cursorLine(file) >= FileText_lineCount(file))
         return;
-    if ((*file).cursorByte != 0) {
-        (*file).cursorByte = previousScalar((*file).lineStorage[(*file).cursorLine], (*file).cursorByte);
-    } else if ((*file).cursorLine != 0) {
-        --(*file).cursorLine;
-        (*file).cursorByte = (*file).lineLengths[(*file).cursorLine];
+    if (FileText_cursorByte(file) != 0) {
+        FileText_setCursorByte(file, previousScalar(FileText_lineStorageMut(file)[FileText_cursorLine(file)], FileText_cursorByte(file)));
+    } else if (FileText_cursorLine(file) != 0) {
+        FileText_setCursorLine(file, FileText_cursorLine(file) - 1u);
+        FileText_setCursorByte(file, FileText_lineLengthsMut(file)[FileText_cursorLine(file)]);
     }
 }
 
 static fn fileMoveRight(FileText *file) {
-    if ((*file).cursorLine >= (*file).lineCount)
+    if (FileText_cursorLine(file) >= FileText_lineCount(file))
         return;
-    bytes length = (*file).lineLengths[(*file).cursorLine];
-    if ((*file).cursorByte < length) {
-        (*file).cursorByte = nextScalar((*file).lineStorage[(*file).cursorLine], length, (*file).cursorByte);
-    } else if ((*file).cursorLine + 1u < (*file).lineCount) {
-        ++(*file).cursorLine;
-        (*file).cursorByte = 0;
+    bytes length = FileText_lineLengthsMut(file)[FileText_cursorLine(file)];
+    if (FileText_cursorByte(file) < length) {
+        FileText_setCursorByte(file, nextScalar(FileText_lineStorageMut(file)[FileText_cursorLine(file)], length, FileText_cursorByte(file)));
+    } else if (FileText_cursorLine(file) + 1u < FileText_lineCount(file)) {
+        FileText_setCursorLine(file, FileText_cursorLine(file) + 1u);
+        FileText_setCursorByte(file, 0);
     }
 }
 
 static fn fileMoveVertical(FileText *file, i32 delta) {
-    if (delta < 0 && (*file).cursorLine > 0)
-        --(*file).cursorLine;
-    else if (delta > 0 && (*file).cursorLine + 1u < (*file).lineCount)
-        ++(*file).cursorLine;
-    if ((*file).cursorLine < (*file).lineCount && (*file).cursorByte > (*file).lineLengths[(*file).cursorLine])
-        (*file).cursorByte = (*file).lineLengths[(*file).cursorLine];
+    if (delta < 0 && FileText_cursorLine(file) > 0)
+        FileText_setCursorLine(file, FileText_cursorLine(file) - 1u);
+    else if (delta > 0 && FileText_cursorLine(file) + 1u < FileText_lineCount(file))
+        FileText_setCursorLine(file, FileText_cursorLine(file) + 1u);
+    if (FileText_cursorLine(file) < FileText_lineCount(file) && FileText_cursorByte(file) > FileText_lineLengthsMut(file)[FileText_cursorLine(file)])
+        FileText_setCursorByte(file, FileText_lineLengthsMut(file)[FileText_cursorLine(file)]);
 }
 
 static bool autosave(FileText *file, const char *path) {
-    if (!(*file).dirty || (*file).saveFailed)
+    if (!FileText_dirty(file) || FileText_saveFailed(file))
         return true;
     u64 now = monotonicNowNs();
-    if (now == 0 || now < (*file).lastEditNs || now - (*file).lastEditNs < TUI_AUTOSAVE_DELAY_NS)
+    if (now == 0 || now < FileText_lastEditNs(file) || now - FileText_lastEditNs(file) < TUI_AUTOSAVE_DELAY_NS)
         return true;
     if (fileSave(file, path))
         return true;
-    (*file).saveFailed = true;
+    FileText_setSaveFailed(file, true);
     return false;
 }
 
@@ -2506,41 +3000,41 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
     // The project root is painted into the rail's top row after layout; reserve its
     // width here so file tabs still begin at the editor seam.
     TerminalText *grip = plain("", COL_MUTED);
-    (*scene).gripChip = grip;
-    (*scene).gripId = TerminalPanel_addText(
+    Scene_setGripChip(scene, grip);
+    (*Scene_gripIdMut(scene)) = TerminalPanel_addText(
         bar, grip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0));
-    if (!TerminalPanel_isChildId((*scene).gripId)) {
+    if (!TerminalPanel_isChildId(Scene_gripId(scene))) {
         TerminalPanel_free(bar);
         return nullptr;
     }
     TerminalText *projectSpacer = plain("", COL_TEXT);
-    bytes spacerCells = (*scene).headerLeftWidth;
-    (*scene).projectTextId = TerminalPanel_addText(
+    bytes spacerCells = Scene_headerLeftWidth(scene);
+    (*Scene_projectTextIdMut(scene)) = TerminalPanel_addText(
         bar, projectSpacer, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, spacerCells));
-    if (!TerminalPanel_isChildId((*scene).projectTextId)) {
+    if (!TerminalPanel_isChildId(Scene_projectTextId(scene))) {
         TerminalText_free(projectSpacer);
         TerminalPanel_free(bar);
         return nullptr;
     }
-    (*scene).header = bar;
+    Scene_setHeader(scene, bar);
     // Each visible tab is backed by an admitted file; the strip never invents editor tabs.
-    bytes used = (*scene).headerLeftWidth;
+    bytes used = Scene_headerLeftWidth(scene);
     bytes width = gTerminalWidth > 0 ? (bytes) gTerminalWidth : 80u;
     for (bytes i = 0; i < gTabCount; ++i) {
         EditorTab *record = &gTabs[i];
-        (*record).view = nullptr;
+        EditorTab_setView(record, nullptr);
         bool open = i == gActiveTabIndex;
-        (discard) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
-                        fileIcon((*record).label), (*record).label);
-        (discard) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
-        const char *shown = (*record).shown;
+        (discard) snprintf(EditorTab_displayMut(record), sizeof ((EditorTab){0}).display, "%s %s  \uf00d",
+                        fileIcon(EditorTab_labelMut(record)), EditorTab_labelMut(record));
+        (discard) snprintf(EditorTab_shownMut(record), sizeof ((EditorTab){0}).shown, "%s", EditorTab_displayMut(record));
+        const char *shown = EditorTab_shownMut(record);
         TerminalText *tab = chip(shown);
         if (tab == nullptr) {
             TerminalPanel_free(bar);
             return nullptr;
         }
         if (open)
-            (*scene).activeTab = tab;
+            Scene_setActiveTab(scene, tab);
         bytes cells = TerminalText_measure(tab);
         if (used + cells > width) {
             bytes available = width > used ? width - used : 0u;
@@ -2548,20 +3042,20 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
                 TerminalText_free(tab);
                 break;
             }
-            copyCellsEllipsis(shown, available - 2u, (*record).shown,
-                              sizeof (*record).shown);
-            (discard) TerminalText_setText(tab, (*record).shown, strlen((*record).shown));
+            copyCellsEllipsis(shown, available - 2u, EditorTab_shownMut(record),
+                              sizeof ((EditorTab){0}).shown);
+            (discard) TerminalText_setText(tab, EditorTab_shownMut(record), strlen(EditorTab_shownMut(record)));
             cells = TerminalText_measure(tab);
         }
-        (*record).x = used;
-        (*record).width = cells;
-        (*record).view = tab;
+        EditorTab_setX(record, used);
+        EditorTab_setWidth(record, cells);
+        EditorTab_setView(record, tab);
         (discard) TerminalText_setForegroundColor(tab, open ? COL_TEXT : COL_MUTED);
         if (open)
             (discard) TerminalText_setBackgroundColor(tab, COL_SELECT);
-        (*record).child = TerminalPanel_addText(
+        (*EditorTab_childMut(record)) = TerminalPanel_addText(
             bar, tab, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
-        if (!TerminalPanel_isChildId((*record).child)) {
+        if (!TerminalPanel_isChildId(EditorTab_child(record))) {
             TerminalText_free(tab);
             TerminalPanel_free(bar);
             return nullptr;
@@ -2610,10 +3104,10 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 wid
     // The chip BORROWS this string for the life of the tree, so it must outlive this
     // function: a stack buffer here renders as garbage. The crumb describes the file on
     // screen - a header naming a different file is a lie, not a placeholder.
-    breadcrumbFor(gOpenPath[0] != '\0' ? gOpenPath : (*file).name, gBreadcrumb,
+    breadcrumbFor(gOpenPath[0] != '\0' ? gOpenPath : FileText_name(file), gBreadcrumb,
                   sizeof gBreadcrumb);
     TerminalText *crumb = chip(gBreadcrumb);
-    (*scene).breadcrumb = crumb;
+    Scene_setBreadcrumb(scene, crumb);
     (discard) TerminalText_setForegroundColor(crumb, COL_TEXT);
     if (!putText(bar, crumb, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, crumbCells))) {
         TerminalPanel_free(bar);
@@ -2631,7 +3125,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 wid
     (discard) snprintf(gTimeChip, sizeof gTimeChip, "[--:--:--]");
     TerminalText *clockChip = TerminalText_1(gTimeChip);
     (discard) TerminalText_setForegroundColor(clockChip, COL_MUTED);
-    (*scene).timeChip = clockChip;
+    Scene_setTimeChip(scene, clockChip);
     if (!putText(bar, clockChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 10))
         || !putText(bar, plain(" ", COL_TEXT), TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))) {
         TerminalPanel_free(bar);
@@ -2640,7 +3134,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 wid
     (discard) snprintf(gLineChip, sizeof gLineChip, "[ln:1:1]");
     TerminalText *lineChip = TerminalText_1(gLineChip);
     (discard) TerminalText_setForegroundColor(lineChip, COL_MUTED);
-    (*scene).lineChip = lineChip;
+    Scene_setLineChip(scene, lineChip);
     if (!putText(bar, lineChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT,
                                                  TUI_LINE_CHIP_CELLS))
         || !putText(bar, plain(" ", COL_TEXT), TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))) {
@@ -2650,7 +3144,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 wid
     (discard) snprintf(gProjectChip, sizeof gProjectChip, "[%s]", projectRootName());
     TerminalText *projectChip = TerminalText_1(gProjectChip);
     (discard) TerminalText_setForegroundColor(projectChip, COL_MUTED);
-    (*scene).projectChip = projectChip;
+    Scene_setProjectChip(scene, projectChip);
     if (!putText(bar, projectChip, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT,
                                                     TUI_PROJECT_CHIP_CELLS))) {
         TerminalPanel_free(bar);
@@ -2679,6 +3173,11 @@ typedef struct DirEntry {
     bool folder;
 } DirEntry;
 
+;;GETTER
+static inline const char *DirEntry_name(const DirEntry *d) { return (*d).name; }
+;;GETTER
+static inline bool DirEntry_folder(const DirEntry *d) { return (*d).folder; }
+
 // SLOT RECORD: IgnorePattern
 typedef struct IgnorePattern {
     char *text;
@@ -2687,6 +3186,17 @@ typedef struct IgnorePattern {
     bool anchored;
     bool hasSlash;
 } IgnorePattern;
+
+;;GETTER
+static inline char *IgnorePattern_text(const IgnorePattern *p) { return (*p).text; }
+;;GETTER
+static inline bool IgnorePattern_negated(const IgnorePattern *p) { return (*p).negated; }
+;;GETTER
+static inline bool IgnorePattern_directoryOnly(const IgnorePattern *p) { return (*p).directoryOnly; }
+;;GETTER
+static inline bool IgnorePattern_anchored(const IgnorePattern *p) { return (*p).anchored; }
+;;GETTER
+static inline bool IgnorePattern_hasSlash(const IgnorePattern *p) { return (*p).hasSlash; }
 
 static IgnorePattern *gIgnorePatterns;
 static bytes gIgnorePatternCount;
@@ -2759,9 +3269,9 @@ static fn ignorePatternsReload() {
     struct stat info;
     if (gOpenFile != nullptr && strcmp(gOpenPath, path) == 0) {
         u64 hash = UINT64_C(1469598103934665603);
-        for (bytes lineIndex = 0; lineIndex < (*gOpenFile).lineCount; ++lineIndex)
-            for (bytes byte = 0; byte < (*gOpenFile).lineLengths[lineIndex]; ++byte) {
-                hash ^= (u8) (*gOpenFile).lines[lineIndex][byte];
+        for (bytes lineIndex = 0; lineIndex < FileText_lineCount(gOpenFile); ++lineIndex)
+            for (bytes byte = 0; byte < FileText_lineLengthsMut(gOpenFile)[lineIndex]; ++byte) {
+                hash ^= (u8) FileText_linesMut(gOpenFile)[lineIndex][byte];
                 hash *= UINT64_C(1099511628211);
             }
         if (!gIgnoreFromOpen || strcmp(gIgnorePath, path) != 0 || hash != gOpenIgnoreHash) {
@@ -2770,8 +3280,8 @@ static fn ignorePatternsReload() {
             gIgnoreStatValid = true;
             gIgnoreFromOpen = true;
             gOpenIgnoreHash = hash;
-            for (bytes lineIndex = 0; lineIndex < (*gOpenFile).lineCount; ++lineIndex)
-                (discard) ignorePatternAdd((*gOpenFile).lines[lineIndex]);
+            for (bytes lineIndex = 0; lineIndex < FileText_lineCount(gOpenFile); ++lineIndex)
+                (discard) ignorePatternAdd(FileText_linesMut(gOpenFile)[lineIndex]);
         }
         return;
     }
@@ -2806,7 +3316,7 @@ static fn ignorePatternsReload() {
 }
 
 static bool ignorePatternMatches(const IgnorePattern *pattern, const char *relative) {
-    if ((*pattern).directoryOnly) {
+    if (IgnorePattern_directoryOnly(pattern)) {
         const char *slash = relative;
         while ((slash = strchr(slash, '/')) != nullptr) {
             bytes prefixLength = (bytes) (slash - relative);
@@ -2814,14 +3324,14 @@ static bool ignorePatternMatches(const IgnorePattern *pattern, const char *relat
             if (prefixLength < sizeof prefix) {
                 memcpy(prefix, relative, prefixLength);
                 prefix[prefixLength] = '\0';
-                if (fnmatch((*pattern).text, prefix, FNM_PATHNAME) == 0)
+                if (fnmatch(IgnorePattern_text(pattern), prefix, FNM_PATHNAME) == 0)
                     return true;
             }
             ++slash;
         }
     }
-    if ((*pattern).anchored || (*pattern).hasSlash)
-        return fnmatch((*pattern).text, relative, FNM_PATHNAME) == 0;
+    if (IgnorePattern_anchored(pattern) || IgnorePattern_hasSlash(pattern))
+        return fnmatch(IgnorePattern_text(pattern), relative, FNM_PATHNAME) == 0;
     const char *at = relative;
     while (*at != '\0') {
         const char *slash = strchr(at, '/');
@@ -2830,32 +3340,32 @@ static bool ignorePatternMatches(const IgnorePattern *pattern, const char *relat
         if (length < sizeof component) {
             memcpy(component, at, length);
             component[length] = '\0';
-            if (fnmatch((*pattern).text, component, FNM_PATHNAME) == 0)
+            if (fnmatch(IgnorePattern_text(pattern), component, FNM_PATHNAME) == 0)
                 return true;
         }
         if (slash == nullptr)
             break;
         at = slash + 1u;
     }
-    return fnmatch((*pattern).text, relative, FNM_PATHNAME) == 0;
+    return fnmatch(IgnorePattern_text(pattern), relative, FNM_PATHNAME) == 0;
 }
 
 static bool railEntryIgnored(const RailEntry *entry) {
-    if (entry == nullptr || strcmp((*entry).path, gRailRoot) == 0)
+    if (entry == nullptr || strcmp(RailEntry_path(entry), gRailRoot) == 0)
         return false;
     bytes rootLength = strlen(gRailRoot);
-    if (strncmp((*entry).path, gRailRoot, rootLength) != 0
-        || (*entry).path[rootLength] != '/')
+    if (strncmp(RailEntry_path(entry), gRailRoot, rootLength) != 0
+        || RailEntry_path(entry)[rootLength] != '/')
         return false;
-    const char *relative = (*entry).path + rootLength + 1u;
+    const char *relative = RailEntry_path(entry) + rootLength + 1u;
     bool ignored = false;
     for (bytes index = 0; index < gIgnorePatternCount; ++index) {
         IgnorePattern *pattern = &gIgnorePatterns[index];
         if (!ignorePatternMatches(pattern, relative))
             continue;
-        if ((*pattern).directoryOnly && !(*entry).folder && !strchr(relative, '/'))
+        if (IgnorePattern_directoryOnly(pattern) && !RailEntry_folder(entry) && !strchr(relative, '/'))
             continue;
-        ignored = !(*pattern).negated;
+        ignored = !IgnorePattern_negated(pattern);
     }
     return ignored;
 }
@@ -2872,16 +3382,16 @@ static u32 fileSortGroup(const char *name) {
 static i32 compareDirEntries(const_any left, const_any right) {
     const DirEntry *a = left;
     const DirEntry *b = right;
-    if ((*a).folder != (*b).folder)
-        return (*a).folder ? -1 : 1;              // folders first, like every browser
-    if (!(*a).folder) {
-        u32 groupA = fileSortGroup((*a).name);
-        u32 groupB = fileSortGroup((*b).name);
+    if (DirEntry_folder(a) != DirEntry_folder(b))
+        return DirEntry_folder(a) ? -1 : 1;              // folders first, like every browser
+    if (!DirEntry_folder(a)) {
+        u32 groupA = fileSortGroup(DirEntry_name(a));
+        u32 groupB = fileSortGroup(DirEntry_name(b));
         if (groupA != groupB)
             return groupA < groupB ? -1 : 1;
     }
-    i32 folded = strcasecmp((*a).name, (*b).name);
-    return folded != 0 ? folded : strcmp((*a).name, (*b).name);
+    i32 folded = strcasecmp(DirEntry_name(a), DirEntry_name(b));
+    return folded != 0 ? folded : strcmp(DirEntry_name(a), DirEntry_name(b));
 }
 
 static RailEntry *railEntryFor(TerminalTreeNodeId id) {
@@ -2913,13 +3423,13 @@ static TerminalTreeNodeId railAddNode(TerminalTreeNodeId parent, const char *nam
     if (id == TERMINAL_TREE_NO_NODE)
         return TERMINAL_TREE_NO_NODE;
     RailEntry *entry = &gRailEntries[gRailEntryCount];
-    (discard) snprintf((*entry).label, sizeof (*entry).label, "%s", name);
-    (discard) snprintf((*entry).path, sizeof (*entry).path, "%s", path);
-    (*entry).parent = parent;
-    (*entry).loaded = false;
-    (*entry).folder = folder;
+    (discard) snprintf(RailEntry_labelMut(entry), sizeof ((RailEntry){0}).label, "%s", name);
+    (discard) snprintf(RailEntry_pathMut(entry), sizeof ((RailEntry){0}).path, "%s", path);
+    RailEntry_setParent(entry, parent);
+    RailEntry_setLoaded(entry, false);
+    RailEntry_setFolder(entry, folder);
     ++gRailEntryCount;
-    (discard) TerminalTreeView_setLabel(gRail, id, (*entry).label);
+    (discard) TerminalTreeView_setLabel(gRail, id, RailEntry_labelMut(entry));
     return id;
 }
 
@@ -2929,11 +3439,11 @@ static bool railReadChildren(TerminalTreeNodeId id) {
     RailEntry *entry = railEntryFor(id);
     if (entry == nullptr)
         return false;
-    if ((*entry).loaded)
+    if (RailEntry_loaded(entry))
         return true;
-    (*entry).loaded = true;
+    RailEntry_setLoaded(entry, true);
     char parentPath[1024];
-    (discard) snprintf(parentPath, sizeof parentPath, "%s", (*entry).path);
+    (discard) snprintf(parentPath, sizeof parentPath, "%s", RailEntry_pathMut(entry));
     DIR *directory = opendir(parentPath);
     if (directory == nullptr)
         return false;
@@ -2942,17 +3452,18 @@ static bool railReadChildren(TerminalTreeNodeId id) {
     bytes capacity = 0;
     struct dirent *item = nullptr;
     while ((item = readdir(directory)) != nullptr) {
-        if (strcmp((*item).d_name, ".") == 0 || strcmp((*item).d_name, "..") == 0)
+        struct dirent itemVal = *item;
+        if (strcmp(itemVal.d_name, ".") == 0 || strcmp(itemVal.d_name, "..") == 0)
             continue;
-        if (strlen((*item).d_name) >= TUI_RAIL_TEXT)
+        if (strlen(itemVal.d_name) >= TUI_RAIL_TEXT)
             continue;
         char child[1024];
-        (discard) snprintf(child, sizeof child, "%s/%s", parentPath, (*item).d_name);
+        (discard) snprintf(child, sizeof child, "%s/%s", parentPath, itemVal.d_name);
         struct stat info;
         if (stat(child, &info) != 0)
             continue;
         bool folder = S_ISDIR(info.st_mode);
-        if ((*item).d_name[0] == '.' && !visibleDotEntry((*item).d_name, folder))
+        if (itemVal.d_name[0] == '.' && !visibleDotEntry(itemVal.d_name, folder))
             continue;
         if (!folder && !S_ISREG(info.st_mode))
             continue;                             // no fifos, no devices, no sockets
@@ -2964,7 +3475,7 @@ static bool railReadChildren(TerminalTreeNodeId id) {
             found = grown;
             capacity = next;
         }
-        (discard) snprintf(found[count].name, sizeof found[count].name, "%s", (*item).d_name);
+        (discard) snprintf(found[count].name, sizeof found[count].name, "%s", itemVal.d_name);
         found[count].folder = folder;
         ++count;
     }
@@ -3131,8 +3642,8 @@ static bool openFile(const char *path, TerminalTreeNodeId node) {
         created = true;
         gTabs[target].preview = isMarkdownFile(opened.name);
     }
-    if ((*gOpenFile).dirty && !fileSave(gOpenFile, gOpenPath)) {
-        (*gOpenFile).saveFailed = true;
+    if (FileText_dirty(gOpenFile) && !fileSave(gOpenFile, gOpenPath)) {
+        FileText_setSaveFailed(gOpenFile, true);
         if (gScene != nullptr)
             setSaveStatus(gScene, gOpenFile);
         if (opened.lineStorage != nullptr)
@@ -3146,7 +3657,7 @@ static bool openFile(const char *path, TerminalTreeNodeId node) {
     if (target != gActiveTabIndex && gActiveTabIndex < gTabCount) {
         gTabs[gActiveTabIndex].suspended = *gOpenFile;
         if (gScene != nullptr)
-            gTabs[gActiveTabIndex].preview = (*gScene).preview;
+            gTabs[gActiveTabIndex].preview = Scene_preview(gScene);
     }
     if (target == gActiveTabIndex) {
         // A repeated click on the selected tree row must not replace its live buffer.
@@ -3167,13 +3678,13 @@ static bool openFile(const char *path, TerminalTreeNodeId node) {
     gResetView = !existing;
     if (gScene != nullptr) {
         sceneMarkdownSource(gScene, gOpenFile);
-        if (gTabs[target].preview && (*gScene).markdownFile)
+        if (gTabs[target].preview && Scene_markdownFile(gScene))
             (discard) sceneSetMarkdownMode(gScene, true);
-        else if ((*gScene).markdownFile)
+        else if (Scene_markdownFile(gScene))
             (discard) sceneSetMarkdownMode(gScene, false);
         breadcrumbFor(path, gBreadcrumb, sizeof gBreadcrumb);
-        if ((*gScene).breadcrumb != nullptr)
-            (discard) TerminalText_setText((*gScene).breadcrumb, gBreadcrumb, strlen(gBreadcrumb));
+        if (Scene_breadcrumb(gScene) != nullptr)
+            (discard) TerminalText_setText(Scene_breadcrumb(gScene), gBreadcrumb, strlen(gBreadcrumb));
         syncTabViews(gScene);
     }
     if (opened.lineStorage != nullptr)
@@ -3182,18 +3693,18 @@ static bool openFile(const char *path, TerminalTreeNodeId node) {
 }
 
 static fn syncTabViews(Scene *scene) {
-    if (scene == nullptr || (*scene).header == nullptr)
+    if (scene == nullptr || Scene_header(scene) == nullptr)
         return;
     // File tabs opened after the console must precede it in both paint and hit
     // order. Detach only for cold admission, not ordinary viewport refreshes.
     bool appendRunTab = false;
-    for (bytes index = 0u; index < gTabCount && (*scene).runTab != nullptr; ++index)
+    for (bytes index = 0u; index < gTabCount && Scene_runTab(scene) != nullptr; ++index)
         if (gTabs[index].view == nullptr) {
-            (*scene).runTab = TerminalPanel_detachText((*scene).header, (*scene).runTabId);
-            appendRunTab = (*scene).runTab != nullptr;
+            Scene_setRunTab(scene, TerminalPanel_detachText(Scene_header(scene), Scene_runTabId(scene)));
+            appendRunTab = Scene_runTab(scene) != nullptr;
             break;
         }
-    bytes used = (*scene).headerLeftWidth;
+    bytes used = Scene_headerLeftWidth(scene);
     bytes width = gTerminalWidth > 0 ? (bytes) gTerminalWidth : 80u;
     bytes totalTabs = gTabCount + (gRunTabVisible ? 1u : 0u);
     if (gTabFirst >= totalTabs)
@@ -3214,34 +3725,34 @@ static fn syncTabViews(Scene *scene) {
         }
         while (needed > available && gTabFirst < selected) {
             EditorTab *first = &gTabs[gTabFirst];
-            needed -= cellsOf((*first).label, strlen((*first).label))
-                    + cellsOf(fileIcon((*first).label), strlen(fileIcon((*first).label))) + 6u;
+            needed -= cellsOf(EditorTab_labelMut(first), strlen(EditorTab_labelMut(first)))
+                    + cellsOf(fileIcon(EditorTab_labelMut(first)), strlen(fileIcon(EditorTab_labelMut(first)))) + 6u;
             ++gTabFirst;
         }
         gTabReveal = false;
     }
-    (*scene).activeTab = nullptr;
+    Scene_setActiveTab(scene, nullptr);
     for (bytes index = 0; index < gTabCount; ++index) {
         EditorTab *record = &gTabs[index];
-        TerminalText *view = (*record).view;
-        (discard) snprintf((*record).display, sizeof (*record).display, "%s %s  \uf00d",
-                        fileIcon((*record).label), (*record).label);
+        TerminalText *view = EditorTab_view(record);
+        (discard) snprintf(EditorTab_displayMut(record), sizeof ((EditorTab){0}).display, "%s %s  \uf00d",
+                        fileIcon(EditorTab_labelMut(record)), EditorTab_labelMut(record));
         if (view == nullptr) {
-            view = chip((*record).display);
+            view = chip(EditorTab_displayMut(record));
             if (view == nullptr)
                 continue;
         } else {
-            (discard) TerminalText_setText(view, (*record).display, strlen((*record).display));
+            (discard) TerminalText_setText(view, EditorTab_displayMut(record), strlen(EditorTab_displayMut(record)));
         }
         if (index < gTabFirst || used >= width || width - used < 5u) {
-            (*record).x = used;
-            (*record).width = 0u;
-            if ((*record).view == nullptr)
+            EditorTab_setX(record, used);
+            EditorTab_setWidth(record, 0u);
+            if (EditorTab_view(record) == nullptr)
                 TerminalText_free(view);
             else {
                 (discard) TerminalText_setText(view, "", 0u);
                 (discard) TerminalText_setBrackets(view, 0u, 0u);
-                (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
+                (discard) TerminalPanel_setAnchor(Scene_header(scene), EditorTab_child(record),
                                                TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
             }
             continue;
@@ -3251,41 +3762,41 @@ static fn syncTabViews(Scene *scene) {
         if (used + cells > width) {
             bytes available = width > used ? width - used : 0u;
             if (available < 5u) {
-                if ((*record).view == nullptr) {
+                if (EditorTab_view(record) == nullptr) {
                     TerminalText_free(view);
                 } else {
                     (discard) TerminalText_setText(view, "", 0u);
                     (discard) TerminalText_setBrackets(view, 0u, 0u);
-                    (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
+                    (discard) TerminalPanel_setAnchor(Scene_header(scene), EditorTab_child(record),
                                                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
                 }
-                (*record).x = used;
-                (*record).width = 0u;
+                EditorTab_setX(record, used);
+                EditorTab_setWidth(record, 0u);
                 continue;
             }
-            copyCellsEllipsis((*record).display, available - 4u, (*record).shown,
-                              sizeof (*record).shown);
-            bytes shownLength = strlen((*record).shown);
-            (discard) snprintf((*record).shown + shownLength, sizeof (*record).shown - shownLength,
+            copyCellsEllipsis(EditorTab_displayMut(record), available - 4u, EditorTab_shownMut(record),
+                              sizeof ((EditorTab){0}).shown);
+            bytes shownLength = strlen(EditorTab_shownMut(record));
+            (discard) snprintf(EditorTab_shownMut(record) + shownLength, sizeof ((EditorTab){0}).shown - shownLength,
                             " \uf00d");
-            (discard) TerminalText_setText(view, (*record).shown, strlen((*record).shown));
+            (discard) TerminalText_setText(view, EditorTab_shownMut(record), strlen(EditorTab_shownMut(record)));
             cells = TerminalText_measure(view);
         } else {
-            (discard) snprintf((*record).shown, sizeof (*record).shown, "%s", (*record).display);
+            (discard) snprintf(EditorTab_shownMut(record), sizeof ((EditorTab){0}).shown, "%s", EditorTab_displayMut(record));
         }
-        (*record).x = used;
-        (*record).width = cells;
-        if ((*record).view == nullptr) {
-            (*record).child = TerminalPanel_addText(
-                (*scene).header, view, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
-            if (!TerminalPanel_isChildId((*record).child)) {
+        EditorTab_setX(record, used);
+        EditorTab_setWidth(record, cells);
+        if (EditorTab_view(record) == nullptr) {
+            (*EditorTab_childMut(record)) = TerminalPanel_addText(
+                Scene_header(scene), view, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
+            if (!TerminalPanel_isChildId(EditorTab_child(record))) {
                 TerminalText_free(view);
-                (*record).width = 0u;
+                EditorTab_setWidth(record, 0u);
                 continue;
             }
-            (*record).view = view;
+            EditorTab_setView(record, view);
         } else {
-            (discard) TerminalPanel_setAnchor((*scene).header, (*record).child,
+            (discard) TerminalPanel_setAnchor(Scene_header(scene), EditorTab_child(record),
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
         }
         bool active = !gRunSelected && index == gActiveTabIndex;
@@ -3293,59 +3804,59 @@ static fn syncTabViews(Scene *scene) {
         (discard) TerminalText_setBackgroundColor(view, active ? COL_SELECT
                                                             : TERMINAL_COLOR_DEFAULT);
         if (active)
-            (*scene).activeTab = view;
+            Scene_setActiveTab(scene, view);
         used += cells;
     }
     if (gRunTabVisible) {
         if (appendRunTab)
-            (*scene).runTabId = TerminalPanel_addText((*scene).header, (*scene).runTab,
+            (*Scene_runTabIdMut(scene)) = TerminalPanel_addText(Scene_header(scene), Scene_runTab(scene),
                                                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
-        (discard) snprintf((*scene).runTabText, sizeof (*scene).runTabText,
+        (discard) snprintf(Scene_runTabTextMut(scene), sizeof ((Scene){0}).runTabText,
                         "%s %s  \uf00d", gRunStatus, gRunLabel);
-        if ((*scene).runTab == nullptr) {
-            (*scene).runTab = chip((*scene).runTabText);
-            if ((*scene).runTab != nullptr) {
-                (*scene).runTabId = TerminalPanel_addText(
-                    (*scene).header, (*scene).runTab,
+        if (Scene_runTab(scene) == nullptr) {
+            Scene_setRunTab(scene, chip(Scene_runTabTextMut(scene)));
+            if (Scene_runTab(scene) != nullptr) {
+                (*Scene_runTabIdMut(scene)) = TerminalPanel_addText(
+                    Scene_header(scene), Scene_runTab(scene),
                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 1u));
-                if (!TerminalPanel_isChildId((*scene).runTabId)) {
-                    TerminalText_free((*scene).runTab);
-                    (*scene).runTab = nullptr;
+                if (!TerminalPanel_isChildId(Scene_runTabId(scene))) {
+                    TerminalText_free(Scene_runTab(scene));
+                    Scene_setRunTab(scene, nullptr);
                 }
             }
         } else {
-            (discard) TerminalText_setText((*scene).runTab, (*scene).runTabText,
-                                        strlen((*scene).runTabText));
+            (discard) TerminalText_setText(Scene_runTab(scene), Scene_runTabTextMut(scene),
+                                        strlen(Scene_runTabTextMut(scene)));
         }
-        if ((*scene).runTab != nullptr) {
+        if (Scene_runTab(scene) != nullptr) {
             bytes available = width > used ? width - used : 0u;
             if (gTabCount < gTabFirst || available < 5u) {
                 gRunTabWidth = 0u;
-                (discard) TerminalText_setText((*scene).runTab, "", 0u);
-                (discard) TerminalText_setBrackets((*scene).runTab, 0u, 0u);
-                (discard) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
+                (discard) TerminalText_setText(Scene_runTab(scene), "", 0u);
+                (discard) TerminalText_setBrackets(Scene_runTab(scene), 0u, 0u);
+                (discard) TerminalPanel_setAnchor(Scene_header(scene), Scene_runTabId(scene),
                                                TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0u));
                 return;
             }
-            (discard) TerminalText_setBrackets((*scene).runTab, '[', ']');
-            bytes cells = TerminalText_measure((*scene).runTab);
+            (discard) TerminalText_setBrackets(Scene_runTab(scene), '[', ']');
+            bytes cells = TerminalText_measure(Scene_runTab(scene));
             if (cells > available && available >= 5u) {
-                copyCellsEllipsis((*scene).runTabText, available - 4u,
-                                  (*scene).runTabShown, sizeof (*scene).runTabShown);
-                bytes shownLength = strlen((*scene).runTabShown);
-                (discard) snprintf((*scene).runTabShown + shownLength,
-                                sizeof (*scene).runTabShown - shownLength, " \uf00d");
-                (discard) TerminalText_setText((*scene).runTab, (*scene).runTabShown,
-                                            strlen((*scene).runTabShown));
-                cells = TerminalText_measure((*scene).runTab);
+                copyCellsEllipsis(Scene_runTabTextMut(scene), available - 4u,
+                                  Scene_runTabShownMut(scene), sizeof ((Scene){0}).runTabShown);
+                bytes shownLength = strlen(Scene_runTabShownMut(scene));
+                (discard) snprintf(Scene_runTabShownMut(scene) + shownLength,
+                                sizeof ((Scene){0}).runTabShown - shownLength, " \uf00d");
+                (discard) TerminalText_setText(Scene_runTab(scene), Scene_runTabShownMut(scene),
+                                            strlen(Scene_runTabShownMut(scene)));
+                cells = TerminalText_measure(Scene_runTab(scene));
             }
             gRunTabX = used;
             gRunTabWidth = cells <= available ? cells : 0u;
-            (discard) TerminalPanel_setAnchor((*scene).header, (*scene).runTabId,
+            (discard) TerminalPanel_setAnchor(Scene_header(scene), Scene_runTabId(scene),
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, cells));
-            (discard) TerminalText_setForegroundColor((*scene).runTab,
+            (discard) TerminalText_setForegroundColor(Scene_runTab(scene),
                                                     gRunSelected ? COL_TEXT : COL_MUTED);
-            (discard) TerminalText_setBackgroundColor((*scene).runTab,
+            (discard) TerminalText_setBackgroundColor(Scene_runTab(scene),
                                                     gRunSelected ? COL_SELECT
                                                                  : TERMINAL_COLOR_DEFAULT);
         }
@@ -3377,7 +3888,7 @@ static bool tabClose(bytes index) {
     }
     EditorTab removed = gTabs[index];
     if (removed.view != nullptr && TerminalPanel_isChildId(removed.child)) {
-        TerminalText *view = TerminalPanel_detachText((*gScene).header, removed.child);
+        TerminalText *view = TerminalPanel_detachText(Scene_header(gScene), removed.child);
         TerminalText_free(view);
     }
     fileFree(&removed.suspended);
@@ -3400,9 +3911,9 @@ static bool tabPointerPress(bytes x, bytes y, TerminalPointerButton button) {
         return false;
     for (bytes index = 0; index < gTabCount; ++index) {
         EditorTab *tab = &gTabs[index];
-        if ((*tab).width == 0u || x < (*tab).x || x >= (*tab).x + (*tab).width)
+        if (EditorTab_width(tab) == 0u || x < EditorTab_x(tab) || x >= EditorTab_x(tab) + EditorTab_width(tab))
             continue;
-        if (button == TERMINAL_BUTTON_MIDDLE || x + 2u >= (*tab).x + (*tab).width)
+        if (button == TERMINAL_BUTTON_MIDDLE || x + 2u >= EditorTab_x(tab) + EditorTab_width(tab))
             return tabClose(index);
         if (index == gActiveTabIndex)
         {
@@ -3411,18 +3922,18 @@ static bool tabPointerPress(bytes x, bytes y, TerminalPointerButton button) {
             syncTabViews(gScene);
             return true;
         }
-        TerminalTreeNodeId node = railRevealPath((*tab).path);
+        TerminalTreeNodeId node = railRevealPath(EditorTab_pathMut(tab));
         gRunSelected = false;
-        return openFile((*tab).path, node);
+        return openFile(EditorTab_pathMut(tab), node);
     }
     if (gRunTabWidth != 0u && x >= gRunTabX && x < gRunTabX + gRunTabWidth) {
         if (button == TERMINAL_BUTTON_MIDDLE || x + 2u >= gRunTabX + gRunTabWidth) {
             runStop();
-            if (gScene != nullptr && (*gScene).runTab != nullptr) {
-                (discard) TerminalPanel_detachText((*gScene).header, (*gScene).runTabId);
-                TerminalText_free((*gScene).runTab);
-                (*gScene).runTab = nullptr;
-                (*gScene).runTabId = (TerminalChildId) {0};
+            if (gScene != nullptr && Scene_runTab(gScene) != nullptr) {
+                (discard) TerminalPanel_detachText(Scene_header(gScene), Scene_runTabId(gScene));
+                TerminalText_free(Scene_runTab(gScene));
+                Scene_setRunTab(gScene, nullptr);
+                Scene_setRunTabId(gScene, (TerminalChildId) {0});
             }
             gRunTabVisible = false;
             gRunTabWidth = 0u;
@@ -3447,17 +3958,17 @@ static bool editorPlaceCaret(FileText *file, bytes x, bytes y, bytes top, bytes 
     // Source rows begin at the editor anchor. Controls overlay those rows; they
     // do not reserve an extra row in either plain or Markdown Code mode.
     bytes first = editorFirstRow();
-    if ((*scene).preview || y < first || x < codeLeft)
+    if (Scene_preview(scene) || y < first || x < codeLeft)
         return false;
     bytes line = top + y - first;
-    if (line >= (*file).lineCount)
+    if (line >= FileText_lineCount(file))
         return false;
     bytes cell = left + x - codeLeft;
-    if (cell > cellsOf((*file).lines[line], (*file).lineLengths[line]))
-        cell = cellsOf((*file).lines[line], (*file).lineLengths[line]);
-    (*file).cursorLine = line;
-    (*file).cursorByte = bytesForCells((*file).lines[line], (*file).lineLengths[line], cell);
-    (*file).cursorVisible = true;
+    if (cell > cellsOf(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line]))
+        cell = cellsOf(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line]);
+    FileText_setCursorLine(file, line);
+    FileText_setCursorByte(file, bytesForCells(FileText_linesMut(file)[line], FileText_lineLengthsMut(file)[line], cell));
+    FileText_setCursorVisible(file, true);
     return true;
 }
 
@@ -3582,16 +4093,16 @@ static fn cacheSave() {
         return;
     fprintf(handle, "root %s\n", gRailRoot);
     fprintf(handle, "open %s\n", gOpenPath);
-    fprintf(handle, "markdown-preview %d\n", gScene != nullptr && (*gScene).markdownFile
-                                                   && (*gScene).preview ? 1 : 0);
+    fprintf(handle, "markdown-preview %d\n", gScene != nullptr && Scene_markdownFile(gScene)
+                                                   && Scene_preview(gScene) ? 1 : 0);
     // A hidden rail still remembers the width it had, so the text-based mode is a state
     // the next run can come back from rather than a one-way trip.
     fprintf(handle, "rail %zu\n", gScene != nullptr
-                                  ? ((*gScene).railVisible ? (*gScene).railWidth
-                                                         : (*gScene).railRestoreWidth)
+                                  ? (Scene_railVisible(gScene) ? Scene_railWidth(gScene)
+                                                         : Scene_railRestoreWidth(gScene))
                                   : 0u);
     fprintf(handle, "rail-custom %d\n", gRailWidthCustomized ? 1 : 0);
-    fprintf(handle, "hidden %d\n", gScene != nullptr && !(*gScene).railVisible ? 1 : 0);
+    fprintf(handle, "hidden %d\n", gScene != nullptr && !Scene_railVisible(gScene) ? 1 : 0);
     fprintf(handle, "accent #%02X%02X%02X\n", TERMINAL_COLOR_RED(gAccentColor),
             TERMINAL_COLOR_GREEN(gAccentColor), TERMINAL_COLOR_BLUE(gAccentColor));
     bool ok = fflush(handle) == 0;
@@ -3610,15 +4121,16 @@ static bool firstFileIn(const char *root, char *out, bytes size) {
     best[0] = '\0';
     struct dirent *item = nullptr;
     while ((item = readdir(directory)) != nullptr) {
-        if ((*item).d_name[0] == '.' || strlen((*item).d_name) >= TUI_RAIL_TEXT)
+        struct dirent itemVal = *item;
+        if (itemVal.d_name[0] == '.' || strlen(itemVal.d_name) >= TUI_RAIL_TEXT)
             continue;
         char child[1024];
-        (discard) snprintf(child, sizeof child, "%s/%s", root, (*item).d_name);
+        (discard) snprintf(child, sizeof child, "%s/%s", root, itemVal.d_name);
         struct stat info;
         if (stat(child, &info) != 0 || !S_ISREG(info.st_mode))
             continue;
-        if (best[0] == '\0' || strcasecmp((*item).d_name, best) < 0)
-            (discard) snprintf(best, sizeof best, "%s", (*item).d_name);
+        if (best[0] == '\0' || strcasecmp(itemVal.d_name, best) < 0)
+            (discard) snprintf(best, sizeof best, "%s", itemVal.d_name);
     }
     (discard) closedir(directory);
     if (best[0] == '\0')
@@ -3717,14 +4229,14 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
         bytes extent = railIndent(record) + 3u
                       + cellsOf(fileIcon(record.label), strlen(fileIcon(record.label)))
                       + cellsOf(record.label, strlen(record.label));
-        bytes available = (*scene).railWidth > 2u ? (*scene).railWidth - 2u : 0u;
+        bytes available = Scene_railWidth(scene) > 2u ? Scene_railWidth(scene) - 2u : 0u;
         if (extent > available && extent - available > gRailMaxColumn)
             gRailMaxColumn = extent - available;
     }
     if (gRailColumn > gRailMaxColumn)
         gRailColumn = gRailMaxColumn;
-    for (bytes index = 0; index < (*scene).railRowCount; ++index) {
-        TerminalText *row = (*scene).railRows[index];
+    for (bytes index = 0; index < Scene_railRowCount(scene); ++index) {
+        TerminalText *row = Scene_railRowsMut(scene)[index];
         if (row == nullptr)
             continue;
         if (first + index + 1u >= shown) {
@@ -3733,17 +4245,17 @@ static fn sceneSyncRail(Scene *scene, bytes visible) {
             continue;
         }
         TerminalTreeRow record = TerminalTreeView_rowAt(gRail, first + index + 1u);
-        bytes contentWidth = (*scene).railWidth;
-        railFormat((*scene).railText[index], sizeof (*scene).railText[index], record,
+        bytes contentWidth = Scene_railWidth(scene);
+        railFormat(Scene_railTextAt(scene, index), sizeof ((Scene){0}).railText[0], record,
                    contentWidth);
-        bytes rowLength = strlen((*scene).railText[index]);
-        bytes rowCells = cellsOf((*scene).railText[index], rowLength);
-        while (rowCells < contentWidth && rowLength + 1u < sizeof (*scene).railText[index]) {
-            (*scene).railText[index][rowLength++] = ' ';
+        bytes rowLength = strlen(Scene_railTextAt(scene, index));
+        bytes rowCells = cellsOf(Scene_railTextAt(scene, index), rowLength);
+        while (rowCells < contentWidth && rowLength + 1u < sizeof ((Scene){0}).railText[0]) {
+            Scene_railTextAt(scene, index)[rowLength++] = ' ';
             ++rowCells;
         }
-        (*scene).railText[index][rowLength] = '\0';
-        (discard) TerminalText_setText(row, (*scene).railText[index],
+        Scene_railTextAt(scene, index)[rowLength] = '\0';
+        (discard) TerminalText_setText(row, Scene_railTextAt(scene, index),
                                     rowLength);
         (discard) TerminalText_setForegroundColor(row, 0xFFFFFFFFu);
         // The open file is the selection, and the tint is the one highlight in the shell.
@@ -3763,8 +4275,8 @@ static fn paintRailColors(Scene *scene, TerminalCanvas *canvas,
     (discard) pointerY;
     bytes width = TerminalCanvas_getWidth(canvas);
     bytes height = TerminalCanvas_getHeight(canvas);
-    bytes railEnd = (*scene).railWidth < width ? (*scene).railWidth : width;
-    if ((*scene).railVisible && railEnd > 0u && TerminalTreeView_visibleCount(gRail) > 0u) {
+    bytes railEnd = Scene_railWidth(scene) < width ? Scene_railWidth(scene) : width;
+    if (Scene_railVisible(scene) && railEnd > 0u && TerminalTreeView_visibleCount(gRail) > 0u) {
         TerminalTreeRow root = TerminalTreeView_rowAt(gRail, 0u);
         char title[TUI_RAIL_TEXT];
         char clipped[TUI_RAIL_TEXT];
@@ -3790,7 +4302,7 @@ static fn paintRailColors(Scene *scene, TerminalCanvas *canvas,
     }
     bytes first = TerminalTreeView_scrollRow(gRail);
     bytes count = TerminalTreeView_visibleCount(gRail);
-    for (bytes index = 0; index < (*scene).railRowCount && index + 2u < height
+    for (bytes index = 0; index < Scene_railRowCount(scene) && index + 2u < height
                            && first + index + 1u < count; ++index) {
         TerminalTreeRow row = TerminalTreeView_rowAt(gRail, first + index + 1u);
         bytes iconX = railIndent(row) + 2u;
@@ -3810,7 +4322,7 @@ static fn paintRailColors(Scene *scene, TerminalCanvas *canvas,
     // The tab strip is a literal row with bracketed labels; only private-use icon
     // cells receive the palette, never the label, bracket, close mark or mode chips.
     if (gNerdIcons)
-        for (bytes x = (*scene).railWidth; x < width; ++x) {
+        for (bytes x = Scene_railWidth(scene); x < width; ++x) {
             u32 glyph = TerminalCanvas_glyphAt(canvas, x, 0);
             if (glyph >= 0xe000u && glyph <= 0xf8ffu)
                 gFg[x] = iconColor(glyph);
@@ -3827,16 +4339,16 @@ static fn paintRailSplitter(const Scene *scene, TerminalCanvas *canvas, bool vis
     if (height < 5u || width == 0u)
         return;
     bytes middle = height / 2u;
-    if (!(*scene).railVisible) {
+    if (!Scene_railVisible(scene)) {
         for (bytes y = middle - 1u; y <= middle + 1u; ++y)
             TerminalCanvas_text(canvas, 0u, y, "|", 1u,
                                 TerminalPen_3(TERMINAL_STYLE_BOLD, gAccentColor,
                                               TERMINAL_COLOR_DEFAULT));
         return;
     }
-    if (!visible || (*scene).railWidth == 0u || (*scene).railWidth >= width)
+    if (!visible || Scene_railWidth(scene) == 0u || Scene_railWidth(scene) >= width)
         return;
-    bytes x = (*scene).railWidth;
+    bytes x = Scene_railWidth(scene);
     for (bytes y = middle - 1u; y <= middle + 1u && y + 1u < height; ++y)
         TerminalCanvas_text(canvas, x, y, "|", 1u,
                             TerminalPen_3(TERMINAL_STYLE_NONE,
@@ -3859,9 +4371,9 @@ static TerminalPanel *buildRail(Scene *scene, bytes rowCount) {
             TerminalPanel_free(rail);
             return nullptr;
         }
-        (*scene).railRows[i] = row;
+        Scene_railRowsMut(scene)[i] = row;
     }
-    (*scene).railRowCount = rowCount;
+    Scene_setRailRowCount(scene, rowCount);
     (discard) TerminalPanel_setForegroundColor(rail, COL_TEXT);
     return rail;
 }
@@ -3895,10 +4407,10 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
             TerminalPanel_free(actions);
             return nullptr;
         }
-        (*scene).rows[i].gutter = number;
-        (*scene).rows[i].code = line;
+        Scene_rowsMut(scene)[i].gutter = number;
+        Scene_rowsMut(scene)[i].code = line;
     }
-    (*scene).rowCount = rowCount;
+    Scene_setRowCount(scene, rowCount);
     // Three control rows sit above the content and are a LAYERED sibling of the code
     // rows, so they paint over the first three rows without consuming any of them:
     //   row 0  [▶ run][⚠ off]
@@ -3910,21 +4422,21 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
     // slice for the next sibling, so one shared FLEX panel would push a later row's
     // chip left by every empty chip on the rows above. Separate bands keep each row
     // flush with the editor's right edge.
-    (*scene).languageHints = chip("");
-    (*scene).runHint = chip("");
-    (*scene).codeMode = TerminalText((*scene).markdownFile ? "[ Code]" : "");
-    (*scene).previewMode = TerminalText((*scene).markdownFile ? "[ Preview]" : "");
-    (*scene).codeModeWidth = 9u;
-    (*scene).previewModeWidth = 11u;
-    (*scene).markdownModeGap = 0u;
+    Scene_setLanguageHints(scene, chip(""));
+    Scene_setRunHint(scene, chip(""));
+    Scene_setCodeMode(scene, TerminalText(Scene_markdownFile(scene) ? "[ Code]" : ""));
+    Scene_setPreviewMode(scene, TerminalText(Scene_markdownFile(scene) ? "[ Preview]" : ""));
+    Scene_setCodeModeWidth(scene, 9u);
+    Scene_setPreviewModeWidth(scene, 11u);
+    Scene_setMarkdownModeGap(scene, 0u);
     // During the initial scene build gOpenFile is not assigned yet. The caller's
     // admitted file is supplied by sceneBuild after the controls have been wired.
-    (discard) TerminalText_setForegroundColor((*scene).codeMode, COL_MUTED);
-    (discard) TerminalText_setForegroundColor((*scene).previewMode, COL_MUTED);
+    (discard) TerminalText_setForegroundColor(Scene_codeMode(scene), COL_MUTED);
+    (discard) TerminalText_setForegroundColor(Scene_previewMode(scene), COL_MUTED);
     TerminalPanel *hintRow = TerminalPanel();
     TerminalPanel *modeRow = TerminalPanel();
-    if ((*scene).languageHints == nullptr || (*scene).runHint == nullptr || (*scene).codeMode == nullptr
-        || (*scene).previewMode == nullptr || hintRow == nullptr || modeRow == nullptr) {
+    if (Scene_languageHints(scene) == nullptr || Scene_runHint(scene) == nullptr || Scene_codeMode(scene) == nullptr
+        || Scene_previewMode(scene) == nullptr || hintRow == nullptr || modeRow == nullptr) {
         TerminalPanel_free(hintRow);
         TerminalPanel_free(modeRow);
         TerminalPanel_free(editor);
@@ -3935,15 +4447,15 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
         return nullptr;
     }
     // First row: the run/stop action sits beside the gray inlay status.
-    if (!putText(hintRow, (*scene).languageHints,
+    if (!putText(hintRow, Scene_languageHints(scene),
                  TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, TUI_HINT_CHIP_CELLS))
-        || !putText(hintRow, (*scene).runHint,
+        || !putText(hintRow, Scene_runHint(scene),
                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, TUI_RUN_CHIP_CELLS))
         // Second row: preview at the far right, then code.
-        || !putText(modeRow, (*scene).previewMode,
-                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, (*scene).previewModeWidth))
-        || !putText(modeRow, (*scene).codeMode,
-                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, (*scene).codeModeWidth))
+        || !putText(modeRow, Scene_previewMode(scene),
+                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, Scene_previewModeWidth(scene)))
+        || !putText(modeRow, Scene_codeMode(scene),
+                    TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, Scene_codeModeWidth(scene)))
         ) {
         TerminalPanel_free(hintRow);
         TerminalPanel_free(modeRow);
@@ -3983,14 +4495,14 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
         return nullptr;
     }
     (discard) TerminalPanel_setLayout(code, TERMINAL_PANEL_LAYERED);
-    (*scene).codeActions = actions;
+    Scene_setCodeActions(scene, actions);
     // The gutter is two spaces, a right-aligned per-file number, and a period; the reserved
     // two-cell gap after it keeps code aligned without rendering a divider at rest.
     TerminalText *gap = plain("  ", COL_TEXT);
-    (*scene).gutterId = TerminalPanel_addPanel(
+    (*Scene_gutterIdMut(scene)) = TerminalPanel_addPanel(
         editor, gutter,
-        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, (*scene).numberWidth + 2u + 1u));
-    if (!TerminalPanel_isChildId((*scene).gutterId)) {
+        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, Scene_numberWidth(scene) + 2u + 1u));
+    if (!TerminalPanel_isChildId(Scene_gutterId(scene))) {
         TerminalPanel_free(gutter);
         TerminalText_free(gap);
         TerminalPanel_free(editor);
@@ -4002,7 +4514,7 @@ static TerminalPanel *buildEditor(Scene *scene, bytes rowCount) {
         TerminalPanel_free(editor);
         return nullptr;
     }
-    (*scene).editor = editor;
+    Scene_setEditor(scene, editor);
     return editor;
 }
 
@@ -4019,8 +4531,8 @@ static TerminalPanel *buildWarningHeader(Scene *scene) {
     TerminalText *label = chip("");
     TerminalText *open = plain("{", COL_ACCENT);
     TerminalText *message = plain(gWarningText, COL_TEXT);
-    (*scene).warningLabel = label;
-    (*scene).warningText = message;
+    Scene_setWarningLabel(scene, label);
+    Scene_setWarningText(scene, message);
     (discard) TerminalText_setForegroundColor(label, COL_MUTED);
     if (close == nullptr || label == nullptr || open == nullptr || message == nullptr
         || !putText(warning, close, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_RIGHT, 1))
@@ -4047,17 +4559,17 @@ static TerminalPanel *buildCentre(Scene *scene, bytes rowCount) {
         TerminalPanel_free(editor);
         return nullptr;
     }
-    (*scene).warningId = TerminalPanel_addPanel(
+    (*Scene_warningIdMut(scene)) = TerminalPanel_addPanel(
         centre, warning, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP,
-                                          (*scene).warningVisible ? 1u : 0u));
-    (*scene).editorId = TerminalPanel_addPanel(centre, editor, TerminalAnchor_0());
-    (*scene).editorPanelVisible = true;
-    if (!TerminalPanel_isChildId((*scene).warningId)
-        || !TerminalPanel_isChildId((*scene).editorId)) {
+                                          Scene_warningVisible(scene) ? 1u : 0u));
+    Scene_setEditorId(scene, TerminalPanel_addPanel(centre, editor, TerminalAnchor_0()));
+    Scene_setEditorPanelVisible(scene, true);
+    if (!TerminalPanel_isChildId(Scene_warningId(scene))
+        || !TerminalPanel_isChildId(Scene_editorId(scene))) {
         TerminalPanel_free(centre);
         return nullptr;
     }
-    (*scene).centre = centre;
+    Scene_setCentre(scene, centre);
     return centre;
 }
 
@@ -4078,17 +4590,17 @@ static bytes lineNumberWidth(bytes lineCount) {
 static bool sceneUpdateNumberWidth(Scene *scene, const FileText *file) {
     if (scene == nullptr || file == nullptr)
         return false;
-    bytes width = lineNumberWidth((*file).lineCount);
-    if (width == (*scene).numberWidth)
+    bytes width = lineNumberWidth(FileText_lineCount(file));
+    if (width == Scene_numberWidth(scene))
         return true;
-    if ((*scene).editor == nullptr || !TerminalPanel_isChildId((*scene).gutterId)
-        || !TerminalPanel_setAnchor((*scene).editor, (*scene).gutterId,
+    if (Scene_editor(scene) == nullptr || !TerminalPanel_isChildId(Scene_gutterId(scene))
+        || !TerminalPanel_setAnchor(Scene_editor(scene), Scene_gutterId(scene),
                                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                     width + 2u + 1u))) {
         THROW("semicolon: could not update line-number gutter width");
         return false;
     }
-    (*scene).numberWidth = width;
+    Scene_setNumberWidth(scene, width);
     return true;
 }
 
@@ -4098,11 +4610,11 @@ static bool sceneUpdateNumberWidth(Scene *scene, const FileText *file) {
 // simply reclaimed by exit rather than untangled.
 static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, i32 width, i32 height) {
     *scene = (Scene) {0};
-    (*scene).railWidth = TUI_RAIL_DEFAULT_WIDTH;
-    (*scene).headerLeftWidth = TUI_RAIL_DEFAULT_WIDTH;
-    (*scene).railRestoreWidth = TUI_RAIL_DEFAULT_WIDTH;
-    (*scene).railVisible = true;
-    (*scene).numberWidth = lineNumberWidth((*file).lineCount);
+    Scene_setRailWidth(scene, TUI_RAIL_DEFAULT_WIDTH);
+    Scene_setHeaderLeftWidth(scene, TUI_RAIL_DEFAULT_WIDTH);
+    Scene_setRailRestoreWidth(scene, TUI_RAIL_DEFAULT_WIDTH);
+    Scene_setRailVisible(scene, true);
+    Scene_setNumberWidth(scene, lineNumberWidth(FileText_lineCount(file)));
     gEditorFirstRow = 1u;
     sceneMarkdownSource(scene, file);
     TerminalPanel *title = buildChromeRow(scene);
@@ -4110,10 +4622,10 @@ static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, i32 wid
     TerminalPanel *rail = buildRail(scene, railVisibleRows(height));
     TerminalPanel *centre = buildCentre(scene, rowCount);
     syncRunControls(scene, gOpenPath, file);
-    (*scene).root = TerminalPanel();
+    Scene_setRoot(scene, TerminalPanel());
     if (title == nullptr || status == nullptr || rail == nullptr || centre == nullptr
-        || (*scene).root == nullptr) {
-        TerminalPanel_free((*scene).root);
+        || Scene_root(scene) == nullptr) {
+        TerminalPanel_free(Scene_root(scene));
         TerminalPanel_free(title);
         TerminalPanel_free(status);
         TerminalPanel_free(rail);
@@ -4121,26 +4633,26 @@ static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, i32 wid
         *scene = (Scene) {0};
         return;
     }
-    if (!putPanel((*scene).root, title, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1))
-        || !putPanel((*scene).root, status, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_BOTTOM, 1))) {
-        TerminalPanel_free((*scene).root);
+    if (!putPanel(Scene_root(scene), title, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP, 1))
+        || !putPanel(Scene_root(scene), status, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_BOTTOM, 1))) {
+        TerminalPanel_free(Scene_root(scene));
         TerminalPanel_free(rail);
         TerminalPanel_free(centre);
         *scene = (Scene) {0};
         return;
     }
-    (*scene).rail = rail;
-    (*scene).railId = TerminalPanel_addPanel((*scene).root, rail,
-                                          TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, (*scene).railWidth));
-    if (!TerminalPanel_isChildId((*scene).railId)) {
-        TerminalPanel_free((*scene).root);
+    Scene_setRail(scene, rail);
+    (*Scene_railIdMut(scene)) = TerminalPanel_addPanel(Scene_root(scene), rail,
+                                          TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, Scene_railWidth(scene)));
+    if (!TerminalPanel_isChildId(Scene_railId(scene))) {
+        TerminalPanel_free(Scene_root(scene));
         TerminalPanel_free(rail);
         TerminalPanel_free(centre);
         *scene = (Scene) {0};
         return;
     }
-    if (!putPanel((*scene).root, centre, TerminalAnchor_0())) {
-        TerminalPanel_free((*scene).root);
+    if (!putPanel(Scene_root(scene), centre, TerminalAnchor_0())) {
+        TerminalPanel_free(Scene_root(scene));
         *scene = (Scene) {0};
         return;
     }
@@ -4151,55 +4663,55 @@ static fn sceneBuild(Scene *scene, const FileText *file, bytes rowCount, i32 wid
 // change: this is the whole of scrolling.
 static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes left,
                           bytes visible) {
-    for (bytes i = 0; i < (*scene).rowCount; ++i) {
-        TuiRow *row = &(*scene).rows[i];
-        if ((*scene).markdownFile && (*scene).preview) {
-            (discard) TerminalText_setText((*row).gutter, gEmptyLine, 0);
-            (discard) TerminalText_setText((*row).code, gEmptyLine, 0);
+    for (bytes i = 0; i < Scene_rowCount(scene); ++i) {
+        TuiRow *row = Scene_rowAt(scene, i);
+        if (Scene_markdownFile(scene) && Scene_preview(scene)) {
+            (discard) TerminalText_setText(TuiRow_gutter(row), gEmptyLine, 0);
+            (discard) TerminalText_setText(TuiRow_code(row), gEmptyLine, 0);
             continue;
         }
-        if (i >= visible || first + i >= (*file).lineCount) {
+        if (i >= visible || first + i >= FileText_lineCount(file)) {
             // Past the end: the gutter goes blank with the code, so the scroll-past
             // space reads as empty rather than as a continuation of the last line.
-            (discard) TerminalText_setText((*row).gutter, gEmptyLine, 0);
-            (discard) TerminalText_setText((*row).code, gEmptyLine, 0);
+            (discard) TerminalText_setText(TuiRow_gutter(row), gEmptyLine, 0);
+            (discard) TerminalText_setText(TuiRow_code(row), gEmptyLine, 0);
             continue;
         }
         bytes line = first + i;
         // Match every number to the largest line number in this file. Two leading spaces
         // follow the invisible rail seam; the period is adjacent to the number.
         i32 written = snprintf(gGutter[i], sizeof gGutter[i], "  %*zu.",
-                               (i32) (*scene).numberWidth, line + 1);
+                               (i32) Scene_numberWidth(scene), line + 1);
         if (written < 0)
             written = 0;
-        (discard) TerminalText_setText((*row).gutter, gGutter[i], (bytes) written);
-        const char *lineText = (*file).lines[line];
-        bytes length = (*file).lineLengths[line];
+        (discard) TerminalText_setText(TuiRow_gutter(row), gGutter[i], (bytes) written);
+        const char *lineText = FileText_linesMut(file)[line];
+        bytes length = FileText_lineLengthsMut(file)[line];
         bytes skip = bytesForCells(lineText, length, left);
-        (discard) TerminalText_setText((*row).code, lineText + skip, length - skip);
+        (discard) TerminalText_setText(TuiRow_code(row), lineText + skip, length - skip);
     }
-    if ((*scene).lineChip != nullptr) {
+    if (Scene_lineChip(scene) != nullptr) {
         // The position chip is the CURSOR, not the viewport: line first, then the
         // cursor's cell column inside that line. It is the one footer field that
         // answers "where am I typing?" rather than "what am I looking at?".
-        bytes line = (*file).cursorLine < (*file).lineCount ? (*file).cursorLine + 1u : 1u;
+        bytes line = FileText_cursorLine(file) < FileText_lineCount(file) ? FileText_cursorLine(file) + 1u : 1u;
         bytes column = 1u;
-        if ((*file).cursorLine < (*file).lineCount) {
-            bytes at = (*file).cursorByte;
-            bytes lineLength = (*file).lineLengths[(*file).cursorLine];
+        if (FileText_cursorLine(file) < FileText_lineCount(file)) {
+            bytes at = FileText_cursorByte(file);
+            bytes lineLength = FileText_lineLengthsMut(file)[FileText_cursorLine(file)];
             if (at > lineLength)
                 at = lineLength;
-            column = cellsOf((*file).lines[(*file).cursorLine], at) + 1u;
+            column = cellsOf(FileText_linesMut(file)[FileText_cursorLine(file)], at) + 1u;
         }
         (discard) snprintf(gLineChip, sizeof gLineChip, "[ln:%zu:%zu]", line, column);
-        (discard) TerminalText_setText((*scene).lineChip, gLineChip, strlen(gLineChip));
+        (discard) TerminalText_setText(Scene_lineChip(scene), gLineChip, strlen(gLineChip));
     }
 }
 
 // A rail resize moves the rail band and the blank tab spacer together, keeping tabs
 // aligned with the editor while the project root remains the first tree row.
 static fn sceneSetRailWidth(Scene *scene, bytes width) {
-    if (scene == nullptr || (*scene).root == nullptr)
+    if (scene == nullptr || Scene_root(scene) == nullptr)
         return;
     if (width < TUI_RAIL_MIN)
         width = TUI_RAIL_MIN;
@@ -4207,26 +4719,26 @@ static fn sceneSetRailWidth(Scene *scene, bytes width) {
                     ? (bytes) gTerminalWidth - TUI_RAIL_MARGIN : TUI_RAIL_MIN;
     if (width > maxWidth)
         width = maxWidth;
-    if ((*scene).railVisible && width == (*scene).railWidth)
+    if (Scene_railVisible(scene) && width == Scene_railWidth(scene))
         return;
-    bytes oldWidth = (*scene).railWidth;
-    if ((*scene).railVisible
-        && !TerminalPanel_setAnchor((*scene).root, (*scene).railId,
+    bytes oldWidth = Scene_railWidth(scene);
+    if (Scene_railVisible(scene)
+        && !TerminalPanel_setAnchor(Scene_root(scene), Scene_railId(scene),
                                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, width)))
         return;
     bytes titleCells = width;
-    if ((*scene).header != nullptr && TerminalPanel_isChildId((*scene).projectTextId)
-        && !TerminalPanel_setAnchor((*scene).header, (*scene).projectTextId,
+    if (Scene_header(scene) != nullptr && TerminalPanel_isChildId(Scene_projectTextId(scene))
+        && !TerminalPanel_setAnchor(Scene_header(scene), Scene_projectTextId(scene),
                                     TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, titleCells))) {
-        if ((*scene).railVisible)
-            (discard) TerminalPanel_setAnchor((*scene).root, (*scene).railId,
+        if (Scene_railVisible(scene))
+            (discard) TerminalPanel_setAnchor(Scene_root(scene), Scene_railId(scene),
                                            TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, oldWidth));
         return;
     }
-    (*scene).headerLeftWidth = width;
-    (*scene).railRestoreWidth = width;
-    if ((*scene).railVisible)
-        (*scene).railWidth = width;
+    Scene_setHeaderLeftWidth(scene, width);
+    Scene_setRailRestoreWidth(scene, width);
+    if (Scene_railVisible(scene))
+        Scene_setRailWidth(scene, width);
     // The content rectangle moved with the divider, so any hover chip is at a stale
     // coordinate now.
     sceneMarkdownClearFeedback(scene);
@@ -4235,22 +4747,22 @@ static fn sceneSetRailWidth(Scene *scene, bytes width) {
 static fn sceneUpdateEdgeRailHandle(Scene *scene) {
     if (scene == nullptr)
         return;
-    (*scene).edgeRailHandle = !(*scene).railVisible;
+    Scene_setEdgeRailHandle(scene, !Scene_railVisible(scene));
     bytes handleCells = 0u;
-    if ((*scene).gripChip != nullptr) {
-        (discard) TerminalText_setText((*scene).gripChip, "", 0u);
-        (discard) TerminalText_setForegroundColor((*scene).gripChip,
-                                               (*scene).edgeRailHandle ? COL_ACCENT : COL_MUTED);
+    if (Scene_gripChip(scene) != nullptr) {
+        (discard) TerminalText_setText(Scene_gripChip(scene), "", 0u);
+        (discard) TerminalText_setForegroundColor(Scene_gripChip(scene),
+                                               Scene_edgeRailHandle(scene) ? COL_ACCENT : COL_MUTED);
     }
-    if ((*scene).header != nullptr && TerminalPanel_isChildId((*scene).gripId))
-        (discard) TerminalPanel_setAnchor((*scene).header, (*scene).gripId,
+    if (Scene_header(scene) != nullptr && TerminalPanel_isChildId(Scene_gripId(scene)))
+        (discard) TerminalPanel_setAnchor(Scene_header(scene), Scene_gripId(scene),
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         handleCells));
-    (*scene).headerLeftWidth = (*scene).railVisible ? (*scene).railWidth : handleCells;
-    if ((*scene).header != nullptr && TerminalPanel_isChildId((*scene).projectTextId)) {
-        bytes spacerCells = (*scene).headerLeftWidth > handleCells
-                           ? (*scene).headerLeftWidth - handleCells : 0u;
-        (discard) TerminalPanel_setAnchor((*scene).header, (*scene).projectTextId,
+    Scene_setHeaderLeftWidth(scene, Scene_railVisible(scene) ? Scene_railWidth(scene) : handleCells);
+    if (Scene_header(scene) != nullptr && TerminalPanel_isChildId(Scene_projectTextId(scene))) {
+        bytes spacerCells = Scene_headerLeftWidth(scene) > handleCells
+                           ? Scene_headerLeftWidth(scene) - handleCells : 0u;
+        (discard) TerminalPanel_setAnchor(Scene_header(scene), Scene_projectTextId(scene),
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT,
                                                         spacerCells));
     }
@@ -4258,27 +4770,27 @@ static fn sceneUpdateEdgeRailHandle(Scene *scene) {
 
 // Show or hide the file rail. A hidden rail exposes its three-cell left-edge grip.
 static bool sceneSetRailVisible(Scene *scene, bool visible) {
-    if (scene == nullptr || (*scene).root == nullptr || (*scene).railVisible == visible)
+    if (scene == nullptr || Scene_root(scene) == nullptr || Scene_railVisible(scene) == visible)
         return false;
     if (visible) {
-        bytes width = (*scene).railRestoreWidth >= TUI_RAIL_MIN
-                     ? (*scene).railRestoreWidth : TUI_RAIL_DEFAULT_WIDTH;
+        bytes width = Scene_railRestoreWidth(scene) >= TUI_RAIL_MIN
+                     ? Scene_railRestoreWidth(scene) : TUI_RAIL_DEFAULT_WIDTH;
         bytes maxWidth = gTerminalWidth > (i32) (TUI_RAIL_MIN + TUI_RAIL_MARGIN)
                         ? (bytes) gTerminalWidth - TUI_RAIL_MARGIN : TUI_RAIL_MIN;
         if (width > maxWidth)
             width = maxWidth;
-        if (!TerminalPanel_setAnchor((*scene).root, (*scene).railId,
+        if (!TerminalPanel_setAnchor(Scene_root(scene), Scene_railId(scene),
                                      TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, width)))
             return false;
-        (*scene).railVisible = true;
-        (*scene).railWidth = width;
-        (*scene).railRestoreWidth = width;
+        Scene_setRailVisible(scene, true);
+        Scene_setRailWidth(scene, width);
+        Scene_setRailRestoreWidth(scene, width);
     } else {
-        if (!TerminalPanel_setAnchor((*scene).root, (*scene).railId,
+        if (!TerminalPanel_setAnchor(Scene_root(scene), Scene_railId(scene),
                                      TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 0)))
             return false;
-        (*scene).railVisible = false;
-        (*scene).railWidth = 0;
+        Scene_setRailVisible(scene, false);
+        Scene_setRailWidth(scene, 0);
     }
     sceneUpdateEdgeRailHandle(scene);
     sceneMarkdownClearFeedback(scene);
@@ -4286,14 +4798,14 @@ static bool sceneSetRailVisible(Scene *scene, bool visible) {
 }
 
 static fn sceneSetGripHover(Scene *scene, bool hovered) {
-    if (scene == nullptr || (*scene).gripHovered == hovered)
+    if (scene == nullptr || Scene_gripHovered(scene) == hovered)
         return;
-    (*scene).gripHovered = hovered;
-    if ((*scene).gripChip == nullptr)
+    Scene_setGripHovered(scene, hovered);
+    if (Scene_gripChip(scene) == nullptr)
         return;
-    (discard) TerminalText_setStyle((*scene).gripChip,
+    (discard) TerminalText_setStyle(Scene_gripChip(scene),
                                  hovered ? TERMINAL_STYLE_BOLD : TERMINAL_STYLE_NONE);
-    (discard) TerminalText_setForegroundColor((*scene).gripChip, hovered ? COL_ACCENT : COL_MUTED);
+    (discard) TerminalText_setForegroundColor(Scene_gripChip(scene), hovered ? COL_ACCENT : COL_MUTED);
 }
 
 // The warning is a real row only when it has something to say. Showing it moves the
@@ -4306,7 +4818,7 @@ static fn sceneSetWarning(Scene *scene, const char *text, const char *label) {
     const char *message = text == nullptr ? "" : text;
     const char *tag = label == nullptr ? "" : label;
     bool visible = message[0] != '\0';
-    bytes rail = (*scene).railVisible ? (*scene).railWidth : 0u;
+    bytes rail = Scene_railVisible(scene) ? Scene_railWidth(scene) : 0u;
     bytes centreWidth = gTerminalWidth > (i32) rail ? (bytes) gTerminalWidth - rail : 0u;
     bytes messageCells = centreWidth > 1u + TUI_WARNING_LABEL_CELLS + 1u
                         ? centreWidth - 1u - TUI_WARNING_LABEL_CELLS - 1u : 0u;
@@ -4314,67 +4826,67 @@ static fn sceneSetWarning(Scene *scene, const char *text, const char *label) {
     copyCellsEllipsis(message, messageCells, fitted, sizeof fitted);
     (discard) snprintf(gWarningText, sizeof gWarningText, "%s", fitted);
     (discard) snprintf(gWarningLabel, sizeof gWarningLabel, "%s", tag);
-    if ((*scene).warningText != nullptr)
-        (discard) TerminalText_setText((*scene).warningText, gWarningText, strlen(gWarningText));
-    if ((*scene).warningLabel != nullptr) {
+    if (Scene_warningText(scene) != nullptr)
+        (discard) TerminalText_setText(Scene_warningText(scene), gWarningText, strlen(gWarningText));
+    if (Scene_warningLabel(scene) != nullptr) {
         if (tag[0] != '\0')
             (discard) snprintf(gWarningLabelText, sizeof gWarningLabelText, "[%s]", tag);
         else
             gWarningLabelText[0] = '\0';
-        (discard) TerminalText_setText((*scene).warningLabel, gWarningLabelText,
+        (discard) TerminalText_setText(Scene_warningLabel(scene), gWarningLabelText,
                                     strlen(gWarningLabelText));
-        (discard) TerminalText_setBrackets((*scene).warningLabel, 0u, 0u);
+        (discard) TerminalText_setBrackets(Scene_warningLabel(scene), 0u, 0u);
     }
-    if ((*scene).centre != nullptr && TerminalPanel_isChildId((*scene).warningId))
-        (discard) TerminalPanel_setAnchor((*scene).centre, (*scene).warningId,
+    if (Scene_centre(scene) != nullptr && TerminalPanel_isChildId(Scene_warningId(scene)))
+        (discard) TerminalPanel_setAnchor(Scene_centre(scene), Scene_warningId(scene),
                                        TerminalAnchor_2(TERMINAL_ANCHOR_BAND_TOP,
                                                         visible ? 1u : 0u));
-    (*scene).warningVisible = visible;
+    Scene_setWarningVisible(scene, visible);
     gEditorFirstRow = visible ? 2u : 1u;
     sceneMarkdownClearFeedback(scene);
 }
 
 static fn sceneFree(Scene *scene) {
-    TerminalPanel_free((*scene).root);   // frees every child, text and panel alike
-    TerminalMarkdownView_free((*scene).markdown);
-    (*scene).root = nullptr;
-    (*scene).markdown = nullptr;
+    TerminalPanel_free(Scene_root(scene));   // frees every child, text and panel alike
+    TerminalMarkdownView_free(Scene_markdown(scene));
+    Scene_setRoot(scene, nullptr);
+    Scene_setMarkdown(scene, nullptr);
 }
 
 static bool sceneSetMarkdownMode(Scene *scene, bool preview) {
-    if (scene == nullptr || !(*scene).markdownFile || (*scene).markdown == nullptr)
+    if (scene == nullptr || !Scene_markdownFile(scene) || Scene_markdown(scene) == nullptr)
         return false;
     if (preview && gOpenFile != nullptr
-        && !TerminalMarkdownView_setSource((*scene).markdown, (*gOpenFile).lines,
-                                            (*gOpenFile).lineCount))
+        && !TerminalMarkdownView_setSource(Scene_markdown(scene), FileText_linesMut(gOpenFile),
+                                            FileText_lineCount(gOpenFile)))
         return false;
-    (*scene).preview = preview;
+    Scene_setPreview(scene, preview);
     if (gActiveTabIndex < gTabCount)
         gTabs[gActiveTabIndex].preview = preview;
-    (discard) TerminalText_setForegroundColor((*scene).codeMode, preview ? COL_MUTED : COL_ACCENT);
-    (discard) TerminalText_setForegroundColor((*scene).previewMode, preview ? COL_ACCENT : COL_MUTED);
-    (discard) TerminalText_setBackgroundColor((*scene).codeMode, preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
-    (discard) TerminalText_setBackgroundColor((*scene).previewMode, preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
+    (discard) TerminalText_setForegroundColor(Scene_codeMode(scene), preview ? COL_MUTED : COL_ACCENT);
+    (discard) TerminalText_setForegroundColor(Scene_previewMode(scene), preview ? COL_ACCENT : COL_MUTED);
+    (discard) TerminalText_setBackgroundColor(Scene_codeMode(scene), preview ? TERMINAL_COLOR_DEFAULT : COL_SELECT);
+    (discard) TerminalText_setBackgroundColor(Scene_previewMode(scene), preview ? COL_SELECT : TERMINAL_COLOR_DEFAULT);
     if (preview) {
-        (discard) TerminalMarkdownView_setScroll((*scene).markdown, 0);
-        (discard) TerminalMarkdownView_setScrollX((*scene).markdown, 0);
+        (discard) TerminalMarkdownView_setScroll(Scene_markdown(scene), 0);
+        (discard) TerminalMarkdownView_setScrollX(Scene_markdown(scene), 0);
     }
     sceneMarkdownClearFeedback(scene);
     return true;
 }
 
 static bool sceneMarkdownClick(Scene *scene, bytes x, bytes y, bytes width) {
-    if (scene == nullptr || !(*scene).markdownFile || (*scene).codeMode == nullptr
-        || (*scene).previewMode == nullptr || y != editorFirstRow() + 1u
-        || width < (*scene).codeModeWidth + (*scene).previewModeWidth
-                   + (*scene).markdownModeGap)
+    if (scene == nullptr || !Scene_markdownFile(scene) || Scene_codeMode(scene) == nullptr
+        || Scene_previewMode(scene) == nullptr || y != editorFirstRow() + 1u
+        || width < Scene_codeModeWidth(scene) + Scene_previewModeWidth(scene)
+                   + Scene_markdownModeGap(scene))
         return false;
-    bytes first = width - (*scene).codeModeWidth - (*scene).previewModeWidth
-                 - (*scene).markdownModeGap;
-    if (x >= first && x < first + (*scene).codeModeWidth)
+    bytes first = width - Scene_codeModeWidth(scene) - Scene_previewModeWidth(scene)
+                 - Scene_markdownModeGap(scene);
+    if (x >= first && x < first + Scene_codeModeWidth(scene))
         return sceneSetMarkdownMode(scene, false);
-    bytes previewStart = first + (*scene).codeModeWidth + (*scene).markdownModeGap;
-    if (x >= previewStart && x < previewStart + (*scene).previewModeWidth)
+    bytes previewStart = first + Scene_codeModeWidth(scene) + Scene_markdownModeGap(scene);
+    if (x >= previewStart && x < previewStart + Scene_previewModeWidth(scene))
         return sceneSetMarkdownMode(scene, true);
     return false;
 }
@@ -4415,33 +4927,33 @@ static MarkdownContent sceneMarkdownContent(bytes railWidth, bytes canvasWidth,
 static fn sceneMarkdownClearNotice(Scene *scene) {
     if (scene == nullptr)
         return;
-    (*scene).markdownNotice[0] = '\0';
-    (*scene).markdownNoticeUntilNs = 0u;
+    Scene_markdownNoticeMut(scene)[0] = '\0';
+    Scene_setMarkdownNoticeUntilNs(scene, 0u);
 }
 
 static fn sceneMarkdownClearCopied(Scene *scene) {
     if (scene == nullptr)
         return;
-    if ((*scene).markdown != nullptr && (*scene).copiedBlock != TUI_MARKDOWN_NO_BLOCK)
-        (discard) TerminalMarkdownView_setCopied((*scene).markdown, (*scene).copiedBlock, false);
-    (*scene).copiedBlock = TUI_MARKDOWN_NO_BLOCK;
-    (*scene).copiedUntilNs = 0u;
+    if (Scene_markdown(scene) != nullptr && Scene_copiedBlock(scene) != TUI_MARKDOWN_NO_BLOCK)
+        (discard) TerminalMarkdownView_setCopied(Scene_markdown(scene), Scene_copiedBlock(scene), false);
+    Scene_setCopiedBlock(scene, TUI_MARKDOWN_NO_BLOCK);
+    Scene_setCopiedUntilNs(scene, 0u);
 }
 
 static fn sceneMarkdownClearFeedback(Scene *scene) {
     if (scene == nullptr)
         return;
     sceneMarkdownClearCopied(scene);
-    if ((*scene).markdown != nullptr)
-        TerminalMarkdownView_clearHover((*scene).markdown);
+    if (Scene_markdown(scene) != nullptr)
+        TerminalMarkdownView_clearHover(Scene_markdown(scene));
     sceneMarkdownClearNotice(scene);
 }
 
 static fn sceneMarkdownSetNotice(Scene *scene, const char *text) {
     if (scene == nullptr || text == nullptr)
         return;
-    (discard) snprintf((*scene).markdownNotice, sizeof (*scene).markdownNotice, "%s", text);
-    (*scene).markdownNoticeUntilNs = monotonicNowNs() + TUI_MARKDOWN_NOTICE_NS;
+    (discard) snprintf(Scene_markdownNoticeMut(scene), sizeof ((Scene){0}).markdownNotice, "%s", text);
+    Scene_setMarkdownNoticeUntilNs(scene, monotonicNowNs() + TUI_MARKDOWN_NOTICE_NS);
 }
 
 // Translate a pointer cell into the DOCUMENT row/cell the view indexes. Both the hover
@@ -4452,21 +4964,21 @@ static fn sceneMarkdownSetNotice(Scene *scene, const char *text) {
 static bool sceneMarkdownCellAt(Scene *scene, bytes pointerX, bytes pointerY,
                                 bytes canvasWidth, bytes canvasHeight,
                                 bytes *row, bytes *column) {
-    if (scene == nullptr || (*scene).markdown == nullptr
-        || !(*scene).markdownFile || !(*scene).preview)
+    if (scene == nullptr || Scene_markdown(scene) == nullptr
+        || !Scene_markdownFile(scene) || !Scene_preview(scene))
         return false;
-    MarkdownContent content = sceneMarkdownContent((*scene).railWidth, canvasWidth, canvasHeight);
+    MarkdownContent content = sceneMarkdownContent(Scene_railWidth(scene), canvasWidth, canvasHeight);
     if (content.width == 0u || content.height == 0u)
         return false;
     if (pointerX < content.x || pointerX >= content.x + content.width
         || pointerY < content.y || pointerY >= content.y + content.height)
         return false;
-    bytes documentRow = TerminalMarkdownView_getScroll((*scene).markdown)
+    bytes documentRow = TerminalMarkdownView_getScroll(Scene_markdown(scene))
                        + (pointerY - content.y);
     if (row != nullptr)
         *row = documentRow;
     if (column != nullptr)
-        *column = TerminalMarkdownView_rowScrollX((*scene).markdown, documentRow)
+        *column = TerminalMarkdownView_rowScrollX(Scene_markdown(scene), documentRow)
                 + (pointerX - content.x);
     return true;
 }
@@ -4476,16 +4988,16 @@ static bool sceneMarkdownCellAt(Scene *scene, bytes pointerX, bytes pointerY,
 // surviving a rail drag or a mode switch.
 static fn sceneMarkdownUpdateHover(Scene *scene, bytes pointerX, bytes pointerY,
                                      bytes canvasWidth, bytes canvasHeight) {
-    if (scene == nullptr || (*scene).markdown == nullptr)
+    if (scene == nullptr || Scene_markdown(scene) == nullptr)
         return;
     bytes row = 0u;
     bytes column = 0u;
     if (!sceneMarkdownCellAt(scene, pointerX, pointerY, canvasWidth, canvasHeight,
                              &row, &column)) {
-        TerminalMarkdownView_clearHover((*scene).markdown);
+        TerminalMarkdownView_clearHover(Scene_markdown(scene));
         return;
     }
-    (discard) TerminalMarkdownView_setHover((*scene).markdown, row, column);
+    (discard) TerminalMarkdownView_setHover(Scene_markdown(scene), row, column);
 }
 
 // Copy a fence through the REAL clipboard. The view projects the newline-separated
@@ -4493,7 +5005,7 @@ static fn sceneMarkdownUpdateHover(Scene *scene, bytes pointerX, bytes pointerY,
 // paints the check for that same block until the feedback window closes. No OSC 52, no
 // base64 and no second heap; an over-cap block refuses instead of truncating.
 static bool sceneMarkdownCopyBlock(Scene *scene, bytes block) {
-    if (scene == nullptr || (*scene).markdown == nullptr)
+    if (scene == nullptr || Scene_markdown(scene) == nullptr)
         return false;
     char *text = Memory_alloc(TYPE_BYTE_ARRAY, TUI_MARKDOWN_COPY_MAX_BYTES);
     if (text == nullptr) {
@@ -4501,7 +5013,7 @@ static bool sceneMarkdownCopyBlock(Scene *scene, bytes block) {
         return false;
     }
     bytes written = 0u;
-    bool projected = TerminalMarkdownView_copyBlock((*scene).markdown, block, text,
+    bool projected = TerminalMarkdownView_copyBlock(Scene_markdown(scene), block, text,
                                                     TUI_MARKDOWN_COPY_MAX_BYTES, &written);
     if (!projected || written == 0u) {
         Memory_free(text);
@@ -4516,9 +5028,9 @@ static bool sceneMarkdownCopyBlock(Scene *scene, bytes block) {
         return false;
     }
     sceneMarkdownClearCopied(scene);
-    (discard) TerminalMarkdownView_setCopied((*scene).markdown, block, true);
-    (*scene).copiedBlock = block;
-    (*scene).copiedUntilNs = monotonicNowNs() + TUI_MARKDOWN_COPIED_NS;
+    (discard) TerminalMarkdownView_setCopied(Scene_markdown(scene), block, true);
+    Scene_setCopiedBlock(scene, block);
+    Scene_setCopiedUntilNs(scene, monotonicNowNs() + TUI_MARKDOWN_COPIED_NS);
     sceneMarkdownSetNotice(scene, "Copied to clipboard");
     return true;
 }
@@ -4552,7 +5064,7 @@ static bool sceneMarkdownCopyLink(Scene *scene, TerminalMarkdownAction action) {
 // drag. The view retains no handler: this tier performs the clipboard write.
 static bool sceneMarkdownPress(Scene *scene, bytes pointerX, bytes pointerY,
                                bytes canvasWidth, bytes canvasHeight) {
-    if (scene == nullptr || (*scene).markdown == nullptr)
+    if (scene == nullptr || Scene_markdown(scene) == nullptr)
         return false;
     bytes row = 0u;
     bytes column = 0u;
@@ -4560,7 +5072,7 @@ static bool sceneMarkdownPress(Scene *scene, bytes pointerX, bytes pointerY,
                              &row, &column))
         return false;
     TerminalMarkdownAction action =
-        TerminalMarkdownView_actionAt((*scene).markdown, row, column);
+        TerminalMarkdownView_actionAt(Scene_markdown(scene), row, column);
     switch (action.kind) {
         case TERMINAL_MARKDOWN_ACTION_COPY_CODE:
             (discard) sceneMarkdownCopyBlock(scene, action.block);
@@ -4583,20 +5095,20 @@ static TerminalPen sceneMarkdownOverlayPen() {
 // nothing displays is a silent failure, so it is painted over the document rather than
 // written raw to stdout where the managed screen would hide it.
 static fn sceneMarkdownPaintNotice(Scene *scene, TerminalCanvas *content) {
-    if (scene == nullptr || content == nullptr || (*scene).markdownNotice[0] == '\0')
+    if (scene == nullptr || content == nullptr || Scene_markdownNoticeMut(scene)[0] == '\0')
         return;
     bytes width = TerminalCanvas_getWidth(content);
     bytes height = TerminalCanvas_getHeight(content);
-    bytes length = strlen((*scene).markdownNotice);
+    bytes length = strlen(Scene_markdownNoticeMut(scene));
     if (width == 0u || height == 0u || length > width)
         return;
-    TerminalCanvas_text(content, width - length, height - 1u, (*scene).markdownNotice, length,
+    TerminalCanvas_text(content, width - length, height - 1u, Scene_markdownNoticeMut(scene), length,
                         sceneMarkdownOverlayPen());
 }
 
 static fn sceneRenderMarkdown(Scene *scene, TerminalCanvas *canvas, bytes railWidth) {
-    if (scene == nullptr || canvas == nullptr || !(*scene).markdownFile || !(*scene).preview
-        || (*scene).markdown == nullptr)
+    if (scene == nullptr || canvas == nullptr || !Scene_markdownFile(scene) || !Scene_preview(scene)
+        || Scene_markdown(scene) == nullptr)
         return;
     bytes width = TerminalCanvas_getWidth(canvas);
     bytes height = TerminalCanvas_getHeight(canvas);
@@ -4605,12 +5117,12 @@ static fn sceneRenderMarkdown(Scene *scene, TerminalCanvas *canvas, bytes railWi
         return;
     TerminalCanvas content = TerminalCanvas_sub(canvas, contentRect.x, contentRect.y,
                                                 contentRect.width, contentRect.height);
-    if (!TerminalMarkdownView_setViewport((*scene).markdown, TerminalCanvas_getWidth(&content)))
+    if (!TerminalMarkdownView_setViewport(Scene_markdown(scene), TerminalCanvas_getWidth(&content)))
         return;
-    (discard) TerminalMarkdownView_setVisibleRows((*scene).markdown,
+    (discard) TerminalMarkdownView_setVisibleRows(Scene_markdown(scene),
                                                TerminalCanvas_getHeight(&content));
     TerminalCanvas_fill(&content, ' ', TerminalPen());
-    TerminalMarkdownView_render((*scene).markdown, &content);
+    TerminalMarkdownView_render(Scene_markdown(scene), &content);
     sceneMarkdownPaintNotice(scene, &content);
 }
 
@@ -5072,34 +5584,34 @@ static bytes codeColumns(bytes railWidth, bytes numberWidth, i32 width) {
 // wide-cell clipping and exact source caret geometry. Only ink/weight changes.
 static fn paintEditorSyntax(TerminalCanvas *canvas, const FileText *file,
                                const Scene *scene, bytes top, bytes left) {
-    if (!(*file).syntaxCurrent || (*scene).preview)
+    if (!FileText_syntaxCurrent(file) || Scene_preview(scene))
         return;
     bytes first = editorFirstRow();
-    bytes codeLeft = codeLeftColumn((*scene).railWidth, (*scene).numberWidth);
+    bytes codeLeft = codeLeftColumn(Scene_railWidth(scene), Scene_numberWidth(scene));
     bytes width = TerminalCanvas_getWidth(canvas);
     bytes height = TerminalCanvas_getHeight(canvas);
     if (codeLeft >= width || first >= height)
         return;
     bytes visible = editorVisibleRows((i32) height);
-    if (visible > (*scene).rowCount)
-        visible = (*scene).rowCount;
-    for (bytes row = 0u; row < visible && top + row < (*file).lineCount; ++row) {
+    if (visible > Scene_rowCount(scene))
+        visible = Scene_rowCount(scene);
+    for (bytes row = 0u; row < visible && top + row < FileText_lineCount(file); ++row) {
         bytes line = top + row;
-        const char *text = (*file).lines[line];
-        bytes length = (*file).lineLengths[line];
+        const char *text = FileText_linesMut(file)[line];
+        bytes length = FileText_lineLengthsMut(file)[line];
         bytes at = bytesForCells(text, length, left);
         bytes x = codeLeft;
         while (at < length && x < width) {
             TerminalCanvasDecodedScalar scalar = TerminalCanvas_utf8Decode(text + at, length - at);
             bytes cells = scalar.bytes == 0u ? 1u : TerminalCanvas_widthOf(scalar.codepoint);
-            TerminalPen pen = SemicolonSyntax_penAt((*file).syntax, line, at);
+            TerminalPen pen = SemicolonSyntax_penAt(FileText_syntax(file), line, at);
             for (bytes cell = 0u; cell < cells && x + cell < width; ++cell) {
-                bytes index = ((*canvas).y + first + row) * (*canvas).gridWidth
-                             + (*canvas).x + x + cell;
-                if ((*canvas).fg != nullptr)
-                    (*canvas).fg[index] = pen.fg;
-                if ((*canvas).styles != nullptr)
-                    (*canvas).styles[index] = pen.style;
+                bytes index = (TerminalCanvas_y(canvas) + first + row) * TerminalCanvas_gridWidth(canvas)
+                             + TerminalCanvas_x(canvas) + x + cell;
+                if (TerminalCanvas_fgMut(canvas) != nullptr)
+                    TerminalCanvas_fgMut(canvas)[index] = pen.fg;
+                if (TerminalCanvas_stylesMut(canvas) != nullptr)
+                    TerminalCanvas_stylesMut(canvas)[index] = pen.style;
             }
             x += cells;
             at += scalar.bytes == 0u ? 1u : scalar.bytes;
@@ -5109,22 +5621,22 @@ static fn paintEditorSyntax(TerminalCanvas *canvas, const FileText *file,
     // Restore it through its real layout rather than guessing chip hit rectangles.
     TerminalCanvas code = TerminalCanvas_sub(canvas, codeLeft, first, width - codeLeft,
                                             height - first - 1u);
-    TerminalPanel_paint((*scene).codeActions, &code);
+    TerminalPanel_paint(Scene_codeActions(scene), &code);
 }
 
 static fn keepCursorVisible(const FileText *file, TerminalScrollGlide *glide,
                               bytes visible, bytes columns, const Scene *scene) {
-    bytes codeWidth = codeColumns((*scene).railWidth, (*scene).numberWidth, (i32) columns);
-    if (visible == 0 || codeWidth == 0 || (*file).lineCount == 0)
+    bytes codeWidth = codeColumns(Scene_railWidth(scene), Scene_numberWidth(scene), (i32) columns);
+    if (visible == 0 || codeWidth == 0 || FileText_lineCount(file) == 0)
         return;
     bytes maxTop = maxScrollTop(file, visible);
     bytes maxLeft = maxScrollLeft(file, codeWidth);
     bytes rowTarget = (bytes) TerminalScrollGlide_getRowTarget(glide);
-    if ((*file).cursorLine < rowTarget)
-        rowTarget = (*file).cursorLine;
-    else if ((*file).cursorLine >= rowTarget + visible)
-        rowTarget = (*file).cursorLine - visible + 1u;
-    bytes cursorCells = cellsOf((*file).lines[(*file).cursorLine], (*file).cursorByte);
+    if (FileText_cursorLine(file) < rowTarget)
+        rowTarget = FileText_cursorLine(file);
+    else if (FileText_cursorLine(file) >= rowTarget + visible)
+        rowTarget = FileText_cursorLine(file) - visible + 1u;
+    bytes cursorCells = cellsOf(FileText_linesMut(file)[FileText_cursorLine(file)], FileText_cursorByte(file));
     bytes columnTarget = (bytes) TerminalScrollGlide_getColumnTarget(glide);
     if (cursorCells < columnTarget)
         columnTarget = cursorCells;
@@ -5136,19 +5648,19 @@ static fn keepCursorVisible(const FileText *file, TerminalScrollGlide *glide,
 static fn paintEditorCursor(TerminalCanvas *canvas, const FileText *file,
                               bytes top, bytes left, bytes railWidth,
                               bytes numberWidth) {
-    if (!(*file).cursorVisible || (*file).cursorLine < top
-        || (*file).cursorLine - top >= editorVisibleRows((i32) (*canvas).gridHeight))
+    if (!FileText_cursorVisible(file) || FileText_cursorLine(file) < top
+        || FileText_cursorLine(file) - top >= editorVisibleRows((i32) TerminalCanvas_gridHeight(canvas)))
         return;
-    bytes cells = cellsOf((*file).lines[(*file).cursorLine], (*file).cursorByte);
+    bytes cells = cellsOf(FileText_linesMut(file)[FileText_cursorLine(file)], FileText_cursorByte(file));
     if (cells < left)
         return;
     bytes x = codeLeftColumn(railWidth, numberWidth) + cells - left;
-    bytes y = editorFirstRow() + (*file).cursorLine - top;
-    if (x >= (*canvas).gridWidth || y >= (*canvas).gridHeight)
+    bytes y = editorFirstRow() + FileText_cursorLine(file) - top;
+    if (x >= TerminalCanvas_gridWidth(canvas) || y >= TerminalCanvas_gridHeight(canvas))
         return;
-    bytes index = y * (*canvas).gridWidth + x;
-    if ((*canvas).styles != nullptr)
-        (*canvas).styles[index] |= TERMINAL_STYLE_REVERSE;
+    bytes index = y * TerminalCanvas_gridWidth(canvas) + x;
+    if (TerminalCanvas_stylesMut(canvas) != nullptr)
+        TerminalCanvas_stylesMut(canvas)[index] |= TERMINAL_STYLE_REVERSE;
 }
 
 // Every mutating key goes through one transaction: snapshot, change, then either
@@ -5168,7 +5680,7 @@ static bool editorChange(FileText *file, bool (*operation)(FileText*)) {
 static bool editorInsertText(FileText *file, const char *data, bytes count) {
     if (!fileHistoryBegin(file))
         return false;
-    if (!fileInsertBytes(file, (*file).cursorLine, (*file).cursorByte, data, count)) {
+    if (!fileInsertBytes(file, FileText_cursorLine(file), FileText_cursorByte(file), data, count)) {
         fileHistoryCancel(file);
         return false;
     }
@@ -5212,7 +5724,7 @@ static bool editorInsertUtf8(FileText *file, i32 key) {
         }
         timeout(0);
     }
-    (*file).cursorVisible = true;
+    FileText_setCursorVisible(file, true);
     return editorInsertText(file, (const char*) raw, got);
 }
 
@@ -5225,61 +5737,61 @@ static bool editorKey(FileText *file, i32 key) {
         return fileRedo(file);
     if (key == KEY_LEFT) {
         fileMoveLeft(file);
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return true;
     }
     if (key == KEY_RIGHT) {
         fileMoveRight(file);
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return true;
     }
     if (key == KEY_UP) {
         fileMoveVertical(file, -1);
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return true;
     }
     if (key == KEY_DOWN) {
         fileMoveVertical(file, 1);
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return true;
     }
-    bytes line = (*file).cursorLine;
-    if (line >= (*file).lineCount)
+    bytes line = FileText_cursorLine(file);
+    if (line >= FileText_lineCount(file))
         return false;
     if (key == KEY_HOME) {
-        (*file).cursorByte = 0;
-        (*file).cursorVisible = true;
+        FileText_setCursorByte(file, 0);
+        FileText_setCursorVisible(file, true);
         return true;
     }
     if (key == KEY_END) {
-        (*file).cursorByte = (*file).lineLengths[line];
-        (*file).cursorVisible = true;
+        FileText_setCursorByte(file, FileText_lineLengthsMut(file)[line]);
+        FileText_setCursorVisible(file, true);
         return true;
     }
     if (key == KEY_BACKSPACE || key == 127 || key == 8) {
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorChange(file, fileBackspace);
     }
     if (key == KEY_DC) {
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorChange(file, fileDeleteForward);
     }
     if (key == '\n' || key == '\r') {
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorChange(file, fileSplit);
     }
     if (key == '\t') {
         static const char spaces[TUI_INDENT_SPACES] = { ' ', ' ', ' ', ' ' };
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorInsertText(file, spaces, sizeof spaces);
     }
     if (key >= 128 && key <= 255) {
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorInsertUtf8(file, key);
     }
     if (key >= 32 && key != 127) {
         char byte = (char) key;
-        (*file).cursorVisible = true;
+        FileText_setCursorVisible(file, true);
         return editorInsertText(file, &byte, 1u);
     }
     return false;
@@ -5313,7 +5825,7 @@ static fn railClick(bytes y) {
     }
     RailEntry *entry = railEntryFor(id);
     if (entry != nullptr)
-        (discard) openFile((*entry).path, id);
+        (discard) openFile(RailEntry_pathMut(entry), id);
 }
 
 static fn railScrollBy(i64 rows) {
@@ -5503,14 +6015,14 @@ static bool mouseReporting(bool enabled) {
 // TUI_SCROLL_PAST_BOTTOM lines of empty space follow it, so there is always
 // somewhere below the end to work.
 static bytes maxScrollTop(const FileText *file, bytes visible) {
-    bytes total = (*file).lineCount + TUI_SCROLL_PAST_BOTTOM;
+    bytes total = FileText_lineCount(file) + TUI_SCROLL_PAST_BOTTOM;
     return total > visible ? total - visible : 0;
 }
 
 // Horizontal bound: the longest line may sit anywhere left of the last column, and
 // TUI_SCROLL_PAST_RIGHT columns of empty space follow it.
 static bytes maxScrollLeft(const FileText *file, bytes codeWidth) {
-    bytes total = (*file).longestCells + TUI_SCROLL_PAST_RIGHT;
+    bytes total = FileText_longestCells(file) + TUI_SCROLL_PAST_RIGHT;
     return total > codeWidth ? total - codeWidth : 0;
 }
 
@@ -5772,7 +6284,7 @@ static i32 runTerminal(FileText *file) {
     sceneBuild(&scene, file, TUI_MAX_ROWS, width, height);
     gScene = &scene;
     gOpenFile = file;
-    if (gCachedMarkdownModeValid && isMarkdownFile((*file).name))
+    if (gCachedMarkdownModeValid && isMarkdownFile(FileText_name(file)))
         (discard) sceneSetMarkdownMode(&scene, gCachedMarkdownPreview);
     setSaveStatus(&scene, file);
     updateClock(&scene);
@@ -5803,8 +6315,8 @@ static i32 runTerminal(FileText *file) {
     while (ok) {
         runPoll();
         if (gQuit) {
-            if ((*file).dirty && !fileSave(file, gOpenPath)) {
-                (*file).saveFailed = true;
+            if (FileText_dirty(file) && !fileSave(file, gOpenPath)) {
+                FileText_setSaveFailed(file, true);
                 gQuit = 0;
                 setSaveStatus(&scene, file);
             } else {
@@ -5835,9 +6347,9 @@ static i32 runTerminal(FileText *file) {
         width = columns;
         height = rows;
         gTerminalWidth = width;
-        if ((*file).dirty && !(*file).saveFailed && autosave(file, gOpenPath))
+        if (FileText_dirty(file) && !FileText_saveFailed(file) && autosave(file, gOpenPath))
             setSaveStatus(&scene, file);
-        else if ((*file).saveFailed)
+        else if (FileText_saveFailed(file))
             setSaveStatus(&scene, file);
         if (!sceneUpdateNumberWidth(&scene, file)) {
             ok = false;
@@ -5867,9 +6379,9 @@ static i32 runTerminal(FileText *file) {
         i32 waitMs = TerminalScrollGlide_isActive(&glide) ? TUI_FRAME_MS : TUI_POLL_MS;
         if (gRunPid > 0 && waitMs > 50)
             waitMs = 50;
-        if ((*file).dirty && !(*file).saveFailed) {
+        if (FileText_dirty(file) && !FileText_saveFailed(file)) {
             u64 now = monotonicNowNs();
-            u64 elapsed = now >= (*file).lastEditNs ? now - (*file).lastEditNs : 0;
+            u64 elapsed = now >= FileText_lastEditNs(file) ? now - FileText_lastEditNs(file) : 0;
             u64 remaining = elapsed < TUI_AUTOSAVE_DELAY_NS
                                ? TUI_AUTOSAVE_DELAY_NS - elapsed : 0;
             i32 deadlineMs = (i32) ((remaining + 999999u) / 1000000u);
@@ -5984,9 +6496,9 @@ static i32 runTerminal(FileText *file) {
                     }
                 }
             } else if (!captured && key == 19 && !scene.preview) {
-                (*file).saveFailed = false;
+                FileText_setSaveFailed(file, false);
                 if (!fileSave(file, gOpenPath))
-                    (*file).saveFailed = true;
+                    FileText_setSaveFailed(file, true);
                 setSaveStatus(&scene, file);
             } else if (!captured) {
                 // Deliberately NOT fed to TerminalInput: it owns "ESC [", so an arrow
@@ -6371,11 +6883,11 @@ static i32 runTerminal(FileText *file) {
         if (gResetView) {
             bytes rowTarget = 0u;
             bytes columnTarget = 0u;
-            if (!scene.preview && (*file).lineCount != 0u) {
-                if ((*file).cursorLine >= visible)
-                    rowTarget = (*file).cursorLine - visible + 1u;
-                bytes cursorCells = cellsOf((*file).lines[(*file).cursorLine],
-                                             (*file).lineLengths[(*file).cursorLine]);
+            if (!scene.preview && FileText_lineCount(file) != 0u) {
+                if (FileText_cursorLine(file) >= visible)
+                    rowTarget = FileText_cursorLine(file) - visible + 1u;
+                bytes cursorCells = cellsOf(FileText_linesMut(file)[FileText_cursorLine(file)],
+                                             FileText_lineLengthsMut(file)[FileText_cursorLine(file)]);
                 bytes codeWidth = codeColumns(scene.railWidth, scene.numberWidth, width);
                 if (cursorCells >= codeWidth)
                     columnTarget = cursorCells - codeWidth + 1u;
