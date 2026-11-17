@@ -60,6 +60,35 @@ struct SemicolonSyntax {
     bytes refusals;
 };
 
+;;GETTER
+static inline char *SemicolonSyntax_source(const SemicolonSyntax *self) { return (*self).source; }
+;;SETTER
+static inline fn SemicolonSyntax_setSource(SemicolonSyntax *self, char *v) { (*self).source = v; }
+;;GETTER
+static inline bytes SemicolonSyntax_length(const SemicolonSyntax *self) { return (*self).length; }
+;;SETTER
+static inline fn SemicolonSyntax_setLength(SemicolonSyntax *self, bytes v) { (*self).length = v; }
+;;GETTER
+static inline bytes *SemicolonSyntax_starts(const SemicolonSyntax *self) { return (*self).starts; }
+;;SETTER
+static inline fn SemicolonSyntax_setStarts(SemicolonSyntax *self, bytes *v) { (*self).starts = v; }
+;;GETTER
+static inline bytes SemicolonSyntax_lineCount(const SemicolonSyntax *self) { return (*self).lineCount; }
+;;SETTER
+static inline fn SemicolonSyntax_setLineCount(SemicolonSyntax *self, bytes v) { (*self).lineCount = v; }
+;;GETTER
+static inline C23Highlights *SemicolonSyntax_highlights(const SemicolonSyntax *self) { return (*self).highlights; }
+;;SETTER
+static inline fn SemicolonSyntax_setHighlights(SemicolonSyntax *self, C23Highlights *v) { (*self).highlights = v; }
+;;GETTER
+static inline TerminalPen *SemicolonSyntax_pensMut(SemicolonSyntax *self) { return (*self).pens; }
+;;GETTER
+static inline const TerminalPen *SemicolonSyntax_pens(const SemicolonSyntax *self) { return (*self).pens; }
+;;GETTER
+static inline bytes SemicolonSyntax_refusals(const SemicolonSyntax *self) { return (*self).refusals; }
+;;SETTER
+static inline fn SemicolonSyntax_setRefusals(SemicolonSyntax *self, bytes v) { (*self).refusals = v; }
+
 // Defaults initialize configurable pens, never override a consumer's current pen.
 #define SYNTAX_TEXT_DEFAULT TERMINAL_RGB(0xF0, 0xF0, 0xF0)
 #define SYNTAX_KEYWORD_DEFAULT TERMINAL_RGB(0x00, 0x80, 0x00)
@@ -72,10 +101,10 @@ struct SemicolonSyntax {
 #define SYNTAX_DOC_COMMENT_DEFAULT TERMINAL_RGB(0x6A, 0x99, 0x55)
 
 static bool refuse(SemicolonSyntax *self, bytes request) {
-    if ((*self).refusals == 0u)
+    if (SemicolonSyntax_refusals(self) == 0u)
         THROW("SemicolonSyntax storage refused: request %zu bytes; allocation/extent bound reached", request);
-    if ((*self).refusals != SIZE_MAX)
-        ++(*self).refusals;
+    if (SemicolonSyntax_refusals(self) != SIZE_MAX)
+        SemicolonSyntax_setRefusals(self, SemicolonSyntax_refusals(self) + 1u);
     return false;
 }
 
@@ -85,39 +114,40 @@ SemicolonSyntax *SemicolonSyntax_0() {
         THROW("SemicolonSyntax owner allocation refused: request %zu bytes", sizeof *self);
         return nullptr;
     }
+    TerminalPen *pens = SemicolonSyntax_pensMut(self);
     // Screenshot-inspired defaults, not exact theme extraction. Every role pen
     // is replaceable through setPen; the terminal may quantize these RGB values.
     for (bytes role = 0u; role <= SYNTAX_ROLE_IDENTIFIER; ++role)
-        (*self).pens[role] = TerminalPen(TERMINAL_STYLE_NONE, SYNTAX_TEXT_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_KEYWORD] = TerminalPen(0u, SYNTAX_KEYWORD_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_TYPE] = TerminalPen(0u, SYNTAX_TYPE_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_TYPE_PARAMETER] = (*self).pens[SYNTAX_ROLE_TYPE];
-    (*self).pens[SYNTAX_ROLE_TYPE_ARGUMENT] = (*self).pens[SYNTAX_ROLE_TYPE];
-    (*self).pens[SYNTAX_ROLE_FUNCTION] = TerminalPen(0u, SYNTAX_FUNCTION_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_METHOD] = (*self).pens[SYNTAX_ROLE_FUNCTION];
-    (*self).pens[SYNTAX_ROLE_CONSTRUCTOR] = (*self).pens[SYNTAX_ROLE_FUNCTION];
-    (*self).pens[SYNTAX_ROLE_VARIABLE] = TerminalPen(0u, SYNTAX_VARIABLE_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_PARAMETER] = (*self).pens[SYNTAX_ROLE_VARIABLE];
-    (*self).pens[SYNTAX_ROLE_FIELD] = (*self).pens[SYNTAX_ROLE_VARIABLE];
-    (*self).pens[SYNTAX_ROLE_MEMBER] = (*self).pens[SYNTAX_ROLE_VARIABLE];
-    (*self).pens[SYNTAX_ROLE_MACRO] = TerminalPen(TERMINAL_STYLE_BOLD, SYNTAX_MACRO_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_MACRO_INVOCATION] = (*self).pens[SYNTAX_ROLE_MACRO];
-    (*self).pens[SYNTAX_ROLE_CONSTANT] = (*self).pens[SYNTAX_ROLE_MACRO];
-    (*self).pens[SYNTAX_ROLE_STRING] = TerminalPen(0u, SYNTAX_LITERAL_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_CHARACTER] = (*self).pens[SYNTAX_ROLE_STRING];
-    (*self).pens[SYNTAX_ROLE_NUMBER] = (*self).pens[SYNTAX_ROLE_STRING];
-    (*self).pens[SYNTAX_ROLE_COMMENT] = TerminalPen(0u, SYNTAX_COMMENT_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_DOC_COMMENT] = TerminalPen(0u, SYNTAX_DOC_COMMENT_DEFAULT);
-    (*self).pens[SYNTAX_ROLE_BRACKET].style = TERMINAL_STYLE_BOLD;
+        pens[role] = TerminalPen(TERMINAL_STYLE_NONE, SYNTAX_TEXT_DEFAULT);
+    pens[SYNTAX_ROLE_KEYWORD] = TerminalPen(0u, SYNTAX_KEYWORD_DEFAULT);
+    pens[SYNTAX_ROLE_TYPE] = TerminalPen(0u, SYNTAX_TYPE_DEFAULT);
+    pens[SYNTAX_ROLE_TYPE_PARAMETER] = pens[SYNTAX_ROLE_TYPE];
+    pens[SYNTAX_ROLE_TYPE_ARGUMENT] = pens[SYNTAX_ROLE_TYPE];
+    pens[SYNTAX_ROLE_FUNCTION] = TerminalPen(0u, SYNTAX_FUNCTION_DEFAULT);
+    pens[SYNTAX_ROLE_METHOD] = pens[SYNTAX_ROLE_FUNCTION];
+    pens[SYNTAX_ROLE_CONSTRUCTOR] = pens[SYNTAX_ROLE_FUNCTION];
+    pens[SYNTAX_ROLE_VARIABLE] = TerminalPen(0u, SYNTAX_VARIABLE_DEFAULT);
+    pens[SYNTAX_ROLE_PARAMETER] = pens[SYNTAX_ROLE_VARIABLE];
+    pens[SYNTAX_ROLE_FIELD] = pens[SYNTAX_ROLE_VARIABLE];
+    pens[SYNTAX_ROLE_MEMBER] = pens[SYNTAX_ROLE_VARIABLE];
+    pens[SYNTAX_ROLE_MACRO] = TerminalPen(TERMINAL_STYLE_BOLD, SYNTAX_MACRO_DEFAULT);
+    pens[SYNTAX_ROLE_MACRO_INVOCATION] = pens[SYNTAX_ROLE_MACRO];
+    pens[SYNTAX_ROLE_CONSTANT] = pens[SYNTAX_ROLE_MACRO];
+    pens[SYNTAX_ROLE_STRING] = TerminalPen(0u, SYNTAX_LITERAL_DEFAULT);
+    pens[SYNTAX_ROLE_CHARACTER] = pens[SYNTAX_ROLE_STRING];
+    pens[SYNTAX_ROLE_NUMBER] = pens[SYNTAX_ROLE_STRING];
+    pens[SYNTAX_ROLE_COMMENT] = TerminalPen(0u, SYNTAX_COMMENT_DEFAULT);
+    pens[SYNTAX_ROLE_DOC_COMMENT] = TerminalPen(0u, SYNTAX_DOC_COMMENT_DEFAULT);
+    pens[SYNTAX_ROLE_BRACKET].style = TERMINAL_STYLE_BOLD;
     return self;
 }
 
 fn SemicolonSyntax_free(SemicolonSyntax *self) {
     if (self == nullptr)
         return;
-    C23Highlights_free((*self).highlights);
-    free((*self).source);
-    free((*self).starts);
+    C23Highlights_free(SemicolonSyntax_highlights(self));
+    free(SemicolonSyntax_source(self));
+    free(SemicolonSyntax_starts(self));
     free(self);
 }
 
@@ -171,19 +201,19 @@ bool SemicolonSyntax_setLines(SemicolonSyntax *self, const char *const *lines,
     if (highlights == nullptr) {
         free(source);
         free(starts);
-        if ((*self).refusals != SIZE_MAX)
-            ++(*self).refusals;
+        if (SemicolonSyntax_refusals(self) != SIZE_MAX)
+            SemicolonSyntax_setRefusals(self, SemicolonSyntax_refusals(self) + 1u);
         // The Language owner already diagnosed its failed construction.
         return false;
     }
-    C23Highlights_free((*self).highlights);
-    free((*self).source);
-    free((*self).starts);
-    (*self).source = source;
-    (*self).length = length;
-    (*self).starts = starts;
-    (*self).lineCount = count;
-    (*self).highlights = highlights;
+    C23Highlights_free(SemicolonSyntax_highlights(self));
+    free(SemicolonSyntax_source(self));
+    free(SemicolonSyntax_starts(self));
+    SemicolonSyntax_setSource(self, source);
+    SemicolonSyntax_setLength(self, length);
+    SemicolonSyntax_setStarts(self, starts);
+    SemicolonSyntax_setLineCount(self, count);
+    SemicolonSyntax_setHighlights(self, highlights);
     return true;
 }
 
@@ -192,47 +222,49 @@ bool SemicolonSyntax_setPen(SemicolonSyntax *self, SyntaxRole role, TerminalPen 
         THROW("SemicolonSyntax rejected palette role");
         return false;
     }
-    (*self).pens[role] = pen;
+    SemicolonSyntax_pensMut(self)[role] = pen;
     return true;
 }
 
 TerminalPen SemicolonSyntax_getPen(const SemicolonSyntax *self, SyntaxRole role) {
     return self == nullptr || !SyntaxRole_isValid(role) ? TerminalPen()
-                                                     : (*self).pens[role];
+                                                     : SemicolonSyntax_pens(self)[role];
 }
 
 TerminalPen SemicolonSyntax_penAt(const SemicolonSyntax *self, bytes line, bytes byte) {
-    if (self == nullptr || line >= (*self).lineCount)
+    if (self == nullptr || line >= SemicolonSyntax_lineCount(self))
         return TerminalPen();
-    bytes start = (*self).starts[line];
-    bytes end = (*self).starts[line + 1u];
+    const bytes *starts = SemicolonSyntax_starts(self);
+    const TerminalPen *pens = SemicolonSyntax_pens(self);
+    bytes start = starts[line];
+    bytes end = starts[line + 1u];
     if (byte >= end - start - 1u)
-        return (*self).pens[SYNTAX_ROLE_IDENTIFIER];
+        return pens[SYNTAX_ROLE_IDENTIFIER];
     bytes offset = start + byte;
-    SyntaxRole role = C23Highlights_roleAt((*self).highlights, offset);
+    SyntaxRole role = C23Highlights_roleAt(SemicolonSyntax_highlights(self), offset);
     if (!SyntaxRole_isValid(role))
-        return (*self).pens[SYNTAX_ROLE_IDENTIFIER];
-    return (*self).pens[role];
+        return pens[SYNTAX_ROLE_IDENTIFIER];
+    return pens[role];
 }
 
 bytes SemicolonSyntax_getLineCount(const SemicolonSyntax *self) {
-    return self == nullptr ? 0u : (*self).lineCount;
+    return self == nullptr ? 0u : SemicolonSyntax_lineCount(self);
 }
 
 bytes SemicolonSyntax_getSpanCount(const SemicolonSyntax *self) {
-    return self == nullptr ? 0u : C23Highlights_getCount((*self).highlights);
+    return self == nullptr ? 0u : C23Highlights_getCount(SemicolonSyntax_highlights(self));
 }
 
 bytes SemicolonSyntax_exhaustionCount(const SemicolonSyntax *self) {
-    return self == nullptr ? 0u : (*self).refusals;
+    return self == nullptr ? 0u : SemicolonSyntax_refusals(self);
 }
 
 TerminalProjection SemicolonSyntax_toString(const SemicolonSyntax *self) {
     if (self == nullptr)
         return TerminalProjection_format("nullptr");
     return TerminalProjection_format("SemicolonSyntax(lines=%zu, spans=%zu)",
-                                     (*self).lineCount,
-                                     C23Highlights_getCount((*self).highlights));
+                                     SemicolonSyntax_lineCount(self),
+                                     C23Highlights_getCount(SemicolonSyntax_highlights(self)));
 }
 
 TerminalProjection SemicolonSyntax_toStringStruct(const SemicolonSyntax *self) {
@@ -240,11 +272,12 @@ TerminalProjection SemicolonSyntax_toStringStruct(const SemicolonSyntax *self) {
         return TerminalProjection_format("nullptr");
     TerminalProjection projection = TerminalProjection_format(
         "SemicolonSyntax { source=%p, length=%zu, starts=%p, lineCount=%zu, highlights=%p, spanCount=%zu, pens=[",
-        (any) (*self).source, (*self).length, (any) (*self).starts,
-        (*self).lineCount, (any) (*self).highlights,
-        C23Highlights_getCount((*self).highlights));
+        (any) SemicolonSyntax_source(self), SemicolonSyntax_length(self), (any) SemicolonSyntax_starts(self),
+        SemicolonSyntax_lineCount(self), (any) SemicolonSyntax_highlights(self),
+        C23Highlights_getCount(SemicolonSyntax_highlights(self)));
+    const TerminalPen *pens = SemicolonSyntax_pens(self);
     for (bytes role = 0u; role <= SYNTAX_ROLE_IDENTIFIER; ++role) {
-        TerminalPen pen = (*self).pens[role];
+        TerminalPen pen = pens[role];
         TerminalProjection next = TerminalProjection_format(
             "%s%s%zu:{fg=%08x,bg=%08x,style=%u}", projection.text,
             role == 0u ? "" : ",", role, pen.fg, pen.bg, pen.style);
@@ -252,7 +285,7 @@ TerminalProjection SemicolonSyntax_toStringStruct(const SemicolonSyntax *self) {
         projection = next;
     }
     TerminalProjection result = TerminalProjection_format("%s], refusals=%zu }",
-                                                         projection.text, (*self).refusals);
+                                                         projection.text, SemicolonSyntax_refusals(self));
     result.truncated = result.truncated || projection.truncated;
     return result;
 }
