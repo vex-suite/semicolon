@@ -7,6 +7,7 @@
 #include "ui/surface/terminal_canvas.h"
 #include "ui/surface/terminal_surface.h"
 #include "format/terminal_style.h"
+#include "re/primitive/char_sequence.h"
 
 #include <locale.h>
 #include <ncurses.h>
@@ -186,8 +187,8 @@ static fn restoreTerminal(SCREEN *screen) {
     (discard) delscreen(screen);
 }
 
-i32 main(i32 argc, char **argv) {
-    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+i32 main(i32 argc, utf8 **argv) {
+    if (argc > 1 && CharSequence_equals(CharSequence_cstr(argv[1]), CharSequence_cstr("--help"))) {
         puts("smc2: show the Semicolon v2 layout preview; press q to quit");
         return 0;
     }
@@ -197,11 +198,7 @@ i32 main(i32 argc, char **argv) {
     }
 
     (discard) setlocale(LC_CTYPE, "");
-    // Unfinished: the v2 panel tree builder (SemicolonV2MainPanel_create) is not
-    // written yet, so the call is parked here and the preview reports it instead
-    // of failing to compile. Restore the call when the builder lands.
     TerminalPanel *root = nullptr;
-    // TerminalPanel *root = SemicolonV2MainPanel_create();
     if (root == nullptr) {
         THROW("smc2: could not create the v2 panel tree");
         return 1;

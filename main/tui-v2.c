@@ -28,6 +28,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <wchar.h>
+#include "nio/semicolon_memory.h"
+#include "re/primitive/char_sequence.h"
 
 ;;DEFINITION
 /** Semicolon v2 primary application coordinator and terminal host.
@@ -146,7 +148,6 @@ static bool SemicolonV2_presentRun(any callbackContext, TerminalRun terminalRun)
         u32 foregroundRgb = terminalRun.fg == nullptr ? TERMINAL_COLOR_DEFAULT : terminalRun.fg[cellIndex];
         u32 backgroundRgb = terminalRun.bg == nullptr ? TERMINAL_COLOR_DEFAULT : terminalRun.bg[cellIndex];
 
-        // Alpha blend background over device backdrop so translucent selection highlights stay soft and dark
         u32 compositedBg = TERMINAL_COLOR_IS_SET(backgroundRgb)
             ? TerminalColor_over(backgroundRgb, SEMICOLON_V2_DEVICE_BG)
             : TERMINAL_COLOR_DEFAULT;
@@ -196,9 +197,9 @@ static bool SemicolonV2_setMouseReporting(bool isEnabled) {
 }
 
 static bool SemicolonV2_readMouseSuffix(TerminalInput *terminalInput, bool isSgrMode) {
-    static const char *sgrPrefix = "\x1b[<";
-    static const char *x10Prefix = "\x1b[M";
-    const char *prefixString = isSgrMode ? sgrPrefix : x10Prefix;
+    static const utf8 *sgrPrefix = "\x1b[<";
+    static const utf8 *x10Prefix = "\x1b[M";
+    const utf8 *prefixString = isSgrMode ? sgrPrefix : x10Prefix;
     for (bytes byteIndex = 0u; prefixString[byteIndex] != '\0'; ++byteIndex)
         (discard) TerminalInput_feed(terminalInput, (u8) prefixString[byteIndex]);
 
@@ -271,18 +272,18 @@ static bool SemicolonV2_renderInteractiveFrame(SemicolonState *semicolonState, T
     return presentResult.ok;
 }
 
-static bool SemicolonV2_firstFileIn(const char *rootDirectory, char *destinationBuffer, bytes destinationCapacity) {
+static bool SemicolonV2_firstFileIn(const utf8 *rootDirectory, utf8 *destinationBuffer, bytes destinationCapacity) {
     DIR *dirHandle = opendir(rootDirectory);
     if (dirHandle == nullptr)
         return false;
-    char bestFileName[256];
+    utf8 bestFileName[256];
     bestFileName[0] = '\0';
     struct dirent *dirItem = nullptr;
     while ((dirItem = readdir(dirHandle)) != nullptr) {
         struct dirent entry = *dirItem;
         if (entry.d_name[0] == '.' || strlen(entry.d_name) >= sizeof bestFileName)
             continue;
-        char childPath[SEMICOLON_V2_MAX_PATH];
+        utf8 childPath[SEMICOLON_V2_MAX_PATH];
         (discard) snprintf(childPath, sizeof childPath, "%s/%s", rootDirectory, entry.d_name);
         struct stat fileStat;
         if (stat(childPath, &fileStat) != 0 || !S_ISREG(fileStat.st_mode))
@@ -297,7 +298,7 @@ static bool SemicolonV2_firstFileIn(const char *rootDirectory, char *destination
     return true;
 }
 
-static bool SemicolonV2_parseHexColor(const char *hexString, u32 *outColor) {
+static bool SemicolonV2_parseHexColor(const utf8 *hexString, u32 *outColor) {
     if (hexString == nullptr || *hexString == '\0')
         return false;
     if (*hexString == '#')
@@ -322,15 +323,15 @@ static bool SemicolonV2_parseHexColor(const char *hexString, u32 *outColor) {
     return true;
 }
 
-i32 main(i32 argumentCount, char **argumentVector) {
+i32 main(i32 argumentCount, utf8 **argumentVector) {
     (discard) setlocale(LC_CTYPE, "");
 
     bool isDumpModeRequested = false;
     bool isFileExplicitlyGiven = false;
     bytes requestedDumpWidth = 103u;
     bytes requestedDumpHeight = 23u;
-    char targetRootDirectory[SEMICOLON_V2_MAX_PATH];
-    char targetFilePath[SEMICOLON_V2_MAX_PATH];
+    utf8 targetRootDirectory[SEMICOLON_V2_MAX_PATH];
+    utf8 targetFilePath[SEMICOLON_V2_MAX_PATH];
     targetRootDirectory[0] = '\0';
     targetFilePath[0] = '\0';
 
@@ -338,8 +339,8 @@ i32 main(i32 argumentCount, char **argumentVector) {
     u32 parsedAccentColor = SEMICOLON_V2_ACCENT;
 
     for (i32 argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
-        const char *currentArgument = argumentVector[argumentIndex];
-        if (strcmp(currentArgument, "--help") == 0) {
+        const utf8 *currentArgument = argumentVector[argumentIndex];
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--help"))) {
             puts("smc2 [--dump [WxH]] [--file PATH] [--root PATH] [--icons MODE] [--accent HEX] [--help]");
             puts("  --dump [WxH]  print one frame as plain text to stdout and exit");
             puts("  --file PATH   open file in editor pane");
@@ -349,12 +350,12 @@ i32 main(i32 argumentCount, char **argumentVector) {
             puts("  --help        display this help text and exit");
             return 0;
         }
-        if (strcmp(currentArgument, "--dump") == 0) {
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--dump"))) {
             isDumpModeRequested = true;
-            if (argumentIndex + 1 < argumentCount && strchr(argumentVector[argumentIndex + 1], 'x') != nullptr) {
-                char *widthEndPointer = nullptr;
+            if (argumentIndex + 1 < argumentCount && CharSequence_findChar(CharSequence_cstr(argumentVector[argumentIndex + 1]), 'x') != SIZE_MAX) {
+                utf8 *widthEndPointer = nullptr;
                 i64 parsedWidth = strtol(argumentVector[++argumentIndex], &widthEndPointer, 10);
-                char *heightEndPointer = nullptr;
+                utf8 *heightEndPointer = nullptr;
                 i64 parsedHeight = widthEndPointer != nullptr ? strtol(widthEndPointer + 1, &heightEndPointer, 10) : 0;
                 if (parsedWidth > 0 && parsedHeight > 0) {
                     requestedDumpWidth = (bytes) parsedWidth;
@@ -363,21 +364,21 @@ i32 main(i32 argumentCount, char **argumentVector) {
             }
             continue;
         }
-        if (strcmp(currentArgument, "--root") == 0 && argumentIndex + 1 < argumentCount) {
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--root")) && argumentIndex + 1 < argumentCount) {
             (discard) snprintf(targetRootDirectory, sizeof targetRootDirectory, "%s", argumentVector[++argumentIndex]);
             continue;
         }
-        if (strcmp(currentArgument, "--file") == 0 && argumentIndex + 1 < argumentCount) {
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--file")) && argumentIndex + 1 < argumentCount) {
             (discard) snprintf(targetFilePath, sizeof targetFilePath, "%s", argumentVector[++argumentIndex]);
             isFileExplicitlyGiven = true;
             continue;
         }
-        if (strcmp(currentArgument, "--icons") == 0 && argumentIndex + 1 < argumentCount) {
-            const char *modeArgument = argumentVector[++argumentIndex];
-            isNerdIconsConfigured = (strcmp(modeArgument, "nerd") == 0);
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--icons")) && argumentIndex + 1 < argumentCount) {
+            const utf8 *modeArgument = argumentVector[++argumentIndex];
+            isNerdIconsConfigured = CharSequence_equals(CharSequence_cstr(modeArgument), CharSequence_cstr("nerd"));
             continue;
         }
-        if (strcmp(currentArgument, "--accent") == 0 && argumentIndex + 1 < argumentCount) {
+        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--accent")) && argumentIndex + 1 < argumentCount) {
             (discard) SemicolonV2_parseHexColor(argumentVector[++argumentIndex], &parsedAccentColor);
             continue;
         }
@@ -390,12 +391,12 @@ i32 main(i32 argumentCount, char **argumentVector) {
         }
     }
 
-    char resolvedRootPath[SEMICOLON_V2_MAX_PATH];
+    utf8 resolvedRootPath[SEMICOLON_V2_MAX_PATH];
     if (realpath(targetRootDirectory, resolvedRootPath) != nullptr) {
         (discard) snprintf(targetRootDirectory, sizeof targetRootDirectory, "%s", resolvedRootPath);
     }
 
-    SemicolonState *semicolonState = SemicolonState_create();
+    SemicolonState *semicolonState = SemicolonState();
     if (semicolonState == nullptr) {
         THROW("smc2: state allocation failure");
         return 1;
@@ -405,11 +406,10 @@ i32 main(i32 argumentCount, char **argumentVector) {
     SemicolonState_setNerdIcons(semicolonState, isNerdIconsConfigured);
     SemicolonState_setThemeAccentColor(semicolonState, parsedAccentColor);
 
-    // Restore persistent session info if available for this root
     SemicolonCache_load(semicolonState, targetRootDirectory);
 
     if (!isFileExplicitlyGiven) {
-        const char *cachedFilePath = SemicolonState_getOpenFilePath(semicolonState);
+        const utf8 *cachedFilePath = SemicolonState_getOpenFilePath(semicolonState);
         if (cachedFilePath[0] != '\0' && access(cachedFilePath, R_OK) == 0) {
             (discard) snprintf(targetFilePath, sizeof targetFilePath, "%s", cachedFilePath);
         } else if (!SemicolonV2_firstFileIn(targetRootDirectory, targetFilePath, sizeof targetFilePath)) {
@@ -419,10 +419,10 @@ i32 main(i32 argumentCount, char **argumentVector) {
         }
     }
 
-    char locationPathBuffer[SEMICOLON_V2_MAX_PATH];
-    const char *userHomeDirectory = getenv("HOME");
+    utf8 locationPathBuffer[SEMICOLON_V2_MAX_PATH];
+    const utf8 *userHomeDirectory = getenv("HOME");
     bytes homeLength = userHomeDirectory != nullptr ? strlen(userHomeDirectory) : 0u;
-    if (homeLength > 0u && strncmp(targetRootDirectory, userHomeDirectory, homeLength) == 0
+    if (homeLength > 0u && CharSequence_startsWith(CharSequence_cstr(targetRootDirectory), CharSequence_2(userHomeDirectory, homeLength))
         && (targetRootDirectory[homeLength] == '/' || targetRootDirectory[homeLength] == '\0')) {
         (discard) snprintf(locationPathBuffer, sizeof locationPathBuffer,
                         "~%s", targetRootDirectory + homeLength);
@@ -436,7 +436,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
     (discard) SemicolonCode_loadFile(semicolonState, targetFilePath);
     (discard) SemicolonRail_revealPath(semicolonState, targetFilePath);
 
-    // Phase 1: Build Objects (Single Object Factory Pattern Law)
     TerminalPanel *mainPanel = createMainPanel(semicolonState);
     if (mainPanel == nullptr) {
         SemicolonState_destroy(semicolonState);
@@ -446,7 +445,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
 
     i32 exitStatusCode = 0;
 
-    // Phase 3: Run Host Loop
     if (isDumpModeRequested) {
         SemicolonState_setTerminalDimensions(semicolonState, requestedDumpWidth, requestedDumpHeight);
 
@@ -459,10 +457,10 @@ i32 main(i32 argumentCount, char **argumentVector) {
         SemicolonFooter_updateClock(semicolonState);
 
         bytes planeCellCount = requestedDumpWidth * requestedDumpHeight;
-        u32 *dumpCells = (u32*) Memory_alloc(TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
-        u16 *dumpStyles = (u16*) Memory_alloc(TYPE_BYTE_ARRAY, planeCellCount * sizeof(u16));
-        u32 *dumpFg = (u32*) Memory_alloc(TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
-        u32 *dumpBg = (u32*) Memory_alloc(TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
+        u32 *dumpCells = (u32*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
+        u16 *dumpStyles = (u16*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, planeCellCount * sizeof(u16));
+        u32 *dumpFg = (u32*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
+        u32 *dumpBg = (u32*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, planeCellCount * sizeof(u32));
 
         if (dumpCells != nullptr && dumpStyles != nullptr && dumpFg != nullptr && dumpBg != nullptr) {
             TerminalCanvas dumpCanvas = TerminalCanvas(dumpCells, dumpStyles, dumpFg, dumpBg,
@@ -625,7 +623,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
                         break;
                     }
                     case TERMINAL_POINTER_PRESS: {
-                        // 1. Collapsed grip press
                         if (!SemicolonState_isRailVisible(semicolonState) && pointerEvent.x == 0u
                             && pointerEvent.y >= middleRowY - 1u && pointerEvent.y <= middleRowY + 1u) {
                             SemicolonState_setRailVisible(semicolonState, true);
@@ -637,7 +634,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
                             break;
                         }
 
-                        // 2. Divider seam press
                         if (SemicolonState_isRailVisible(semicolonState)
                             && (pointerEvent.x == seamColumn || pointerEvent.x + 1u == seamColumn || pointerEvent.x == seamColumn + 1u)
                             && pointerEvent.y > 0u && pointerEvent.y + 1u < SemicolonState_getTerminalHeight(semicolonState)) {
@@ -649,7 +645,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
                             break;
                         }
 
-                        // 3. Header tabs
                         if (pointerEvent.y == 0u) {
                             if (SemicolonState_isRailVisible(semicolonState) && pointerEvent.x < seamColumn) {
                                 TerminalTreeView *treeView = SemicolonState_getTreeView(semicolonState);
@@ -661,20 +656,17 @@ i32 main(i32 argumentCount, char **argumentVector) {
                             break;
                         }
 
-                        // 4. Rail folder tree rows
                         if (SemicolonState_isRailVisible(semicolonState) && pointerEvent.x < seamColumn
                             && pointerEvent.y >= 1u && pointerEvent.y <= SemicolonRail_visibleRows(SemicolonState_getTerminalHeight(semicolonState))) {
                             SemicolonRail_handlePointerClick(semicolonState, pointerEvent.y);
                             break;
                         }
 
-                        // 5. Action / mode chips in editor
                         if (pointerEvent.x >= seamColumn && (pointerEvent.y == 1u || pointerEvent.y == 2u)) {
                             if (SemicolonCode_handleActionClick(semicolonState, pointerEvent.x, pointerEvent.y))
                                 break;
                         }
 
-                        // 6. Breadcrumb in footer row
                         if (pointerEvent.y + 1u == SemicolonState_getTerminalHeight(semicolonState)) {
                             if (pointerEvent.x >= 12u && pointerEvent.x < 12u + 44u) {
                                 (discard) SemicolonRail_revealPath(semicolonState, SemicolonState_getOpenFilePath(semicolonState));
@@ -682,7 +674,6 @@ i32 main(i32 argumentCount, char **argumentVector) {
                             break;
                         }
 
-                        // 7. Markdown preview area (copy code button & clickable links)
                         if (SemicolonState_isMarkdownFile(semicolonState) && SemicolonState_isMarkdownPreview(semicolonState)) {
                             TerminalMarkdownView *markdownView = SemicolonState_getMarkdownView(semicolonState);
                             bytes terminalWidth = SemicolonState_getTerminalWidth(semicolonState);
@@ -698,7 +689,7 @@ i32 main(i32 argumentCount, char **argumentVector) {
                                     bytes documentCol = TerminalMarkdownView_rowScrollX(markdownView, documentRow) + (pointerEvent.x - contentX);
                                     TerminalMarkdownAction action = TerminalMarkdownView_actionAt(markdownView, documentRow, documentCol);
                                     if (action.kind == TERMINAL_MARKDOWN_ACTION_COPY_CODE) {
-                                        char *copyBuffer = (char*) Memory_alloc(TYPE_BYTE_ARRAY, 65536u);
+                                        utf8 *copyBuffer = (utf8*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, 65536u);
                                         if (copyBuffer != nullptr) {
                                             bytes bytesWritten = 0u;
                                             if (TerminalMarkdownView_copyBlock(markdownView, action.block, copyBuffer, 65536u, &bytesWritten) && bytesWritten > 0u) {
@@ -711,32 +702,33 @@ i32 main(i32 argumentCount, char **argumentVector) {
                                         }
                                         break;
                                     } else if (action.kind == TERMINAL_MARKDOWN_ACTION_LINK && action.target != nullptr && action.targetLength > 0u) {
-                                        char targetUrl[1024];
+                                        utf8 targetUrl[1024];
                                         bytes copyLength = action.targetLength < sizeof (targetUrl) - 1u ? action.targetLength : sizeof (targetUrl) - 1u;
                                         memcpy(targetUrl, action.target, copyLength);
                                         targetUrl[copyLength] = '\0';
-                                        bool isWebUrl = (strncmp(targetUrl, "http://", 7) == 0
-                                                         || strncmp(targetUrl, "https://", 8) == 0
-                                                         || strncmp(targetUrl, "mailto:", 7) == 0
-                                                         || strncmp(targetUrl, "ftp://", 6) == 0);
+                                        CharSequence targetUrlSeq = CharSequence_cstr(targetUrl);
+                                        bool isWebUrl = (CharSequence_hasPrefix(targetUrlSeq, "http://")
+                                                         || CharSequence_hasPrefix(targetUrlSeq, "https://")
+                                                         || CharSequence_hasPrefix(targetUrlSeq, "mailto:")
+                                                         || CharSequence_hasPrefix(targetUrlSeq, "ftp://"));
                                         if (isWebUrl) {
                                             (discard) Browser_open(targetUrl);
                                         } else {
-                                            const char *currentOpenFilePath = SemicolonState_getOpenFilePath(semicolonState);
-                                            char baseDirectory[PATH_MAX];
+                                            const utf8 *currentOpenFilePath = SemicolonState_getOpenFilePath(semicolonState);
+                                            utf8 baseDirectory[PATH_MAX];
                                             (discard) snprintf(baseDirectory, sizeof baseDirectory, "%s", currentOpenFilePath != nullptr ? currentOpenFilePath : ".");
-                                            char *lastSlashPointer = strrchr(baseDirectory, '/');
+                                            utf8 *lastSlashPointer = strrchr(baseDirectory, '/');
                                             if (lastSlashPointer != nullptr)
                                                 *lastSlashPointer = '\0';
                                             else
                                                 (discard) snprintf(baseDirectory, sizeof baseDirectory, ".");
-                                            char combinedPath[PATH_MAX * 2];
+                                            utf8 combinedPath[PATH_MAX * 2];
                                             if (targetUrl[0] == '/') {
                                                 (discard) snprintf(combinedPath, sizeof combinedPath, "%s", targetUrl);
                                             } else {
                                                 (discard) snprintf(combinedPath, sizeof combinedPath, "%s/%s", baseDirectory, targetUrl);
                                             }
-                                            char resolvedPath[PATH_MAX];
+                                            utf8 resolvedPath[PATH_MAX];
                                             if (realpath(combinedPath, resolvedPath) != nullptr) {
                                                 (discard) SemicolonState_openFile(semicolonState, resolvedPath);
                                             } else {
@@ -822,10 +814,8 @@ i32 main(i32 argumentCount, char **argumentVector) {
         (discard) delscreen(screenInstance);
     }
 
-    // Phase 4: Reverse Teardown
     TerminalPanel_free(mainPanel);
     SemicolonState_destroy(semicolonState);
 
-    // Phase 5: Arena reset last
     return exitStatusCode;
 }
