@@ -25,7 +25,7 @@ static MemoryArena *s_semicolonArena = nullptr;
 /** Lazily create and return Semicolon's page-pooled MemoryArena. */
 MemoryArena *Semicolon_arena() {
     if (s_semicolonArena == nullptr)
-        s_semicolonArena = MemoryArena_createPages(0);
+        s_semicolonArena = MemoryArena();
     return s_semicolonArena;
 }
 
