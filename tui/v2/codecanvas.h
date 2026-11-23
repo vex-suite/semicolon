@@ -9,7 +9,7 @@
 
 TerminalPanel *createCodePanel(SemicolonState *semicolonState);
 
-bool SemicolonCode_loadFile(SemicolonState *semicolonState, const char *filePath);
+bool SemicolonCode_loadFile(SemicolonState *semicolonState, const utf8 *filePath);
 fn SemicolonCode_syncVisibleRows(SemicolonState *semicolonState, bytes firstLineIndex,
                                    bytes leftColumnIndex, bytes visibleRowCount);
 fn SemicolonCode_paintSyntax(SemicolonState *semicolonState, TerminalCanvas *terminalCanvas,
@@ -19,7 +19,7 @@ fn SemicolonCode_paintCursor(SemicolonState *semicolonState, TerminalCanvas *ter
 fn SemicolonCode_paintMarkdownPreview(SemicolonState *semicolonState, TerminalCanvas *terminalCanvas);
 bytes SemicolonCode_visibleRows(bytes terminalHeight);
 bytes SemicolonCode_lineNumberWidth(bytes lineCount);
-bool SemicolonCode_isMarkdownFile(const char *fileName);
+bool SemicolonCode_isMarkdownFile(const utf8 *fileName);
 bool SemicolonCode_setMarkdownMode(SemicolonState *semicolonState, bool isPreviewMode);
 bool SemicolonCode_handleActionClick(SemicolonState *semicolonState, bytes clickX, bytes clickY);
 

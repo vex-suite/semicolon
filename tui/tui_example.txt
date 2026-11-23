@@ -119,7 +119,7 @@ bullets  ⁃ ‣ ⁍ ⁌ ※ ‼ ⁉ ⁇ ⁈
 
 ```
 quotes   “ ” ‘ ’ « » ‹ › „
-dashes   – — ‒ ― …
+dashes   –, ‒ ― …
 math     ± × ÷ ≈ ≠ ≤ ≥ ∞ √ ∑ ∏ ∫ ∂ ∆ ∇ ∈ ∉ ∀ ∃
 currency € £ ¥ ¢ ₿ ₹ ₽
 degrees  ° ′ ″ ℃ ℉
@@ -154,9 +154,9 @@ Up,⌃,U+2303,Up Arrowhead
 Two notes that matter for this workspace:
 
 - Cells in Determinant are **codepoints**, not bytes, so any of the above drops straight into `TerminalCanvas_glyph` / `TerminalRule` fields. The `CP_*` defines in `terminal_appearance.c` are just where the current presets spell their five or six glyphs.
-- The wide stuff (`★`, `⚡`, emoji) reports `wcwidth == 2`, so `TerminalCanvas_glyph` burns a continuation cell on it — fine for a badge, risky inside a 1-column rail.
+- The wide stuff (`★`, `⚡`, emoji) reports `wcwidth == 2`, so `TerminalCanvas_glyph` burns a continuation cell on it, fine for a badge, risky inside a 1-column rail.
 
-Want me to drop this in as a `terminal_glyph.h` table of named codepoint constants (a real snippet, not prose) alongside the existing rule presets? That's determinant's `src/terminal` tree — the sibling session `eb5d02cb` is editing it, so I'd coordinate with them first.
+Want me to drop this in as a `terminal_glyph.h` table of named codepoint constants (a real snippet, not prose) alongside the existing rule presets? That's determinant's `src/terminal` tree, the sibling session `eb5d02cb` is editing it, so I'd coordinate with them first.
 
  {} - json
  <> - html, xml, yaml, whatever

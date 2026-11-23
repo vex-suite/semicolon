@@ -9,11 +9,11 @@
 
 TerminalPanel *createRailPanel(SemicolonState *semicolonState);
 
-bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, const char *rootDirectory);
-bool SemicolonRail_revealPath(SemicolonState *semicolonState, const char *filePath);
+bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, const utf8 *rootDirectory);
+bool SemicolonRail_revealPath(SemicolonState *semicolonState, const utf8 *filePath);
 fn SemicolonRail_syncVisibleRows(SemicolonState *semicolonState, bytes visibleRowCount);
 fn SemicolonRail_paintColors(SemicolonState *semicolonState, TerminalCanvas *terminalCanvas);
-const char *SemicolonRail_getFileIcon(const char *fileName, bool isNerdIcons);
+const utf8 *SemicolonRail_getFileIcon(const utf8 *fileName, bool isNerdIcons);
 u32 SemicolonRail_getIconColor(u32 glyphCodepoint);
 bytes SemicolonRail_visibleRows(bytes terminalHeight);
 fn SemicolonRail_handlePointerClick(SemicolonState *semicolonState, bytes rowCoordinate);

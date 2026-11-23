@@ -19,8 +19,13 @@
 #define SEMICOLON_V2_RAIL_MIN_WIDTH 20u
 #define SEMICOLON_V2_GUTTER_MIN_WIDTH 1u
 
+typedef struct SemicolonDirEntry {
+    utf8 entryName[256];
+    bool isFolder;
+} SemicolonDirEntry;
+
 typedef struct SemicolonIgnorePattern {
-    char *patternText;
+    utf8 *patternText;
     bool isNegated;
     bool isDirectoryOnly;
     bool isAnchored;
@@ -28,18 +33,18 @@ typedef struct SemicolonIgnorePattern {
 } SemicolonIgnorePattern;
 
 typedef struct SemicolonRailEntry {
-    char entryLabel[256];
-    char entryPath[SEMICOLON_V2_MAX_PATH];
+    utf8 entryLabel[256];
+    utf8 entryPath[SEMICOLON_V2_MAX_PATH];
     TerminalTreeNodeId parentNodeId;
     bool isFolder;
     bool isLoaded;
 } SemicolonRailEntry;
 
 typedef struct SemicolonEditorTab {
-    char tabPath[SEMICOLON_V2_MAX_PATH];
-    char tabLabel[256];
-    char tabDisplay[256];
-    char tabShown[256];
+    utf8 tabPath[SEMICOLON_V2_MAX_PATH];
+    utf8 tabLabel[256];
+    utf8 tabDisplay[256];
+    utf8 tabShown[256];
     TerminalText *tabTextView;
     TerminalChildId tabChildId;
     bytes tabPixelX;
@@ -48,19 +53,19 @@ typedef struct SemicolonEditorTab {
 } SemicolonEditorTab;
 
 typedef struct SemicolonState {
-    // Project environment paths
-    char railRootDirectory[SEMICOLON_V2_MAX_PATH];
-    char railLocationPath[SEMICOLON_V2_MAX_PATH];
-    char openFilePath[SEMICOLON_V2_MAX_PATH];
+    /** Project environment paths */
+    utf8 railRootDirectory[SEMICOLON_V2_MAX_PATH];
+    utf8 railLocationPath[SEMICOLON_V2_MAX_PATH];
+    utf8 openFilePath[SEMICOLON_V2_MAX_PATH];
 
-    // Styling & mode configuration
+    /** Styling & mode configuration */
     u32 themeAccentColor;
     bool isNerdIcons;
     bool isDumpMode;
     bytes terminalWidth;
     bytes terminalHeight;
 
-    // Rail model
+    /** Rail model */
     TerminalTreeView *treeView;
     SemicolonRailEntry *railEntries;
     bytes railEntryCount;
@@ -74,16 +79,16 @@ typedef struct SemicolonState {
     bytes railColumnOffset;
     bytes railMaxColumn;
 
-    // Gitignore model
+    /** Gitignore model */
     SemicolonIgnorePattern *ignorePatterns;
     bytes ignorePatternCount;
     bytes ignorePatternCapacity;
     struct timespec ignoreFileModifiedTime;
     bool isIgnoreStatValid;
 
-    // File buffer & editor model
-    char openFileName[256];
-    char **fileLines;
+    /** File buffer & editor model */
+    utf8 openFileName[256];
+    utf8 **fileLines;
     bytes *fileLineLengths;
     bytes fileLineCount;
     bytes fileLineCapacity;
@@ -100,12 +105,12 @@ typedef struct SemicolonState {
     bool isMarkdownPreview;
     TerminalMarkdownView *markdownView;
 
-    // Editor tab strip
+    /** Editor tab strip */
     SemicolonEditorTab tabs[SEMICOLON_V2_MAX_TABS];
     bytes tabCount;
     bytes activeTabIndex;
 
-    // Layout panels (owned hierarchy)
+    /** Layout panels (owned hierarchy) */
     TerminalPanel *rootMainPanel;
     TerminalPanel *headerPanel;
     TerminalPanel *railPanel;
@@ -115,7 +120,7 @@ typedef struct SemicolonState {
     TerminalPanel *gutterSubPanel;
     TerminalPanel *actionSubPanel;
 
-    // Child identities inside container panels
+    /** Child identities inside container panels */
     TerminalChildId headerChildId;
     TerminalChildId railChildId;
     TerminalChildId codeChildId;
@@ -123,58 +128,59 @@ typedef struct SemicolonState {
     TerminalChildId gutterChildId;
     TerminalChildId headerProjectSpacerChildId;
 
-    // Header UI elements
+    /** Header UI elements */
     TerminalText *headerGripText;
     TerminalText *headerProjectSpacerText;
 
-    // Rail text widget pool
+    /** Rail text widget pool */
     TerminalText *railRowTexts[SEMICOLON_V2_MAX_ROWS];
-    char railRowBuffers[SEMICOLON_V2_MAX_ROWS][512];
+    utf8 railRowBuffers[SEMICOLON_V2_MAX_ROWS][512];
     bytes railRowCount;
 
-    // Editor & gutter text widget pool
+    /** Editor & gutter text widget pool */
     TerminalText *gutterRowTexts[SEMICOLON_V2_MAX_ROWS];
-    char gutterRowBuffers[SEMICOLON_V2_MAX_ROWS][32];
+    utf8 gutterRowBuffers[SEMICOLON_V2_MAX_ROWS][32];
     TerminalText *codeRowTexts[SEMICOLON_V2_MAX_ROWS];
     bytes codeRowCount;
 
-    // Action chip widgets
+    /** Action chip widgets */
     TerminalText *hintChipText;
     TerminalText *runChipText;
     TerminalText *codeModeChipText;
     TerminalText *previewModeChipText;
 
-    // Footer chip widgets
+    /** Footer chip widgets */
     TerminalText *codeModeBadgeText;
     TerminalText *agentsModeBadgeText;
     TerminalText *breadcrumbText;
-    char breadcrumbBuffer[512];
+    utf8 breadcrumbBuffer[512];
     TerminalText *encodingChipText;
     TerminalText *timeChipText;
-    char timeChipBuffer[32];
+    utf8 timeChipBuffer[32];
     TerminalText *lineChipText;
-    char lineChipBuffer[32];
+    utf8 lineChipBuffer[32];
     TerminalText *projectChipText;
-    char projectChipBuffer[64];
+    utf8 projectChipBuffer[64];
 
-    // Interaction & dragging state
+    /** Interaction & dragging state */
     bool isSplitterHovered;
     bool isSplitterDragging;
     i32 dragStartXCoordinate;
     bytes dragStartRailWidth;
 } SemicolonState;
 
-SemicolonState *SemicolonState_create();
+SemicolonState *SemicolonState_0();
+#define SemicolonState(...) CONSTRUCTOR_DISPATCH(SemicolonState, __VA_ARGS__)
 fn SemicolonState_destroy(SemicolonState *semicolonState);
-bool SemicolonState_openFile(SemicolonState *semicolonState, const char *filePath);
+bool SemicolonState_openFile(SemicolonState *semicolonState, const utf8 *filePath);
 bool SemicolonState_closeTab(SemicolonState *semicolonState, bytes tabIndex);
 bool SemicolonState_switchTab(SemicolonState *semicolonState, bytes tabIndex);
 
-// Session Cache (persisting state across runs)
-fn SemicolonCache_load(SemicolonState *semicolonState, const char *rootDirectory);
+/** Session Cache (persisting state across runs) */
+fn SemicolonCache_load(SemicolonState *semicolonState, const utf8 *rootDirectory);
 fn SemicolonCache_save(const SemicolonState *semicolonState);
 
-// Complete symmetric accessors and mutators (Java Law / Preferences 2.1)
+/** Complete symmetric accessors and mutators (Java Law / Preferences 2.1) */
 bytes SemicolonState_getTerminalWidth(const SemicolonState *semicolonState);
 bytes SemicolonState_getTerminalHeight(const SemicolonState *semicolonState);
 fn SemicolonState_setTerminalDimensions(SemicolonState *semicolonState, bytes terminalWidth, bytes terminalHeight);
@@ -217,334 +223,781 @@ fn SemicolonState_toggleMarkdownPreview(SemicolonState *semicolonState);
 bytes SemicolonState_getFileLineCount(const SemicolonState *semicolonState);
 bytes SemicolonState_getTabCount(const SemicolonState *semicolonState);
 bytes SemicolonState_getActiveTabIndex(const SemicolonState *semicolonState);
-const char *SemicolonState_getOpenFilePath(const SemicolonState *semicolonState);
-const char *SemicolonState_getOpenFileName(const SemicolonState *semicolonState);
-const char *SemicolonState_getRailRootDirectory(const SemicolonState *semicolonState);
-const char *SemicolonState_getRailLocationPath(const SemicolonState *semicolonState);
-fn SemicolonState_setRailLocationPath(SemicolonState *semicolonState, const char *locationPath);
+const utf8 *SemicolonState_getOpenFilePath(const SemicolonState *semicolonState);
+const utf8 *SemicolonState_getOpenFileName(const SemicolonState *semicolonState);
+const utf8 *SemicolonState_getRailRootDirectory(const SemicolonState *semicolonState);
+const utf8 *SemicolonState_getRailLocationPath(const SemicolonState *semicolonState);
+fn SemicolonState_setRailLocationPath(SemicolonState *semicolonState, const utf8 *locationPath);
 TerminalPanel *SemicolonState_getRootMainPanel(const SemicolonState *semicolonState);
 TerminalTreeView *SemicolonState_getTreeView(const SemicolonState *semicolonState);
 TerminalMarkdownView *SemicolonState_getMarkdownView(const SemicolonState *semicolonState);
 
-// General utility helpers
-bytes SemicolonUtil_cellsOf(const char *byteSpan, bytes byteLength);
-bytes SemicolonUtil_bytesForCells(const char *byteSpan, bytes byteLength, bytes cellTarget);
-fn SemicolonUtil_copyCellsEllipsis(const char *sourceString, bytes maximumCells,
-                                     char *destinationBuffer, bytes destinationCapacity);
-const char *SemicolonUtil_iconUtf8(u32 codepointValue);
+/** General utility helpers */
+bytes SemicolonUtil_cellsOf(const utf8 *byteSpan, bytes byteLength);
+bytes SemicolonUtil_bytesForCells(const utf8 *byteSpan, bytes byteLength, bytes cellTarget);
+fn SemicolonUtil_copyCellsEllipsis(const utf8 *sourceString, bytes maximumCells,
+                                     utf8 *destinationBuffer, bytes destinationCapacity);
+const utf8 *SemicolonUtil_iconUtf8(u32 codepointValue);
 
 ;;GETTER
-static inline u32 *TerminalCanvas_fgMut(TerminalCanvas *c) { return (*c).fg; }
+static inline u32 *TerminalCanvas_fgMut(TerminalCanvas *c)
+{
+    return (*c).fg;
+}
 ;;GETTER
-static inline u16 *TerminalCanvas_stylesMut(TerminalCanvas *c) { return (*c).styles; }
+static inline u16 *TerminalCanvas_stylesMut(TerminalCanvas *c)
+{
+    return (*c).styles;
+}
 ;;GETTER
-static inline bytes TerminalCanvas_x(const TerminalCanvas *c) { return (*c).x; }
+static inline bytes TerminalCanvas_x(const TerminalCanvas *c)
+{
+    return (*c).x;
+}
 ;;GETTER
-static inline bytes TerminalCanvas_y(const TerminalCanvas *c) { return (*c).y; }
+static inline bytes TerminalCanvas_y(const TerminalCanvas *c)
+{
+    return (*c).y;
+}
 ;;GETTER
-static inline bytes TerminalCanvas_gridWidth(const TerminalCanvas *c) { return (*c).gridWidth; }
+static inline bytes TerminalCanvas_gridWidth(const TerminalCanvas *c)
+{
+    return (*c).gridWidth;
+}
 
 ;;GETTER
-static inline char *SemicolonState_railRootDirMut(SemicolonState *s) { return (*s).railRootDirectory; }
+static inline utf8 *SemicolonState_railRootDirMut(SemicolonState *s)
+{
+    return (*s).railRootDirectory;
+}
 ;;GETTER
-static inline char *SemicolonState_railLocationMut(SemicolonState *s) { return (*s).railLocationPath; }
+static inline utf8 *SemicolonState_railLocationMut(SemicolonState *s)
+{
+    return (*s).railLocationPath;
+}
 ;;GETTER
-static inline char *SemicolonState_openFilePathMut(SemicolonState *s) { return (*s).openFilePath; }
+static inline utf8 *SemicolonState_openFilePathMut(SemicolonState *s)
+{
+    return (*s).openFilePath;
+}
 ;;GETTER
-static inline char *SemicolonState_openFileNameMut(SemicolonState *s) { return (*s).openFileName; }
+static inline utf8 *SemicolonState_openFileNameMut(SemicolonState *s)
+{
+    return (*s).openFileName;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawTerminalWidth(const SemicolonState *s) { return (*s).terminalWidth; }
+static inline bytes SemicolonState_rawTerminalWidth(const SemicolonState *s)
+{
+    return (*s).terminalWidth;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawTerminalHeight(const SemicolonState *s) { return (*s).terminalHeight; }
+static inline bytes SemicolonState_rawTerminalHeight(const SemicolonState *s)
+{
+    return (*s).terminalHeight;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawRailWidth(const SemicolonState *s) { return (*s).railPanelWidth; }
+static inline bytes SemicolonState_rawRailWidth(const SemicolonState *s)
+{
+    return (*s).railPanelWidth;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawRailRestoreWidth(const SemicolonState *s) { return (*s).railRestoreWidth; }
+static inline bytes SemicolonState_rawRailRestoreWidth(const SemicolonState *s)
+{
+    return (*s).railRestoreWidth;
+}
 ;;GETTER
-static inline bool SemicolonState_rawRailVisible(const SemicolonState *s) { return (*s).isRailVisible; }
+static inline bool SemicolonState_rawRailVisible(const SemicolonState *s)
+{
+    return (*s).isRailVisible;
+}
 ;;GETTER
-static inline bool SemicolonState_rawRailCustomized(const SemicolonState *s) { return (*s).isRailWidthCustomized; }
+static inline bool SemicolonState_rawRailCustomized(const SemicolonState *s)
+{
+    return (*s).isRailWidthCustomized;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsNerdIcons(const SemicolonState *s) { return (*s).isNerdIcons; }
+static inline bool SemicolonState_rawIsNerdIcons(const SemicolonState *s)
+{
+    return (*s).isNerdIcons;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsDumpMode(const SemicolonState *s) { return (*s).isDumpMode; }
+static inline bool SemicolonState_rawIsDumpMode(const SemicolonState *s)
+{
+    return (*s).isDumpMode;
+}
 ;;GETTER
-static inline u32 SemicolonState_rawThemeAccent(const SemicolonState *s) { return (*s).themeAccentColor; }
+static inline u32 SemicolonState_rawThemeAccent(const SemicolonState *s)
+{
+    return (*s).themeAccentColor;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsSplitterHovered(const SemicolonState *s) { return (*s).isSplitterHovered; }
+static inline bool SemicolonState_rawIsSplitterHovered(const SemicolonState *s)
+{
+    return (*s).isSplitterHovered;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsSplitterDragging(const SemicolonState *s) { return (*s).isSplitterDragging; }
+static inline bool SemicolonState_rawIsSplitterDragging(const SemicolonState *s)
+{
+    return (*s).isSplitterDragging;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setRawRailWidth(SemicolonState *s, bytes w) { (*s).railPanelWidth = w; }
+static inline fn SemicolonState_setRawRailWidth(SemicolonState *s, bytes w)
+{
+    (*s).railPanelWidth = w;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawRailRestoreWidth(SemicolonState *s, bytes w) { (*s).railRestoreWidth = w; }
+static inline fn SemicolonState_setRawRailRestoreWidth(SemicolonState *s, bytes w)
+{
+    (*s).railRestoreWidth = w;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawRailVisible(SemicolonState *s, bool v) { (*s).isRailVisible = v; }
+static inline fn SemicolonState_setRawRailVisible(SemicolonState *s, bool v)
+{
+    (*s).isRailVisible = v;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawTerminalWidth(SemicolonState *s, bytes w) { (*s).terminalWidth = w; }
+static inline fn SemicolonState_setRawTerminalWidth(SemicolonState *s, bytes w)
+{
+    (*s).terminalWidth = w;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawTerminalHeight(SemicolonState *s, bytes h) { (*s).terminalHeight = h; }
+static inline fn SemicolonState_setRawTerminalHeight(SemicolonState *s, bytes h)
+{
+    (*s).terminalHeight = h;
+}
 
 ;;GETTER
-static inline SemicolonRailEntry *SemicolonState_railEntriesMut(const SemicolonState *s) { return (*s).railEntries; }
+static inline SemicolonRailEntry *SemicolonState_railEntriesMut(const SemicolonState *s)
+{
+    return (*s).railEntries;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailEntries(SemicolonState *s, SemicolonRailEntry *e) { (*s).railEntries = e; }
+static inline fn SemicolonState_setRailEntries(SemicolonState *s, SemicolonRailEntry *e)
+{
+    (*s).railEntries = e;
+}
 ;;GETTER
-static inline bytes SemicolonState_railEntryCount(const SemicolonState *s) { return (*s).railEntryCount; }
+static inline bytes SemicolonState_railEntryCount(const SemicolonState *s)
+{
+    return (*s).railEntryCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailEntryCount(SemicolonState *s, bytes c) { (*s).railEntryCount = c; }
+static inline fn SemicolonState_setRailEntryCount(SemicolonState *s, bytes c)
+{
+    (*s).railEntryCount = c;
+}
 ;;GETTER
-static inline bytes SemicolonState_railEntryCapacity(const SemicolonState *s) { return (*s).railEntryCapacity; }
+static inline bytes SemicolonState_railEntryCapacity(const SemicolonState *s)
+{
+    return (*s).railEntryCapacity;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailEntryCapacity(SemicolonState *s, bytes c) { (*s).railEntryCapacity = c; }
+static inline fn SemicolonState_setRailEntryCapacity(SemicolonState *s, bytes c)
+{
+    (*s).railEntryCapacity = c;
+}
 ;;GETTER
-static inline TerminalTreeNodeId SemicolonState_railRootNodeId(const SemicolonState *s) { return (*s).railRootNodeId; }
+static inline TerminalTreeNodeId SemicolonState_railRootNodeId(const SemicolonState *s)
+{
+    return (*s).railRootNodeId;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailRootNodeId(SemicolonState *s, TerminalTreeNodeId id) { (*s).railRootNodeId = id; }
+static inline fn SemicolonState_setRailRootNodeId(SemicolonState *s, TerminalTreeNodeId id)
+{
+    (*s).railRootNodeId = id;
+}
 ;;SETTER
-static inline fn SemicolonState_setTreeView(SemicolonState *s, TerminalTreeView *tv) { (*s).treeView = tv; }
+static inline fn SemicolonState_setTreeView(SemicolonState *s, TerminalTreeView *tv)
+{
+    (*s).treeView = tv;
+}
 
 ;;GETTER
-static inline SemicolonIgnorePattern *SemicolonState_ignorePatternsMut(const SemicolonState *s) { return (*s).ignorePatterns; }
+static inline SemicolonIgnorePattern *SemicolonState_ignorePatternsMut(const SemicolonState *s)
+{
+    return (*s).ignorePatterns;
+}
 ;;SETTER
-static inline fn SemicolonState_setIgnorePatterns(SemicolonState *s, SemicolonIgnorePattern *p) { (*s).ignorePatterns = p; }
+static inline fn SemicolonState_setIgnorePatterns(SemicolonState *s, SemicolonIgnorePattern *p)
+{
+    (*s).ignorePatterns = p;
+}
 ;;GETTER
-static inline bytes SemicolonState_ignorePatternCount(const SemicolonState *s) { return (*s).ignorePatternCount; }
+static inline bytes SemicolonState_ignorePatternCount(const SemicolonState *s)
+{
+    return (*s).ignorePatternCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setIgnorePatternCount(SemicolonState *s, bytes c) { (*s).ignorePatternCount = c; }
+static inline fn SemicolonState_setIgnorePatternCount(SemicolonState *s, bytes c)
+{
+    (*s).ignorePatternCount = c;
+}
 ;;GETTER
-static inline bytes SemicolonState_ignorePatternCapacity(const SemicolonState *s) { return (*s).ignorePatternCapacity; }
+static inline bytes SemicolonState_ignorePatternCapacity(const SemicolonState *s)
+{
+    return (*s).ignorePatternCapacity;
+}
 ;;SETTER
-static inline fn SemicolonState_setIgnorePatternCapacity(SemicolonState *s, bytes c) { (*s).ignorePatternCapacity = c; }
+static inline fn SemicolonState_setIgnorePatternCapacity(SemicolonState *s, bytes c)
+{
+    (*s).ignorePatternCapacity = c;
+}
 ;;GETTER
-static inline bool SemicolonState_isIgnoreStatValid(const SemicolonState *s) { return (*s).isIgnoreStatValid; }
+static inline bool SemicolonState_isIgnoreStatValid(const SemicolonState *s)
+{
+    return (*s).isIgnoreStatValid;
+}
 ;;SETTER
-static inline fn SemicolonState_setIgnoreStatValid(SemicolonState *s, bool v) { (*s).isIgnoreStatValid = v; }
+static inline fn SemicolonState_setIgnoreStatValid(SemicolonState *s, bool v)
+{
+    (*s).isIgnoreStatValid = v;
+}
 
 ;;GETTER
-static inline char **SemicolonState_fileLinesMut(const SemicolonState *s) { return (*s).fileLines; }
+static inline utf8 **SemicolonState_fileLinesMut(const SemicolonState *s)
+{
+    return (*s).fileLines;
+}
 ;;SETTER
-static inline fn SemicolonState_setFileLines(SemicolonState *s, char **l) { (*s).fileLines = l; }
+static inline fn SemicolonState_setFileLines(SemicolonState *s, utf8 **l)
+{
+    (*s).fileLines = l;
+}
 ;;GETTER
-static inline bytes *SemicolonState_fileLineLengthsMut(const SemicolonState *s) { return (*s).fileLineLengths; }
+static inline bytes *SemicolonState_fileLineLengthsMut(const SemicolonState *s)
+{
+    return (*s).fileLineLengths;
+}
 ;;SETTER
-static inline fn SemicolonState_setFileLineLengths(SemicolonState *s, bytes *l) { (*s).fileLineLengths = l; }
+static inline fn SemicolonState_setFileLineLengths(SemicolonState *s, bytes *l)
+{
+    (*s).fileLineLengths = l;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawFileLineCount(const SemicolonState *s) { return (*s).fileLineCount; }
+static inline bytes SemicolonState_rawFileLineCount(const SemicolonState *s)
+{
+    return (*s).fileLineCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setFileLineCount(SemicolonState *s, bytes c) { (*s).fileLineCount = c; }
+static inline fn SemicolonState_setFileLineCount(SemicolonState *s, bytes c)
+{
+    (*s).fileLineCount = c;
+}
 ;;GETTER
-static inline bytes SemicolonState_fileLineCapacity(const SemicolonState *s) { return (*s).fileLineCapacity; }
+static inline bytes SemicolonState_fileLineCapacity(const SemicolonState *s)
+{
+    return (*s).fileLineCapacity;
+}
 ;;SETTER
-static inline fn SemicolonState_setFileLineCapacity(SemicolonState *s, bytes c) { (*s).fileLineCapacity = c; }
+static inline fn SemicolonState_setFileLineCapacity(SemicolonState *s, bytes c)
+{
+    (*s).fileLineCapacity = c;
+}
 ;;GETTER
-static inline bytes SemicolonState_cursorLineIndex(const SemicolonState *s) { return (*s).cursorLineIndex; }
+static inline bytes SemicolonState_cursorLineIndex(const SemicolonState *s)
+{
+    return (*s).cursorLineIndex;
+}
 ;;GETTER
-static inline bytes SemicolonState_cursorByteOffset(const SemicolonState *s) { return (*s).cursorByteOffset; }
+static inline bytes SemicolonState_cursorByteOffset(const SemicolonState *s)
+{
+    return (*s).cursorByteOffset;
+}
 ;;GETTER
-static inline bool SemicolonState_isCursorVisible(const SemicolonState *s) { return (*s).isCursorVisible; }
+static inline bool SemicolonState_isCursorVisible(const SemicolonState *s)
+{
+    return (*s).isCursorVisible;
+}
 ;;SETTER
-static inline fn SemicolonState_setIsCursorVisible(SemicolonState *s, bool v) { (*s).isCursorVisible = v; }
+static inline fn SemicolonState_setIsCursorVisible(SemicolonState *s, bool v)
+{
+    (*s).isCursorVisible = v;
+}
 ;;GETTER
-static inline bytes SemicolonState_editorScrollTop(const SemicolonState *s) { return (*s).editorScrollTop; }
+static inline bytes SemicolonState_editorScrollTop(const SemicolonState *s)
+{
+    return (*s).editorScrollTop;
+}
 ;;SETTER
-static inline fn SemicolonState_setEditorScrollTop(SemicolonState *s, bytes t) { (*s).editorScrollTop = t; }
+static inline fn SemicolonState_setEditorScrollTop(SemicolonState *s, bytes t)
+{
+    (*s).editorScrollTop = t;
+}
 ;;GETTER
-static inline bytes SemicolonState_editorScrollLeft(const SemicolonState *s) { return (*s).editorScrollLeft; }
+static inline bytes SemicolonState_editorScrollLeft(const SemicolonState *s)
+{
+    return (*s).editorScrollLeft;
+}
 ;;SETTER
-static inline fn SemicolonState_setEditorScrollLeft(SemicolonState *s, bytes l) { (*s).editorScrollLeft = l; }
+static inline fn SemicolonState_setEditorScrollLeft(SemicolonState *s, bytes l)
+{
+    (*s).editorScrollLeft = l;
+}
 ;;GETTER
-static inline bytes SemicolonState_lineNumberWidth(const SemicolonState *s) { return (*s).lineNumberWidth; }
+static inline bytes SemicolonState_lineNumberWidth(const SemicolonState *s)
+{
+    return (*s).lineNumberWidth;
+}
 ;;SETTER
-static inline fn SemicolonState_setLineNumberWidth(SemicolonState *s, bytes w) { (*s).lineNumberWidth = w; }
+static inline fn SemicolonState_setLineNumberWidth(SemicolonState *s, bytes w)
+{
+    (*s).lineNumberWidth = w;
+}
 ;;GETTER
-static inline SemicolonSyntax *SemicolonState_syntaxHighlighter(const SemicolonState *s) { return (*s).syntaxHighlighter; }
+static inline SemicolonSyntax *SemicolonState_syntaxHighlighter(const SemicolonState *s)
+{
+    return (*s).syntaxHighlighter;
+}
 ;;SETTER
-static inline fn SemicolonState_setSyntaxHighlighter(SemicolonState *s, SemicolonSyntax *sh) { (*s).syntaxHighlighter = sh; }
+static inline fn SemicolonState_setSyntaxHighlighter(SemicolonState *s, SemicolonSyntax *sh)
+{
+    (*s).syntaxHighlighter = sh;
+}
 ;;GETTER
-static inline bool SemicolonState_isSyntaxCurrent(const SemicolonState *s) { return (*s).isSyntaxCurrent; }
+static inline bool SemicolonState_isSyntaxCurrent(const SemicolonState *s)
+{
+    return (*s).isSyntaxCurrent;
+}
 ;;SETTER
-static inline fn SemicolonState_setSyntaxCurrent(SemicolonState *s, bool v) { (*s).isSyntaxCurrent = v; }
+static inline fn SemicolonState_setSyntaxCurrent(SemicolonState *s, bool v)
+{
+    (*s).isSyntaxCurrent = v;
+}
 ;;SETTER
-static inline fn SemicolonState_setIsMarkdownFile(SemicolonState *s, bool v) { (*s).isMarkdownFile = v; }
+static inline fn SemicolonState_setIsMarkdownFile(SemicolonState *s, bool v)
+{
+    (*s).isMarkdownFile = v;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsMarkdownFile(const SemicolonState *s) { return (*s).isMarkdownFile; }
+static inline bool SemicolonState_rawIsMarkdownFile(const SemicolonState *s)
+{
+    return (*s).isMarkdownFile;
+}
 ;;GETTER
-static inline bool SemicolonState_rawIsMarkdownPreview(const SemicolonState *s) { return (*s).isMarkdownPreview; }
+static inline bool SemicolonState_rawIsMarkdownPreview(const SemicolonState *s)
+{
+    return (*s).isMarkdownPreview;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawMarkdownPreview(SemicolonState *s, bool v) { (*s).isMarkdownPreview = v; }
+static inline fn SemicolonState_setRawMarkdownPreview(SemicolonState *s, bool v)
+{
+    (*s).isMarkdownPreview = v;
+}
 ;;SETTER
-static inline fn SemicolonState_setMarkdownView(SemicolonState *s, TerminalMarkdownView *mv) { (*s).markdownView = mv; }
+static inline fn SemicolonState_setMarkdownView(SemicolonState *s, TerminalMarkdownView *mv)
+{
+    (*s).markdownView = mv;
+}
 
 ;;GETTER
-static inline SemicolonEditorTab *SemicolonState_tabAt(SemicolonState *s, bytes i) { return &(*s).tabs[i]; }
+static inline SemicolonEditorTab *SemicolonState_tabAt(SemicolonState *s, bytes i)
+{
+    return &(*s).tabs[i];
+}
 ;;GETTER
-static inline bytes SemicolonState_rawTabCount(const SemicolonState *s) { return (*s).tabCount; }
+static inline bytes SemicolonState_rawTabCount(const SemicolonState *s)
+{
+    return (*s).tabCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawTabCount(SemicolonState *s, bytes c) { (*s).tabCount = c; }
+static inline fn SemicolonState_setRawTabCount(SemicolonState *s, bytes c)
+{
+    (*s).tabCount = c;
+}
 ;;GETTER
-static inline bytes SemicolonState_rawActiveTabIndex(const SemicolonState *s) { return (*s).activeTabIndex; }
+static inline bytes SemicolonState_rawActiveTabIndex(const SemicolonState *s)
+{
+    return (*s).activeTabIndex;
+}
 ;;SETTER
-static inline fn SemicolonState_setRawActiveTabIndex(SemicolonState *s, bytes i) { (*s).activeTabIndex = i; }
+static inline fn SemicolonState_setRawActiveTabIndex(SemicolonState *s, bytes i)
+{
+    (*s).activeTabIndex = i;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setRootMainPanel(SemicolonState *s, TerminalPanel *p) { (*s).rootMainPanel = p; }
+static inline fn SemicolonState_setRootMainPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).rootMainPanel = p;
+}
 ;;GETTER
-static inline TerminalPanel *SemicolonState_headerPanel(const SemicolonState *s) { return (*s).headerPanel; }
+static inline TerminalPanel *SemicolonState_headerPanel(const SemicolonState *s)
+{
+    return (*s).headerPanel;
+}
 ;;SETTER
-static inline fn SemicolonState_setHeaderPanel(SemicolonState *s, TerminalPanel *p) { (*s).headerPanel = p; }
+static inline fn SemicolonState_setHeaderPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).headerPanel = p;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailPanel(SemicolonState *s, TerminalPanel *p) { (*s).railPanel = p; }
+static inline fn SemicolonState_setRailPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).railPanel = p;
+}
 ;;SETTER
-static inline fn SemicolonState_setCodePanel(SemicolonState *s, TerminalPanel *p) { (*s).codePanel = p; }
+static inline fn SemicolonState_setCodePanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).codePanel = p;
+}
 ;;SETTER
-static inline fn SemicolonState_setFooterPanel(SemicolonState *s, TerminalPanel *p) { (*s).footerPanel = p; }
+static inline fn SemicolonState_setFooterPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).footerPanel = p;
+}
 ;;SETTER
-static inline fn SemicolonState_setEditorSubPanel(SemicolonState *s, TerminalPanel *p) { (*s).editorSubPanel = p; }
+static inline fn SemicolonState_setEditorSubPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).editorSubPanel = p;
+}
 ;;SETTER
-static inline fn SemicolonState_setGutterSubPanel(SemicolonState *s, TerminalPanel *p) { (*s).gutterSubPanel = p; }
+static inline fn SemicolonState_setGutterSubPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).gutterSubPanel = p;
+}
 ;;GETTER
-static inline TerminalPanel *SemicolonState_actionSubPanel(const SemicolonState *s) { return (*s).actionSubPanel; }
+static inline TerminalPanel *SemicolonState_actionSubPanel(const SemicolonState *s)
+{
+    return (*s).actionSubPanel;
+}
 ;;SETTER
-static inline fn SemicolonState_setActionSubPanel(SemicolonState *s, TerminalPanel *p) { (*s).actionSubPanel = p; }
+static inline fn SemicolonState_setActionSubPanel(SemicolonState *s, TerminalPanel *p)
+{
+    (*s).actionSubPanel = p;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setHeaderChildId(SemicolonState *s, TerminalChildId id) { (*s).headerChildId = id; }
+static inline fn SemicolonState_setHeaderChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).headerChildId = id;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonState_headerChildId(const SemicolonState *s) { return (*s).headerChildId; }
+static inline TerminalChildId SemicolonState_headerChildId(const SemicolonState *s)
+{
+    return (*s).headerChildId;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailChildId(SemicolonState *s, TerminalChildId id) { (*s).railChildId = id; }
+static inline fn SemicolonState_setRailChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).railChildId = id;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonState_railChildId(const SemicolonState *s) { return (*s).railChildId; }
+static inline TerminalChildId SemicolonState_railChildId(const SemicolonState *s)
+{
+    return (*s).railChildId;
+}
 ;;SETTER
-static inline fn SemicolonState_setCodeChildId(SemicolonState *s, TerminalChildId id) { (*s).codeChildId = id; }
+static inline fn SemicolonState_setCodeChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).codeChildId = id;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonState_codeChildId(const SemicolonState *s) { return (*s).codeChildId; }
+static inline TerminalChildId SemicolonState_codeChildId(const SemicolonState *s)
+{
+    return (*s).codeChildId;
+}
 ;;SETTER
-static inline fn SemicolonState_setFooterChildId(SemicolonState *s, TerminalChildId id) { (*s).footerChildId = id; }
+static inline fn SemicolonState_setFooterChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).footerChildId = id;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonState_footerChildId(const SemicolonState *s) { return (*s).footerChildId; }
+static inline TerminalChildId SemicolonState_footerChildId(const SemicolonState *s)
+{
+    return (*s).footerChildId;
+}
 ;;SETTER
-static inline fn SemicolonState_setGutterChildId(SemicolonState *s, TerminalChildId id) { (*s).gutterChildId = id; }
+static inline fn SemicolonState_setGutterChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).gutterChildId = id;
+}
 ;;SETTER
-static inline fn SemicolonState_setHeaderProjectSpacerChildId(SemicolonState *s, TerminalChildId id) { (*s).headerProjectSpacerChildId = id; }
+static inline fn SemicolonState_setHeaderProjectSpacerChildId(SemicolonState *s, TerminalChildId id)
+{
+    (*s).headerProjectSpacerChildId = id;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonState_headerProjectSpacerChildId(const SemicolonState *s) { return (*s).headerProjectSpacerChildId; }
+static inline TerminalChildId SemicolonState_headerProjectSpacerChildId(const SemicolonState *s)
+{
+    return (*s).headerProjectSpacerChildId;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setHeaderGripText(SemicolonState *s, TerminalText *t) { (*s).headerGripText = t; }
+static inline fn SemicolonState_setHeaderGripText(SemicolonState *s, TerminalText *t)
+{
+    (*s).headerGripText = t;
+}
 ;;SETTER
-static inline fn SemicolonState_setHeaderProjectSpacerText(SemicolonState *s, TerminalText *t) { (*s).headerProjectSpacerText = t; }
+static inline fn SemicolonState_setHeaderProjectSpacerText(SemicolonState *s, TerminalText *t)
+{
+    (*s).headerProjectSpacerText = t;
+}
 
 ;;GETTER
-static inline TerminalText *SemicolonState_railRowTextAt(const SemicolonState *s, bytes i) { return (*s).railRowTexts[i]; }
+static inline TerminalText *SemicolonState_railRowTextAt(const SemicolonState *s, bytes i)
+{
+    return (*s).railRowTexts[i];
+}
 ;;SETTER
-static inline fn SemicolonState_setRailRowTextAt(SemicolonState *s, bytes i, TerminalText *t) { (*s).railRowTexts[i] = t; }
+static inline fn SemicolonState_setRailRowTextAt(SemicolonState *s, bytes i, TerminalText *t)
+{
+    (*s).railRowTexts[i] = t;
+}
 ;;GETTER
-static inline char *SemicolonState_railRowBufferAt(SemicolonState *s, bytes i) { return (*s).railRowBuffers[i]; }
+static inline utf8 *SemicolonState_railRowBufferAt(SemicolonState *s, bytes i)
+{
+    return (*s).railRowBuffers[i];
+}
 ;;GETTER
-static inline bytes SemicolonState_railRowCount(const SemicolonState *s) { return (*s).railRowCount; }
+static inline bytes SemicolonState_railRowCount(const SemicolonState *s)
+{
+    return (*s).railRowCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setRailRowCount(SemicolonState *s, bytes c) { (*s).railRowCount = c; }
+static inline fn SemicolonState_setRailRowCount(SemicolonState *s, bytes c)
+{
+    (*s).railRowCount = c;
+}
 
 ;;GETTER
-static inline TerminalText *SemicolonState_gutterRowTextAt(const SemicolonState *s, bytes i) { return (*s).gutterRowTexts[i]; }
+static inline TerminalText *SemicolonState_gutterRowTextAt(const SemicolonState *s, bytes i)
+{
+    return (*s).gutterRowTexts[i];
+}
 ;;SETTER
-static inline fn SemicolonState_setGutterRowTextAt(SemicolonState *s, bytes i, TerminalText *t) { (*s).gutterRowTexts[i] = t; }
+static inline fn SemicolonState_setGutterRowTextAt(SemicolonState *s, bytes i, TerminalText *t)
+{
+    (*s).gutterRowTexts[i] = t;
+}
 ;;GETTER
-static inline char *SemicolonState_gutterRowBufferAt(SemicolonState *s, bytes i) { return (*s).gutterRowBuffers[i]; }
+static inline utf8 *SemicolonState_gutterRowBufferAt(SemicolonState *s, bytes i)
+{
+    return (*s).gutterRowBuffers[i];
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_codeRowTextAt(const SemicolonState *s, bytes i) { return (*s).codeRowTexts[i]; }
+static inline TerminalText *SemicolonState_codeRowTextAt(const SemicolonState *s, bytes i)
+{
+    return (*s).codeRowTexts[i];
+}
 ;;SETTER
-static inline fn SemicolonState_setCodeRowTextAt(SemicolonState *s, bytes i, TerminalText *t) { (*s).codeRowTexts[i] = t; }
+static inline fn SemicolonState_setCodeRowTextAt(SemicolonState *s, bytes i, TerminalText *t)
+{
+    (*s).codeRowTexts[i] = t;
+}
 ;;GETTER
-static inline bytes SemicolonState_codeRowCount(const SemicolonState *s) { return (*s).codeRowCount; }
+static inline bytes SemicolonState_codeRowCount(const SemicolonState *s)
+{
+    return (*s).codeRowCount;
+}
 ;;SETTER
-static inline fn SemicolonState_setCodeRowCount(SemicolonState *s, bytes c) { (*s).codeRowCount = c; }
+static inline fn SemicolonState_setCodeRowCount(SemicolonState *s, bytes c)
+{
+    (*s).codeRowCount = c;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setHintChipText(SemicolonState *s, TerminalText *t) { (*s).hintChipText = t; }
+static inline fn SemicolonState_setHintChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).hintChipText = t;
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_codeModeChipText(const SemicolonState *s) { return (*s).codeModeChipText; }
+static inline TerminalText *SemicolonState_codeModeChipText(const SemicolonState *s)
+{
+    return (*s).codeModeChipText;
+}
 ;;SETTER
-static inline fn SemicolonState_setCodeModeChipText(SemicolonState *s, TerminalText *t) { (*s).codeModeChipText = t; }
+static inline fn SemicolonState_setCodeModeChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).codeModeChipText = t;
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_previewModeChipText(const SemicolonState *s) { return (*s).previewModeChipText; }
+static inline TerminalText *SemicolonState_previewModeChipText(const SemicolonState *s)
+{
+    return (*s).previewModeChipText;
+}
 ;;SETTER
-static inline fn SemicolonState_setPreviewModeChipText(SemicolonState *s, TerminalText *t) { (*s).previewModeChipText = t; }
+static inline fn SemicolonState_setPreviewModeChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).previewModeChipText = t;
+}
 
 ;;SETTER
-static inline fn SemicolonState_setCodeModeBadgeText(SemicolonState *s, TerminalText *t) { (*s).codeModeBadgeText = t; }
+static inline fn SemicolonState_setCodeModeBadgeText(SemicolonState *s, TerminalText *t)
+{
+    (*s).codeModeBadgeText = t;
+}
 ;;SETTER
-static inline fn SemicolonState_setAgentsModeBadgeText(SemicolonState *s, TerminalText *t) { (*s).agentsModeBadgeText = t; }
+static inline fn SemicolonState_setAgentsModeBadgeText(SemicolonState *s, TerminalText *t)
+{
+    (*s).agentsModeBadgeText = t;
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_breadcrumbText(const SemicolonState *s) { return (*s).breadcrumbText; }
+static inline TerminalText *SemicolonState_breadcrumbText(const SemicolonState *s)
+{
+    return (*s).breadcrumbText;
+}
 ;;SETTER
-static inline fn SemicolonState_setBreadcrumbText(SemicolonState *s, TerminalText *t) { (*s).breadcrumbText = t; }
+static inline fn SemicolonState_setBreadcrumbText(SemicolonState *s, TerminalText *t)
+{
+    (*s).breadcrumbText = t;
+}
 ;;GETTER
-static inline char *SemicolonState_breadcrumbBufferMut(SemicolonState *s) { return (*s).breadcrumbBuffer; }
+static inline utf8 *SemicolonState_breadcrumbBufferMut(SemicolonState *s)
+{
+    return (*s).breadcrumbBuffer;
+}
 ;;SETTER
-static inline fn SemicolonState_setEncodingChipText(SemicolonState *s, TerminalText *t) { (*s).encodingChipText = t; }
+static inline fn SemicolonState_setEncodingChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).encodingChipText = t;
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_timeChipText(const SemicolonState *s) { return (*s).timeChipText; }
+static inline TerminalText *SemicolonState_timeChipText(const SemicolonState *s)
+{
+    return (*s).timeChipText;
+}
 ;;SETTER
-static inline fn SemicolonState_setTimeChipText(SemicolonState *s, TerminalText *t) { (*s).timeChipText = t; }
+static inline fn SemicolonState_setTimeChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).timeChipText = t;
+}
 ;;GETTER
-static inline char *SemicolonState_timeChipBufferMut(SemicolonState *s) { return (*s).timeChipBuffer; }
+static inline utf8 *SemicolonState_timeChipBufferMut(SemicolonState *s)
+{
+    return (*s).timeChipBuffer;
+}
 ;;GETTER
-static inline TerminalText *SemicolonState_lineChipText(const SemicolonState *s) { return (*s).lineChipText; }
+static inline TerminalText *SemicolonState_lineChipText(const SemicolonState *s)
+{
+    return (*s).lineChipText;
+}
 ;;SETTER
-static inline fn SemicolonState_setLineChipText(SemicolonState *s, TerminalText *t) { (*s).lineChipText = t; }
+static inline fn SemicolonState_setLineChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).lineChipText = t;
+}
 ;;GETTER
-static inline char *SemicolonState_lineChipBufferMut(SemicolonState *s) { return (*s).lineChipBuffer; }
+static inline utf8 *SemicolonState_lineChipBufferMut(SemicolonState *s)
+{
+    return (*s).lineChipBuffer;
+}
 ;;SETTER
-static inline fn SemicolonState_setProjectChipText(SemicolonState *s, TerminalText *t) { (*s).projectChipText = t; }
+static inline fn SemicolonState_setProjectChipText(SemicolonState *s, TerminalText *t)
+{
+    (*s).projectChipText = t;
+}
 ;;GETTER
-static inline char *SemicolonState_projectChipBufferMut(SemicolonState *s) { return (*s).projectChipBuffer; }
+static inline utf8 *SemicolonState_projectChipBufferMut(SemicolonState *s)
+{
+    return (*s).projectChipBuffer;
+}
 
 ;;GETTER
-static inline char *SemicolonRailEntry_labelMut(SemicolonRailEntry *e) { return (*e).entryLabel; }
+static inline utf8 *SemicolonRailEntry_labelMut(SemicolonRailEntry *e)
+{
+    return (*e).entryLabel;
+}
 ;;GETTER
-static inline char *SemicolonRailEntry_pathMut(SemicolonRailEntry *e) { return (*e).entryPath; }
+static inline utf8 *SemicolonRailEntry_pathMut(SemicolonRailEntry *e)
+{
+    return (*e).entryPath;
+}
 ;;GETTER
-static inline TerminalTreeNodeId SemicolonRailEntry_parentNodeId(const SemicolonRailEntry *e) { return (*e).parentNodeId; }
+static inline TerminalTreeNodeId SemicolonRailEntry_parentNodeId(const SemicolonRailEntry *e)
+{
+    return (*e).parentNodeId;
+}
 ;;SETTER
-static inline fn SemicolonRailEntry_setParentNodeId(SemicolonRailEntry *e, TerminalTreeNodeId id) { (*e).parentNodeId = id; }
+static inline fn SemicolonRailEntry_setParentNodeId(SemicolonRailEntry *e, TerminalTreeNodeId id)
+{
+    (*e).parentNodeId = id;
+}
 ;;GETTER
-static inline bool SemicolonRailEntry_isFolder(const SemicolonRailEntry *e) { return (*e).isFolder; }
+static inline bool SemicolonRailEntry_isFolder(const SemicolonRailEntry *e)
+{
+    return (*e).isFolder;
+}
 ;;SETTER
-static inline fn SemicolonRailEntry_setIsFolder(SemicolonRailEntry *e, bool f) { (*e).isFolder = f; }
+static inline fn SemicolonRailEntry_setIsFolder(SemicolonRailEntry *e, bool f)
+{
+    (*e).isFolder = f;
+}
 ;;GETTER
-static inline bool SemicolonRailEntry_isLoaded(const SemicolonRailEntry *e) { return (*e).isLoaded; }
+static inline bool SemicolonRailEntry_isLoaded(const SemicolonRailEntry *e)
+{
+    return (*e).isLoaded;
+}
 ;;SETTER
-static inline fn SemicolonRailEntry_setIsLoaded(SemicolonRailEntry *e, bool l) { (*e).isLoaded = l; }
+static inline fn SemicolonRailEntry_setIsLoaded(SemicolonRailEntry *e, bool l)
+{
+    (*e).isLoaded = l;
+}
 
 ;;GETTER
-static inline char *SemicolonEditorTab_pathMut(SemicolonEditorTab *t) { return (*t).tabPath; }
+static inline utf8 *SemicolonEditorTab_pathMut(SemicolonEditorTab *t)
+{
+    return (*t).tabPath;
+}
 ;;GETTER
-static inline char *SemicolonEditorTab_labelMut(SemicolonEditorTab *t) { return (*t).tabLabel; }
+static inline utf8 *SemicolonEditorTab_labelMut(SemicolonEditorTab *t)
+{
+    return (*t).tabLabel;
+}
 ;;GETTER
-static inline char *SemicolonEditorTab_displayMut(SemicolonEditorTab *t) { return (*t).tabDisplay; }
+static inline utf8 *SemicolonEditorTab_displayMut(SemicolonEditorTab *t)
+{
+    return (*t).tabDisplay;
+}
 ;;GETTER
-static inline char *SemicolonEditorTab_shownMut(SemicolonEditorTab *t) { return (*t).tabShown; }
+static inline utf8 *SemicolonEditorTab_shownMut(SemicolonEditorTab *t)
+{
+    return (*t).tabShown;
+}
 ;;GETTER
-static inline TerminalText *SemicolonEditorTab_textView(const SemicolonEditorTab *t) { return (*t).tabTextView; }
+static inline TerminalText *SemicolonEditorTab_textView(const SemicolonEditorTab *t)
+{
+    return (*t).tabTextView;
+}
 ;;SETTER
-static inline fn SemicolonEditorTab_setTextView(SemicolonEditorTab *t, TerminalText *v) { (*t).tabTextView = v; }
+static inline fn SemicolonEditorTab_setTextView(SemicolonEditorTab *t, TerminalText *v)
+{
+    (*t).tabTextView = v;
+}
 ;;GETTER
-static inline TerminalChildId SemicolonEditorTab_childId(const SemicolonEditorTab *t) { return (*t).tabChildId; }
+static inline TerminalChildId SemicolonEditorTab_childId(const SemicolonEditorTab *t)
+{
+    return (*t).tabChildId;
+}
 ;;SETTER
-static inline fn SemicolonEditorTab_setChildId(SemicolonEditorTab *t, TerminalChildId id) { (*t).tabChildId = id; }
+static inline fn SemicolonEditorTab_setChildId(SemicolonEditorTab *t, TerminalChildId id)
+{
+    (*t).tabChildId = id;
+}
 ;;GETTER
-static inline bytes SemicolonEditorTab_pixelX(const SemicolonEditorTab *t) { return (*t).tabPixelX; }
+static inline bytes SemicolonEditorTab_pixelX(const SemicolonEditorTab *t)
+{
+    return (*t).tabPixelX;
+}
 ;;SETTER
-static inline fn SemicolonEditorTab_setPixelX(SemicolonEditorTab *t, bytes x) { (*t).tabPixelX = x; }
+static inline fn SemicolonEditorTab_setPixelX(SemicolonEditorTab *t, bytes x)
+{
+    (*t).tabPixelX = x;
+}
 ;;GETTER
-static inline bytes SemicolonEditorTab_pixelWidth(const SemicolonEditorTab *t) { return (*t).tabPixelWidth; }
+static inline bytes SemicolonEditorTab_pixelWidth(const SemicolonEditorTab *t)
+{
+    return (*t).tabPixelWidth;
+}
 ;;SETTER
-static inline fn SemicolonEditorTab_setPixelWidth(SemicolonEditorTab *t, bytes w) { (*t).tabPixelWidth = w; }
+static inline fn SemicolonEditorTab_setPixelWidth(SemicolonEditorTab *t, bytes w)
+{
+    (*t).tabPixelWidth = w;
+}
 ;;SETTER
-static inline fn SemicolonEditorTab_setPreviewMode(SemicolonEditorTab *t, bool p) { (*t).isPreviewMode = p; }
+static inline fn SemicolonEditorTab_setPreviewMode(SemicolonEditorTab *t, bool p)
+{
+    (*t).isPreviewMode = p;
+}
 
 #endif
