@@ -37,7 +37,7 @@
 #include <ncurses.h>
 #include "nio/semicolon_memory.h"
 #include "main/tui-main.h"
-#include "re/primitive/char_sequence.h"
+#include "re/primitive/vex-string.h"
 
 extern utf8 **environ;
 
@@ -119,7 +119,7 @@ extern utf8 **environ;
  *   FileText (the open document, one heap-owned NUL-terminated row per line):
  *     utf8 **lineStorage, owned editable UTF-8 rows.
  *     bytes length, serialized byte count including line endings.
- *     const utf8 **lines, borrowed aliases to rows for rendering and Markdown.
+ *     string *lines, borrowed aliases to rows for rendering and Markdown.
  *     bytes *lineLengths, UTF-8 bytes excluding line endings.
  *     bytes *lineCapacities, allocated bytes per row including NUL.
  *     u8 *lineEndings, NONE/LF/CRLF serialization marker per row.
@@ -134,7 +134,7 @@ extern utf8 **environ;
  *     SemicolonSyntax *syntax, owned copied C23 analysis, travels with the tab.
  *     bool syntaxPending, syntaxCurrent, refresh requested / matches live bytes.
  *     FileHistory history, bounded snapshot undo/redo, owned with this buffer.
- *   FileSnapshot (one owned document state): utf8 **lineStorage, const utf8 **lines,
+ *   FileSnapshot (one owned document state): utf8 **lineStorage, string *lines,
  *     bytes *lineLengths, *lineCapacities, u8 *lineEndings, full owned row
  *     copies; bytes lineCount/lineCapacity, exact snapshot geometry; bytes
  *     cursorLine/cursorByte, restored caret; u64 revision, document identity;
@@ -213,9 +213,9 @@ extern utf8 **environ;
  *   gRailColumn / gRailMaxColumn, bounded horizontal child-list viewport;
  *     the pinned project/location header never pans with child rows.
  *   bytes gActiveTabIndex, active tab identity in that stack.
- *   static const utf8 *fileIcon(const utf8 *name), exact build names, then folded
+ *   static string fileIcon(string name), exact build names, then folded
  *     extensions, then generic file; borrowed static UTF-8, no IO or allocation.
- *   static bool setIconMode(const utf8 *mode), admit nerd/plain or THROW and retain
+ *   static bool setIconMode(string mode), admit nerd/plain or THROW and retain
  *     the previous setting. Environment is read first; explicit CLI overrides it.
  *   static u32 iconColor(u32 glyph), fixed palette for icon glyphs only;
  *     names do not inherit it.
@@ -242,9 +242,9 @@ extern utf8 **environ;
  * Private helpers:
  *   static fn onSignal(i32)
  *   static fn initTextures()
- *   static bool fileLoad(FileText *, const utf8 *)
+ *   static bool fileLoad(FileText *, string )
  *   static fn fileFree(FileText *)
- *   static bool fileSave(FileText *, const utf8 *)   staged atomic replacement + conflict check
+ *   static bool fileSave(FileText *, string )   staged atomic replacement + conflict check
  *   static FileSnapshot fileSnapshot(const FileText *) / fn fileSnapshotFree(FileSnapshot *)
  *   static bool fileSnapshotStackReserve(...) / fn fileSnapshotStackPush/Clear/Free(...)
  *   static bool fileHistoryBegin/Commit/Cancel(...) / fn fileHistoryFree/Reset(...)
@@ -254,8 +254,8 @@ extern utf8 **environ;
  *   static bool fileReserveLines/fileAddLine/fileReserveLine(...)
  *   static bool fileInsertBytes/fileSplit/fileJoinPrevious/fileBackspace/fileDeleteForward(...)
  *   static fn fileMoveLeft/fileMoveRight/fileMoveVertical(...)
- *   static u64 monotonicNowNs() / bool autosave(FileText *, const utf8 *)
- *   static bool writeAll(i32, const utf8 *, bytes) / statMatches(stat, stat)
+ *   static u64 monotonicNowNs() / bool autosave(FileText *, string )
+ *   static bool writeAll(i32, string , bytes) / statMatches(stat, stat)
  *   static fn setSaveStatus(Scene *, const FileText *)
  *   static fn keepCursorVisible(FileText *, TerminalScrollGlide *, ...) / paintEditorCursor(...)
  *   static fn fileSyntaxRefresh(FileText *), cold pending snapshot replacement;
@@ -263,20 +263,20 @@ extern utf8 **environ;
  *   static fn paintEditorSyntax(canvas,file,scene,top,left), allocation-free
  *     byte-to-cell pen projection, then restore action chips above source ink.
  *   static bool editorKey(FileText *, i32)
- *   static fn editorKey(FileText *, i32) / autosave(FileText *, const utf8 *)
- *   static utf8 *workspaceRunSource(const utf8 *) / runBPath(bool)
+ *   static fn editorKey(FileText *, i32) / autosave(FileText *, string )
+ *   static utf8 *workspaceRunSource(string ) / runBPath(bool)
  *     select the workspace graph for canonical workspace C tests; other files
  *     keep the standalone b.sh adapter. Neither path executes before a Run click.
  *   static bool runSourceHasMain/runEligible/runStart(...) / fn runPoll/runStop/runPaint(...)
  *     admit a possible entry point, supervise bounded child output, then show it
  *     in a separate console tab; admission does not guarantee compilation.
- *   static TerminalText *chip(const utf8 *)
- *   static TerminalText *plain(const utf8 *, u32)
+ *   static TerminalText *chip(string )
+ *   static TerminalText *plain(string , u32)
  *   static bool putText(parent, text, anchor) / putPanel(parent, panel, anchor)
  *   static TerminalPanel *buildChromeRow() / buildStatusBar(Scene *, FileText *)
- *   static fn railBuild(const utf8 *)   the project as a tree, one level at a time
+ *   static fn railBuild(string )   the project as a tree, one level at a time
  *   static bool railReadChildren(id) / railRevealPath(path)
- *   static u32 fileSortGroup(const utf8 *) / i32 compareDirEntries(...)
+ *   static u32 fileSortGroup(string ) / i32 compareDirEntries(...)
  *   static fn railClick(y) / railScrollBy(rows)   the rail's pointer contract
  *   static fn sceneSyncRail(Scene *)   point the row pool at the visible rows
   *   static bool openFile(path, node)   swap the editor's file, not the scene
@@ -322,8 +322,8 @@ extern utf8 **environ;
  *   static TerminalPanel *buildCentre(Scene *, bytes)
  *   static fn sceneBuild(Scene *, FileText *, bytes)
  *   static fn sceneSyncRows(Scene *, const FileText *, bytes first, bytes left, bytes visible)
-  *   static bytes cellsOf/bytesForCells(const utf8 *, bytes, ...)  cell offsets
-  *   static const utf8 *fileIcon(const utf8 *) / u32 iconColor(u32)
+  *   static bytes cellsOf/bytesForCells(string , bytes, ...)  cell offsets
+  *   static string fileIcon(string ) / u32 iconColor(u32)
   *   static bytes railIndent(TerminalTreeRow, bytes)
   *   static fn paintRailColors(Scene *, TerminalCanvas *, bool, bytes, bytes)
  *   static bytes maxScrollTop/maxScrollLeft(clampScroll/applyScroll)
@@ -334,11 +334,11 @@ extern utf8 **environ;
  *   static fn sceneSetRailWidth(Scene *, bytes width)
  *   static fn resolveDeviceBackground()   what a fade fades TO
  *   static bool queryDeviceBackground(u32 *) / parseDeviceBackground
- *   static bool parsePackedHex(const utf8 *, u32 *)
- *   static i16 colorIndex(u32)   packed colour -> 256-cube/basic index
+ *   static bool parsePackedHex(string , u32 *)
+ *   static i16 colorIndex(u32)   packed colour  to  256-cube/basic index
  *   static fn presenterEnter/Leave/Forget/InvalidateFront()
  *     the host's cold device transaction and the front-mirror invalidation
- *   static fn presenterMessage(const utf8 *)  one plain line on a blank grid
+ *   static fn presenterMessage(string )  one plain line on a blank grid
  *   static bool blitRun(any , TerminalRun)   absolute ANSI: CUP + SGR + UTF-8
  *   static fn drawChrome(canvas, width, height, railWidth, markdownPreview,
  *     dividerHovered)  paint the single-column preview seam or the code-mode grip
@@ -526,7 +526,7 @@ extern utf8 **environ;
 #define TUI_PROBE_MS 120
 #define TUI_PROBE_BYTES 64
 static u32 gDeviceBg = TUI_DEVICE_BG_FALLBACK;
-static const utf8 *gDeviceBgSource = "the built-in fallback";
+static string gDeviceBgSource = "the built-in fallback";
 
 static volatile sig_atomic_t gQuit;
 static u32 gCells[TUI_MAX_W * TUI_MAX_H];
@@ -545,7 +545,7 @@ static utf8 gWarningText[256];
 static utf8 gWarningLabel[16];
 static utf8 gWarningLabelText[32];
 static utf8 gBreadcrumb[192];
-static const utf8 *gEmptyLine = "";
+static string gEmptyLine = "";
 /**
  * The editor starts one row below the header. A warning header occupies a second row
  * and pushes only the centre down; the rail stays exactly where it was.
@@ -566,7 +566,7 @@ static u32 gAccentColor = TERMINAL_RGB(0x7A, 0xC8, 0xFF);
  * nothing for Private Use glyphs, which blanked every catalog icon. The terminal
  * always speaks UTF-8, so the encoder does too.
  */
-static const utf8 *iconUtf8(u32 codepoint) {
+static string iconUtf8(u32 codepoint) {
     static utf8 glyph[8];
     bytes at = 0u;
 
@@ -589,23 +589,23 @@ static const utf8 *iconUtf8(u32 codepoint) {
  * One filename vocabulary for the rail and tabs. Nerd Fonts v3 BMP glyphs avoid
  * supplementary-plane wchar_t assumptions. Unknown types remain ordinary files.
  */
-static const utf8 *fileIcon(const utf8 *name) {
+static string fileIcon(string name) {
     if (!gNerdIcons)
         return "-";
     for (bytes i = 0; i < SEMICOLON_NAMED_ICON_COUNT; ++i)
         if (strcasecmp(name, SEMICOLON_NAMED_ICONS[i].name) == 0)
             return iconUtf8(SEMICOLON_NAMED_ICONS[i].glyph);
-    const utf8 *extension = strrchr(name, '.');
+    string extension = strrchr(name, '.');
     if (extension == nullptr)
         return "\uf15c";
-    const utf8 *suffix = extension[0] == '.' ? extension + 1 : extension;
+    string suffix = extension[0] == '.' ? extension + 1 : extension;
     for (bytes i = 0; i < SEMICOLON_ICON_CATALOG_COUNT; ++i) {
-        const utf8 *cursor = SEMICOLON_ICON_CATALOG[i].extensions;
+        string cursor = SEMICOLON_ICON_CATALOG[i].extensions;
         while (*cursor != '\0') {
             while (*cursor == ' ')
                 ++cursor;
-            bytes endIndex = CharSequence_findChar(CharSequence_cstr(cursor), ' ');
-            const utf8 *end = endIndex == SIZE_MAX ? nullptr : cursor + endIndex;
+            bytes endIndex = string_findChar(cursor, ' ');
+            string end = endIndex == SIZE_MAX ? nullptr : cursor + endIndex;
             bytes length = end == nullptr ? strlen(cursor) : (bytes) (end - cursor);
             if (strlen(suffix) == length && strncasecmp(cursor, suffix, length) == 0)
                 return iconUtf8(SEMICOLON_ICON_CATALOG[i].glyph);
@@ -615,10 +615,12 @@ static const utf8 *fileIcon(const utf8 *name) {
     return "\uf15c";
 }
 
+;;INTENTION("icon palette follows vex's requested language colours, not upstream nvim-web-devicons defaults")
 /**
- * INTENTIONAL(vex): the icon palette follows vex's requested language colours,
- * not upstream nvim-web-devicons defaults (notably Java, Python, C++, JSON and MD).
+ * Resolves the display RGBA colour for an icon glyph.
  * Defaults are presentation policy; icon glyph identity is independent of colour.
+ * @param glyph codepoint of the icon glyph
+ * @return packed RGBA colour
  */
 static u32 iconColor(u32 glyph) {
     for (bytes i = 0; i < SEMICOLON_NAMED_ICON_COUNT; ++i)
@@ -658,58 +660,48 @@ static u32 iconColor(u32 glyph) {
     }
 }
 
-static bool setIconMode(const utf8 *mode) {
-    CharSequence modeSeq = CharSequence_cstr(mode);
-    if (!CharSequence_equals(modeSeq, CharSequence_cstr("nerd")) && !CharSequence_equals(modeSeq, CharSequence_cstr("plain"))) {
+static bool setIconMode(string mode) {
+    string modeSeq = mode;
+    if (!string_equals(modeSeq, "nerd") && !string_equals(modeSeq, "plain")) {
         THROW("semicolon: icons must be nerd or plain");
         return false;
     }
-    gNerdIcons = CharSequence_equals(modeSeq, CharSequence_cstr("nerd"));
+    gNerdIcons = string_equals(modeSeq, "nerd");
     return true;
 }
 
 static i32 showIconCatalog() {
     (discard) setlocale(LC_ALL, "");
     puts("Semicolon supported icon catalog (Nerd Fonts glyphs; colors are RGB)");
-    printf("%-18s %-30s %-8s %s\n", "FORMAT", "EXTENSIONS", "GLYPH", "COLOR");
+    print("FORMAT ", "EXTENSIONS ", "GLYPH ", "COLOR");
     puts("--------------------------------------------------------------------------");
-    printf("%-18s %-30s \033[38;2;197;138;82m%lc\033[0m   #C58A52\n",
-           "Folder", "directories", (wchar_t) 0xf07b);
-    printf("%-18s %-30s \033[38;2;197;138;82m%lc\033[0m   #C58A52\n",
-           "Open folder", "expanded directories", (wchar_t) 0xf07c);
+    print("Folder ", "directories \033[38;2;197;138;82m", (utf8) ((wchar_t) 0xf07b), "\033[0m   #C58A52");
+    print("Open folder ", "expanded directories \033[38;2;197;138;82m", (utf8) ((wchar_t) 0xf07c), "\033[0m   #C58A52");
     for (bytes i = 0; i < SEMICOLON_ICON_CATALOG_COUNT; ++i) {
         SemicolonIconEntry entry = SEMICOLON_ICON_CATALOG[i];
         u32 red = (entry.color >> 16) & 0xffu;
         u32 green = (entry.color >> 8) & 0xffu;
         u32 blue = entry.color & 0xffu;
-        printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               entry.format, entry.extensions, red, green, blue,
-               (wchar_t) entry.glyph, entry.color);
+        print(entry.format, " ", entry.extensions, " \033[38;2;", red, ";", green, ";", blue, "m", (utf8) ((wchar_t) entry.glyph), "\033[0m   #", entry.color);
     }
     puts("\nSpecial filenames and workspace UI:");
     for (bytes i = 0; i < SEMICOLON_NAMED_ICON_COUNT; ++i) {
         SemicolonNamedIcon entry = SEMICOLON_NAMED_ICONS[i];
-        printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               entry.name, entry.description,
-               (entry.color >> 16) & 0xffu, (entry.color >> 8) & 0xffu,
-               entry.color & 0xffu, (wchar_t) entry.glyph, entry.color);
+        print(entry.name, " ", entry.description, " \033[38;2;", (entry.color >> 16) & 0xffu, ";", (entry.color >> 8) & 0xffu, ";", entry.color & 0xffu, "m", (utf8) ((wchar_t) entry.glyph), "\033[0m   #", entry.color);
     }
     puts("Unknown extensions use the generic file icon; fonts must provide these glyphs.");
     puts("\nIDE UI icon inventory (design vocabulary, not all implemented controls):");
     for (bytes i = 0; i < SEMICOLON_UI_ICON_COUNT; ++i) {
         SemicolonNamedIcon entry = SEMICOLON_UI_ICONS[i];
-        printf("%-18s %-30s \033[38;2;%u;%u;%um%lc\033[0m   #%06X\n",
-               entry.name, entry.description,
-               (entry.color >> 16) & 0xffu, (entry.color >> 8) & 0xffu,
-               entry.color & 0xffu, (wchar_t) entry.glyph, entry.color);
+        print(entry.name, " ", entry.description, " \033[38;2;", (entry.color >> 16) & 0xffu, ";", (entry.color >> 8) & 0xffu, ";", entry.color & 0xffu, "m", (utf8) ((wchar_t) entry.glyph), "\033[0m   #", entry.color);
     }
     return 0;
 }
 
-static bool isMarkdownFile(const utf8 *name) {
+static bool isMarkdownFile(string name) {
     if (name == nullptr)
         return false;
-    const utf8 *extension = strrchr(name, '.');
+    string extension = strrchr(name, '.');
     return extension != nullptr
         && (strcasecmp(extension, ".md") == 0 || strcasecmp(extension, ".markdown") == 0);
 }
@@ -735,12 +727,12 @@ static inline fn FileSnapshot_setLineStorage(FileSnapshot *s, utf8 **v)
     (*s).lineStorage = v;
 }
 ;;GETTER
-static inline const utf8 **FileSnapshot_linesMut(const FileSnapshot *s)
+static inline string *FileSnapshot_linesMut(const FileSnapshot *s)
 {
     return (*s).lines;
 }
 ;;SETTER
-static inline fn FileSnapshot_setLines(FileSnapshot *s, const utf8 **v)
+static inline fn FileSnapshot_setLines(FileSnapshot *s, string *v)
 {
     (*s).lines = v;
 }
@@ -984,12 +976,12 @@ static inline fn FileText_setLength(FileText *f, bytes v)
     (*f).length = v;
 }
 ;;GETTER
-static inline const utf8 **FileText_linesMut(const FileText *f)
+static inline string *FileText_linesMut(const FileText *f)
 {
     return (*f).lines;
 }
 ;;SETTER
-static inline fn FileText_setLines(FileText *f, const utf8 **v)
+static inline fn FileText_setLines(FileText *f, string *v)
 {
     (*f).lines = v;
 }
@@ -1159,7 +1151,7 @@ static inline utf8 *FileText_nameMut(FileText *f)
     return (*f).name;
 }
 ;;GETTER
-static inline const utf8 *FileText_name(const FileText *f)
+static inline string FileText_name(const FileText *f)
 {
     return (*f).name;
 }
@@ -1217,7 +1209,7 @@ static inline utf8 *EditorTab_pathMut(EditorTab *t)
     return (*t).path;
 }
 ;;GETTER
-static inline const utf8 *EditorTab_path(const EditorTab *t)
+static inline string EditorTab_path(const EditorTab *t)
 {
     return (*t).path;
 }
@@ -1227,7 +1219,7 @@ static inline utf8 *EditorTab_labelMut(EditorTab *t)
     return (*t).label;
 }
 ;;GETTER
-static inline const utf8 *EditorTab_label(const EditorTab *t)
+static inline string EditorTab_label(const EditorTab *t)
 {
     return (*t).label;
 }
@@ -1769,7 +1761,7 @@ static inline utf8 *Scene_runTabTextMut(Scene *s)
     return (*s).runTabText;
 }
 ;;GETTER
-static inline const utf8 *Scene_runTabText(const Scene *s)
+static inline string Scene_runTabText(const Scene *s)
 {
     return (*s).runTabText;
 }
@@ -1779,7 +1771,7 @@ static inline utf8 *Scene_runTabShownMut(Scene *s)
     return (*s).runTabShown;
 }
 ;;GETTER
-static inline const utf8 *Scene_runTabShown(const Scene *s)
+static inline string Scene_runTabShown(const Scene *s)
 {
     return (*s).runTabShown;
 }
@@ -1889,7 +1881,7 @@ static inline utf8 *Scene_markdownNoticeMut(Scene *s)
     return (*s).markdownNotice;
 }
 ;;GETTER
-static inline const utf8 *Scene_markdownNotice(const Scene *s)
+static inline string Scene_markdownNotice(const Scene *s)
 {
     return (*s).markdownNotice;
 }
@@ -1911,15 +1903,15 @@ static bytes codeLeftColumn(bytes railWidth, bytes numberWidth);
 static bytes codeColumns(bytes railWidth, bytes numberWidth, i32 width);
 static bytes maxScrollTop(const FileText *file, bytes visible);
 static bytes maxScrollLeft(const FileText *file, bytes codeWidth);
-static const utf8 *projectRootName();
+static string projectRootName();
 static utf8 gOpenPath[1024];
-static bool parsePackedHex(const utf8 *text, u32 *color);
+static bool parsePackedHex(string text, u32 *color);
 static bool sceneSetMarkdownMode(Scene *scene, bool preview);
 static fn syncTabViews(Scene *scene);
 static fn tabScrollBy(bool forward);
-static bool runEligible(const utf8 *path, const FileText *file);
-static fn syncRunControls(Scene *scene, const utf8 *path, const FileText *file);
-static bool runStart(const utf8 *path, const FileText *file);
+static bool runEligible(string path, const FileText *file);
+static fn syncRunControls(Scene *scene, string path, const FileText *file);
+static bool runStart(string path, const FileText *file);
 static fn runPoll();
 static fn runStop();
 static fn runPaint(TerminalCanvas *canvas, const Scene *scene, bytes width, bytes height);
@@ -1929,9 +1921,9 @@ static fn runPaint(TerminalCanvas *canvas, const Scene *scene, bytes width, byte
  * transient hover, check and notice before those helpers exist in the translation unit.
  */
 static fn sceneMarkdownClearFeedback(Scene *scene);
-static fn sceneMarkdownSetNotice(Scene *scene, const utf8 *text);
+static fn sceneMarkdownSetNotice(Scene *scene, string text);
 /** Defined beside the scene builders; setSaveStatus reports a refused save through it. */
-static fn sceneSetWarning(Scene *scene, const utf8 *text, const utf8 *label);
+static fn sceneSetWarning(Scene *scene, string text, string label);
 static bool sceneSetRailVisible(Scene *scene, bool visible);
 static fn sceneSetGripHover(Scene *scene, bool hovered);
 
@@ -1960,17 +1952,17 @@ static fn sceneMarkdownSource(Scene *scene, const FileText *file) {
     }
     syncRunControls(scene, gOpenPath, file);
     if (Scene_codeMode(scene) != nullptr) {
-        const utf8 *code = Scene_markdownFile(scene) ? "[ Code]" : "";
+        string code = Scene_markdownFile(scene) ? "[ Code]" : "";
         (discard) TerminalText_setText(Scene_codeMode(scene), code, strlen(code));
     }
     if (Scene_previewMode(scene) != nullptr) {
-        const utf8 *preview = Scene_markdownFile(scene) ? "[ Preview]" : "";
+        string preview = Scene_markdownFile(scene) ? "[ Preview]" : "";
         (discard) TerminalText_setText(Scene_previewMode(scene), preview, strlen(preview));
     }
 }
 
 static fn setSaveStatus(Scene *scene, const FileText *file) {
-    const utf8 *root = projectRootName();
+    string root = projectRootName();
     (discard) snprintf(gProjectChip, sizeof gProjectChip, "[%s%s]", root,
                     FileText_saveFailed(file) ? "!" : FileText_dirty(file) ? "*" : "");
     if (Scene_projectChip(scene) != nullptr) {
@@ -1981,7 +1973,7 @@ static fn setSaveStatus(Scene *scene, const FileText *file) {
     }
     if (FileText_saveFailed(file) && !Scene_warningVisible(scene))
         sceneSetWarning(scene, "Save failed; changes are only in memory", "save");
-    else if (!FileText_saveFailed(file) && CharSequence_equals(CharSequence_cstr(gWarningLabel), CharSequence_cstr("save")))
+    else if (!FileText_saveFailed(file) && string_equals(gWarningLabel, "save"))
         sceneSetWarning(scene, "", "");
 }
 
@@ -2000,7 +1992,7 @@ static fn updateClock(Scene *scene) {
     utf8 text[16];
     (discard) snprintf(text, sizeof text, "[%02d:%02d:%02d]",
                     local.tm_hour, local.tm_min, local.tm_sec);
-    if (CharSequence_equals(CharSequence_cstr(text), CharSequence_cstr(gTimeChip)))
+    if (string_equals(text, gTimeChip))
         return;
     (discard) snprintf(gTimeChip, sizeof gTimeChip, "%s", text);
     (discard) TerminalText_setText(Scene_timeChip(scene), gTimeChip, strlen(gTimeChip));
@@ -2012,7 +2004,7 @@ static inline utf8 *RailEntry_labelMut(RailEntry *e)
     return (*e).label;
 }
 ;;GETTER
-static inline const utf8 *RailEntry_label(const RailEntry *e)
+static inline string RailEntry_label(const RailEntry *e)
 {
     return (*e).label;
 }
@@ -2022,7 +2014,7 @@ static inline utf8 *RailEntry_pathMut(RailEntry *e)
     return (*e).path;
 }
 ;;GETTER
-static inline const utf8 *RailEntry_path(const RailEntry *e)
+static inline string RailEntry_path(const RailEntry *e)
 {
     return (*e).path;
 }
@@ -2068,10 +2060,10 @@ static utf8 gRailLocation[PATH_MAX + 2u]; /** canonical location; ~/... when und
  * The project's display name: the last component of the root, never the whole path.
  * A root of "/" has no component, so it keeps the slash rather than becoming empty.
  */
-static const utf8 *projectRootName() {
+static string projectRootName() {
     if (gRailRoot[0] == '\0')
         return "project";
-    const utf8 *name = strrchr(gRailRoot, '/');
+    string name = strrchr(gRailRoot, '/');
     name = name == nullptr ? gRailRoot : name + 1u;
     return *name == '\0' ? "/" : name;
 }
@@ -2119,13 +2111,60 @@ static utf8 gRunStatus[64] = "not run";
 static utf8 gRunOutcome[64] = "not run";
 static u32 gRunEscapeState;
 
+static any tuiAlloc(bytes numBytes)
+{
+    return MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, numBytes);
+}
+
+static any tuiCalloc(bytes count, bytes elemSize)
+{
+    if (count == 0 || elemSize == 0)
+        return MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, 1u);
+
+    if (count > SIZE_MAX / elemSize)
+        return nullptr;
+
+    bytes total = count * elemSize;
+    any ptr = MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, total);
+    if (ptr != nullptr)
+        memset(ptr, 0, total);
+
+    return ptr;
+}
+
+static any tuiRealloc(any ptr, bytes numBytes)
+{
+    if (ptr == nullptr)
+        return MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, numBytes);
+
+    return MemoryArena_realloc(Semicolon_arena(), ptr, numBytes);
+}
+
+static fn tuiFree(any ptr)
+{
+    MemoryArena_free(Semicolon_arena(), ptr);
+}
+
+static utf8 *tuiDupString(string text)
+{
+    if (text == nullptr)
+        return nullptr;
+
+    bytes len = strlen(text);
+    utf8 *copy = (utf8*) tuiAlloc(len + 1u);
+    if (copy != nullptr)
+        memcpy(copy, text, len + 1u);
+
+    return copy;
+}
+
 static bool runSourceHasMain(const FileText *file) {
     if (file == nullptr || FileText_length(file) == SIZE_MAX)
         return false;
     if (FileText_lineCount(file) > SIZE_MAX - FileText_length(file) - 1u)
         return false;
     bytes sourceCapacity = FileText_length(file) + FileText_lineCount(file) + 1u;
-    utf8 *source = malloc(sourceCapacity);
+    utf8 *source = (utf8*) tuiAlloc(sourceCapacity);
     if (source == nullptr)
         return false;
     bytes used = 0u;
@@ -2203,41 +2242,41 @@ static bool runSourceHasMain(const FileText *file) {
             ++at;
         }
     }
-    free(source);
+    tuiFree(source);
     return found;
 }
 
-static bool runEligible(const utf8 *path, const FileText *file) {
+static bool runEligible(string path, const FileText *file) {
     if (path == nullptr || file == nullptr)
         return false;
-    const utf8 *extension = strrchr(path, '.');
+    string extension = strrchr(path, '.');
     if (extension == nullptr)
         return false;
-    CharSequence extSeq = CharSequence_cstr(extension);
-    if (CharSequence_equals(extSeq, CharSequence_cstr(".c")) || CharSequence_equals(extSeq, CharSequence_cstr(".m")))
+    string extSeq = extension;
+    if (string_equals(extSeq, ".c") || string_equals(extSeq, ".m"))
         return runSourceHasMain(file);
-    return CharSequence_equals(extSeq, CharSequence_cstr(".sh")) || CharSequence_equals(extSeq, CharSequence_cstr(".py"))
-        || CharSequence_equals(extSeq, CharSequence_cstr(".js")) || CharSequence_equals(extSeq, CharSequence_cstr(".mjs"))
-        || CharSequence_equals(extSeq, CharSequence_cstr(".cjs")) || CharSequence_equals(extSeq, CharSequence_cstr(".lua"))
-        || CharSequence_equals(extSeq, CharSequence_cstr(".php")) || CharSequence_equals(extSeq, CharSequence_cstr(".go"))
-        || CharSequence_equals(extSeq, CharSequence_cstr(".rs"));
+    return string_equals(extSeq, ".sh") || string_equals(extSeq, ".py")
+        || string_equals(extSeq, ".js") || string_equals(extSeq, ".mjs")
+        || string_equals(extSeq, ".cjs") || string_equals(extSeq, ".lua")
+        || string_equals(extSeq, ".php") || string_equals(extSeq, ".go")
+        || string_equals(extSeq, ".rs");
 }
 
-static fn syncRunControls(Scene *scene, const utf8 *path, const FileText *file) {
+static fn syncRunControls(Scene *scene, string path, const FileText *file) {
     if (scene == nullptr)
         return;
     gRunEligible = !Scene_markdownFile(scene) && runEligible(path, file);
     if (Scene_runHint(scene) == nullptr)
         return;
     bool running = gRunPid > 0;
-    const utf8 *hint = gRunEligible ? (running ? "■ stop" : "▶ run") : "";
+    string hint = gRunEligible ? (running ? "■ stop" : "▶ run") : "";
     (discard) TerminalText_setText(Scene_runHint(scene), hint, strlen(hint));
     (discard) TerminalText_setBrackets(Scene_runHint(scene), gRunEligible ? '[' : 0u,
                                     gRunEligible ? ']' : 0u);
     (discard) TerminalText_setForegroundColor(Scene_runHint(scene),
                                             running ? COL_ERROR : TERMINAL_RGB(0x70, 0xC9, 0x83));
     if (Scene_languageHints(scene) != nullptr) {
-        const utf8 *hintState = gNerdIcons ? "\uf071 off" : "! off";
+        string hintState = gNerdIcons ? "\uf071 off" : "! off";
         (discard) TerminalText_setText(Scene_languageHints(scene), hintState, strlen(hintState));
         (discard) TerminalText_setBrackets(Scene_languageHints(scene), '[', ']');
         (discard) TerminalText_setForegroundColor(Scene_languageHints(scene), COL_MUTED);
@@ -2250,49 +2289,48 @@ static fn syncRunControls(Scene *scene, const utf8 *path, const FileText *file) 
  * cannot accidentally select the graph by spelling alone. Other projects retain
  * the ordinary standalone adapter; a main() token is not dependency discovery.
  */
-static utf8 *workspaceRunSource(const utf8 *path) {
-    bytes markerIndex = CharSequence_find(CharSequence_cstr(__FILE__), CharSequence_cstr("/semicolon/main/tui-main.c"));
+static utf8 *workspaceRunSource(string path) {
+    bytes markerIndex = string_indexOf(__FILE__, "/semicolon/main/tui-main.c");
     if (path == nullptr || markerIndex == SIZE_MAX)
         return nullptr;
-    utf8 *source = realpath(path, nullptr);
-    if (source == nullptr)
+    utf8 resolved[PATH_MAX];
+    if (realpath(path, resolved) == nullptr)
         return nullptr;
     bytes rootLength = markerIndex;
-    bytes sourceLength = strlen(source);
+    bytes sourceLength = strlen(resolved);
     bool owned = sourceLength > rootLength + sizeof "/test/" - 1u
-              && CharSequence_startsWith(CharSequence_2(source, sourceLength), CharSequence_2(__FILE__, rootLength))
-              && CharSequence_hasPrefix(CharSequence_cstr(source + rootLength), "/test/");
+              && string_startsWith(resolved, __FILE__, rootLength)
+              && string_startsWith(resolved + rootLength, "/test/");
     if (owned)
-        return source;
-    free(source);
+        return tuiDupString(resolved);
     return nullptr;
 }
 
 static utf8 *runBPath(bool workspaceGraph) {
-    const utf8 *override = getenv("SEMICOLON_B_PATH");
+    string override = getenv("SEMICOLON_B_PATH");
     if (override != nullptr && *override != '\0')
-        return strdup(override);
-    bytes markerIndex = CharSequence_find(CharSequence_cstr(__FILE__), CharSequence_cstr("/semicolon/main/tui-main.c"));
+        return tuiDupString(override);
+    bytes markerIndex = string_indexOf(__FILE__, "/semicolon/main/tui-main.c");
     if (markerIndex != SIZE_MAX) {
         bytes workspaceLength = markerIndex;
-        const utf8 *tool = workspaceGraph ? "/tools/b.sh" : "/suite/personal/b.sh/b.sh";
+        string tool = workspaceGraph ? "/tools/b.sh" : "/suite/personal/b.sh/b.sh";
         bytes length = workspaceLength + strlen(tool) + 1u;
-        utf8 *path = malloc(length);
+        utf8 *path = (utf8*) tuiAlloc(length);
         if (path != nullptr) {
             (discard) snprintf(path, length, "%.*s%s", (i32) workspaceLength, __FILE__, tool);
             if (access(path, X_OK) == 0)
                 return path;
-            free(path);
+            tuiFree(path);
         }
     }
     if (workspaceGraph) {
         THROW("semicolon: workspace b.sh is unavailable; refusing standalone compilation");
         return nullptr;
     }
-    return strdup("b.sh");
+    return tuiDupString("b.sh");
 }
 
-static bool runStart(const utf8 *path, const FileText *file) {
+static bool runStart(string path, const FileText *file) {
     if (path == nullptr || file == nullptr || !runEligible(path, file))
         return false;
     if (gRunPid > 0 || gRunOutputFd >= 0) {
@@ -2318,7 +2356,7 @@ static bool runStart(const utf8 *path, const FileText *file) {
                           ? workspaceRunSource(path) : nullptr;
     utf8 *binary = runBPath(workspaceSource != nullptr);
     if (binary == nullptr) {
-        free(workspaceSource);
+        tuiFree(workspaceSource);
         (discard) close(nullInput);
         (discard) close(outputPipe[0]);
         (discard) close(outputPipe[1]);
@@ -2350,14 +2388,14 @@ static bool runStart(const utf8 *path, const FileText *file) {
 #endif
     pid_t child = -1;
     if (error == 0) {
-        if (CharSequence_findChar(CharSequence_cstr(binary), '/') != SIZE_MAX)
+        if (string_findChar(binary, '/') != SIZE_MAX)
             error = posix_spawn(&child, binary, &actions, nullptr, arguments, environ);
         else
             error = posix_spawnp(&child, binary, &actions, nullptr, arguments, environ);
     }
     (discard) posix_spawn_file_actions_destroy(&actions);
-    free(binary);
-    free(workspaceSource);
+    tuiFree(binary);
+    tuiFree(workspaceSource);
     (discard) close(nullInput);
     (discard) close(outputPipe[1]);
     if (error != 0) {
@@ -2384,7 +2422,7 @@ static bool runStart(const utf8 *path, const FileText *file) {
     gRunTabVisible = true;
     gRunSelected = true;
     gTabReveal = true;
-    const utf8 *name = strrchr(path, '/');
+    string name = strrchr(path, '/');
     name = name == nullptr ? path : name + 1u;
     (discard) snprintf(gRunLabel, sizeof gRunLabel, "%s", name);
     if (gScene != nullptr) {
@@ -2394,7 +2432,7 @@ static bool runStart(const utf8 *path, const FileText *file) {
     return true;
 }
 
-static fn runAppend(const utf8 *data, bytes length) {
+static fn runAppend(string data, bytes length) {
     for (bytes index = 0; index < length; ++index) {
         u8 byte = (u8) data[index];
         if (gRunEscapeState == 1u) {
@@ -2615,7 +2653,7 @@ static fn initTextures() {
  * Cells a byte span occupies, using the canvas's own locale-free width rule so a
  * wide glyph counts two and the horizontal offset lands on a cell boundary.
  */
-static bytes cellsOf(const utf8 *data, bytes length) {
+static bytes cellsOf(string data, bytes length) {
     bytes cells = 0;
     bytes at = 0;
     while (at < length) {
@@ -2635,7 +2673,7 @@ static bytes cellsOf(const utf8 *data, bytes length) {
  * Byte offset of a CELL offset inside a line. Cutting on a byte offset would split
  * a UTF-8 sequence in half and render two pieces of one glyph.
  */
-static bytes bytesForCells(const utf8 *data, bytes length, bytes cells) {
+static bytes bytesForCells(string data, bytes length, bytes cells) {
     bytes consumed = 0;
     bytes at = 0;
     while (at < length && consumed < cells) {
@@ -2656,13 +2694,13 @@ static fn fileSnapshotFree(FileSnapshot *snapshot) {
         return;
     if (FileSnapshot_lineStorageMut(snapshot) != nullptr) {
         for (bytes i = 0; i < FileSnapshot_lineCount(snapshot); ++i)
-            free(FileSnapshot_lineStorageMut(snapshot)[i]);
+            tuiFree(FileSnapshot_lineStorageMut(snapshot)[i]);
     }
-    free(FileSnapshot_lineStorageMut(snapshot));
-    free(FileSnapshot_linesMut(snapshot));
-    free(FileSnapshot_lineLengthsMut(snapshot));
-    free(FileSnapshot_lineCapacitiesMut(snapshot));
-    free(FileSnapshot_lineEndingsMut(snapshot));
+    tuiFree(FileSnapshot_lineStorageMut(snapshot));
+    tuiFree(FileSnapshot_linesMut(snapshot));
+    tuiFree(FileSnapshot_lineLengthsMut(snapshot));
+    tuiFree(FileSnapshot_lineCapacitiesMut(snapshot));
+    tuiFree(FileSnapshot_lineEndingsMut(snapshot));
     *snapshot = (FileSnapshot) {0};
 }
 
@@ -2679,11 +2717,11 @@ static FileSnapshot fileSnapshot(const FileText *file) {
     if (count > SIZE_MAX / sizeof(utf8*) || count > SIZE_MAX / sizeof(bytes)
         || count > SIZE_MAX / sizeof(u8))
         return snapshot;
-    snapshot.lineStorage = calloc(count, sizeof *snapshot.lineStorage);
-    snapshot.lines = malloc(count * sizeof *snapshot.lines);
-    snapshot.lineLengths = malloc(count * sizeof *snapshot.lineLengths);
-    snapshot.lineCapacities = malloc(count * sizeof *snapshot.lineCapacities);
-    snapshot.lineEndings = malloc(count * sizeof *snapshot.lineEndings);
+    snapshot.lineStorage = (utf8**) tuiCalloc(count, sizeof *snapshot.lineStorage);
+    snapshot.lines = (string*) tuiAlloc(count * sizeof *snapshot.lines);
+    snapshot.lineLengths = (bytes*) tuiAlloc(count * sizeof *snapshot.lineLengths);
+    snapshot.lineCapacities = (bytes*) tuiAlloc(count * sizeof *snapshot.lineCapacities);
+    snapshot.lineEndings = (u8*) tuiAlloc(count * sizeof *snapshot.lineEndings);
     if (snapshot.lineStorage == nullptr || snapshot.lines == nullptr
         || snapshot.lineLengths == nullptr || snapshot.lineCapacities == nullptr
         || snapshot.lineEndings == nullptr) {
@@ -2702,7 +2740,7 @@ static FileSnapshot fileSnapshot(const FileText *file) {
             fileSnapshotFree(&snapshot);
             return (FileSnapshot) {0};
         }
-        utf8 *copy = malloc(length + 1u);
+        utf8 *copy = (utf8*) tuiAlloc(length + 1u);
         if (copy == nullptr) {
             fileSnapshotFree(&snapshot);
             return (FileSnapshot) {0};
@@ -2732,7 +2770,7 @@ static fn fileSnapshotStackFree(FileSnapshotStack *stack) {
     if (stack == nullptr)
         return;
     fileSnapshotStackClear(stack);
-    free(FileSnapshotStack_itemsMut(stack));
+    tuiFree(FileSnapshotStack_itemsMut(stack));
     *stack = (FileSnapshotStack) {0};
 }
 
@@ -2747,7 +2785,7 @@ static bool fileSnapshotStackReserve(FileSnapshotStack *stack, bytes needed) {
     }
     if (next > SIZE_MAX / sizeof(FileSnapshot))
         return false;
-    FileSnapshot *grown = realloc(FileSnapshotStack_itemsMut(stack), next * sizeof *grown);
+    FileSnapshot *grown = (FileSnapshot*) tuiRealloc(FileSnapshotStack_itemsMut(stack), next * sizeof *grown);
     if (grown == nullptr)
         return false;
     FileSnapshotStack_setItems(stack, grown);
@@ -2839,12 +2877,12 @@ static fn fileHistoryCancel(FileText *file) {
 static fn fileFree(FileText *file) {
     SemicolonSyntax_free(FileText_syntax(file));
     for (bytes i = 0; i < FileText_lineCount(file); ++i)
-        free(FileText_lineStorageMut(file)[i]);
-    free(FileText_lineStorageMut(file));
-    free(FileText_linesMut(file));
-    free(FileText_lineLengthsMut(file));
-    free(FileText_lineCapacitiesMut(file));
-    free(FileText_lineEndingsMut(file));
+        tuiFree(FileText_lineStorageMut(file)[i]);
+    tuiFree(FileText_lineStorageMut(file));
+    tuiFree(FileText_linesMut(file));
+    tuiFree(FileText_lineLengthsMut(file));
+    tuiFree(FileText_lineCapacitiesMut(file));
+    tuiFree(FileText_lineEndingsMut(file));
     fileHistoryFree(FileText_historyMut(file));
     *file = (FileText) {0};
 }
@@ -2860,7 +2898,7 @@ static bool tabReserve(bytes needed) {
     }
     if (next > SIZE_MAX / sizeof(EditorTab))
         return false;
-    EditorTab *grown = realloc(gTabs, next * sizeof(EditorTab));
+    EditorTab *grown = (EditorTab*) tuiRealloc(gTabs, next * sizeof(EditorTab));
     if (grown == nullptr)
         return false;
     memset(grown + gTabCapacity, 0, (next - gTabCapacity) * sizeof(EditorTab));
@@ -2869,16 +2907,16 @@ static bool tabReserve(bytes needed) {
     return true;
 }
 
-static bytes tabIndexForPath(const utf8 *path) {
+static bytes tabIndexForPath(string path) {
     if (path == nullptr)
         return SIZE_MAX;
     for (bytes index = 0; index < gTabCount; ++index)
-        if (CharSequence_equals(CharSequence_cstr(gTabs[index].path), CharSequence_cstr(path)))
+        if (string_equals(gTabs[index].path, path))
             return index;
     return SIZE_MAX;
 }
 
-static bool tabAdmit(const utf8 *path, const utf8 *name) {
+static bool tabAdmit(string path, string name) {
     if (path == nullptr || name == nullptr || strlen(path) >= sizeof gTabs[0].path
         || strlen(name) >= sizeof gTabs[0].label || !tabReserve(gTabCount + 1u))
         return false;
@@ -2900,18 +2938,18 @@ static bool fileReserveLines(FileText *file, bytes needed) {
     }
     if (next > SIZE_MAX / sizeof(utf8*) || next > SIZE_MAX / sizeof(bytes))
         return false;
-    utf8 **storage = malloc(next * sizeof *storage);
-    const utf8 **lines = malloc(next * sizeof *lines);
-    bytes *lengths = malloc(next * sizeof *lengths);
-    bytes *capacities = malloc(next * sizeof *capacities);
-    u8 *endings = malloc(next * sizeof *endings);
+    utf8 **storage = (utf8**) tuiAlloc(next * sizeof *storage);
+    string *lines = (string*) tuiAlloc(next * sizeof *lines);
+    bytes *lengths = (bytes*) tuiAlloc(next * sizeof *lengths);
+    bytes *capacities = (bytes*) tuiAlloc(next * sizeof *capacities);
+    u8 *endings = (u8*) tuiAlloc(next * sizeof *endings);
     if (storage == nullptr || lines == nullptr || lengths == nullptr
         || capacities == nullptr || endings == nullptr) {
-        free(storage);
-        free(lines);
-        free(lengths);
-        free(capacities);
-        free(endings);
+        tuiFree(storage);
+        tuiFree(lines);
+        tuiFree(lengths);
+        tuiFree(capacities);
+        tuiFree(endings);
         return false;
     }
     if (FileText_lineCount(file) != 0) {
@@ -2921,11 +2959,11 @@ static bool fileReserveLines(FileText *file, bytes needed) {
         memcpy(capacities, FileText_lineCapacitiesMut(file), FileText_lineCount(file) * sizeof *capacities);
         memcpy(endings, FileText_lineEndingsMut(file), FileText_lineCount(file) * sizeof *endings);
     }
-    free(FileText_lineStorageMut(file));
-    free(FileText_linesMut(file));
-    free(FileText_lineLengthsMut(file));
-    free(FileText_lineCapacitiesMut(file));
-    free(FileText_lineEndingsMut(file));
+    tuiFree(FileText_lineStorageMut(file));
+    tuiFree(FileText_linesMut(file));
+    tuiFree(FileText_lineLengthsMut(file));
+    tuiFree(FileText_lineCapacitiesMut(file));
+    tuiFree(FileText_lineEndingsMut(file));
     FileText_setLineStorage(file, storage);
     FileText_setLines(file, lines);
     FileText_setLineLengths(file, lengths);
@@ -2935,10 +2973,10 @@ static bool fileReserveLines(FileText *file, bytes needed) {
     return true;
 }
 
-static bool fileAddLine(FileText *file, const utf8 *data, bytes length, u8 ending) {
+static bool fileAddLine(FileText *file, string data, bytes length, u8 ending) {
     if (length == SIZE_MAX || !fileReserveLines(file, FileText_lineCount(file) + 1u))
         return false;
-    utf8 *line = malloc(length + 1u);
+    utf8 *line = (utf8*) tuiAlloc(length + 1u);
     if (line == nullptr)
         return false;
     if (length != 0)
@@ -2959,10 +2997,10 @@ static bool fileAddLine(FileText *file, const utf8 *data, bytes length, u8 endin
  */
 static bool statMatches(const struct stat *left, const struct stat *right);
 
-static bool fileLoad(FileText *file, const utf8 *path) {
+static bool fileLoad(FileText *file, string path) {
     *file = (FileText) {0};
-    const utf8 *slash = strrchr(path, '/');
-    const utf8 *base = slash != nullptr ? slash + 1 : path;
+    string slash = strrchr(path, '/');
+    string base = slash != nullptr ? slash + 1 : path;
     (discard) snprintf(FileText_nameMut(file), sizeof ((FileText){0}).name, "%s", base);
     struct stat initial;
     if (lstat(path, &initial) != 0 || !S_ISREG(initial.st_mode))
@@ -2991,7 +3029,7 @@ static bool fileLoad(FileText *file, const utf8 *path) {
             }
             if (!readOk)
                 break;
-            utf8 *grown = realloc(data, next + 1u);
+            utf8 *grown = (utf8*) tuiRealloc(data, next + 1u);
             if (grown == nullptr) {
                 readOk = false;
                 break;
@@ -3009,7 +3047,7 @@ static bool fileLoad(FileText *file, const utf8 *path) {
     }
     i32 closeResult = fclose(handle);
     if (!readOk || closeResult != 0) {
-        free(data);
+        tuiFree(data);
         return false;
     }
     bytes start = 0;
@@ -3023,13 +3061,13 @@ static bool fileLoad(FileText *file, const utf8 *path) {
             ending = TUI_LINE_ENDING_CRLF;
         }
         if (!fileAddLine(file, data != nullptr ? data + start : "", end - start, ending)) {
-            free(data);
+            tuiFree(data);
             fileFree(file);
             return false;
         }
         start = at + 1u;
     }
-    free(data);
+    tuiFree(data);
     if (FileText_lineCount(file) == 0 && !fileAddLine(file, "", 0, TUI_LINE_ENDING_NONE)) {
         fileFree(file);
         return false;
@@ -3088,7 +3126,7 @@ static bool fileReserveLine(FileText *file, bytes line, bytes needed) {
             return false;
         next *= 2u;
     }
-    utf8 *grown = realloc(FileText_lineStorageMut(file)[line], next);
+    utf8 *grown = (utf8*) tuiRealloc(FileText_lineStorageMut(file)[line], next);
     if (grown == nullptr)
         return false;
     FileText_lineStorageMut(file)[line] = grown;
@@ -3124,12 +3162,12 @@ static fn fileHistoryRestore(FileText *file, FileSnapshot *snapshot) {
     if (file == nullptr || snapshot == nullptr || !FileSnapshot_valid(snapshot))
         return;
     for (bytes i = 0; i < FileText_lineCount(file); ++i)
-        free(FileText_lineStorageMut(file)[i]);
-    free(FileText_lineStorageMut(file));
-    free(FileText_linesMut(file));
-    free(FileText_lineLengthsMut(file));
-    free(FileText_lineCapacitiesMut(file));
-    free(FileText_lineEndingsMut(file));
+        tuiFree(FileText_lineStorageMut(file)[i]);
+    tuiFree(FileText_lineStorageMut(file));
+    tuiFree(FileText_linesMut(file));
+    tuiFree(FileText_lineLengthsMut(file));
+    tuiFree(FileText_lineCapacitiesMut(file));
+    tuiFree(FileText_lineEndingsMut(file));
     FileText_setLineStorage(file, FileSnapshot_lineStorageMut(snapshot));
     FileText_setLines(file, FileSnapshot_linesMut(snapshot));
     FileText_setLineLengths(file, FileSnapshot_lineLengthsMut(snapshot));
@@ -3212,7 +3250,7 @@ static fn fileRefreshEditedWidth(FileText *file, bytes line, bytes oldWidth) {
 }
 
 static bool fileInsertBytes(FileText *file, bytes line, bytes at,
-                            const utf8 *data, bytes count) {
+                            string data, bytes count) {
     if (line >= FileText_lineCount(file) || at > FileText_lineLengthsMut(file)[line]
         || count > SIZE_MAX - FileText_lineLengthsMut(file)[line])
         return false;
@@ -3265,7 +3303,7 @@ static bool fileSplit(FileText *file) {
         return false;
     bytes oldLength = FileText_lineLengthsMut(file)[line];
     bytes tailLength = oldLength - at;
-    utf8 *tail = malloc(tailLength + 1u);
+    utf8 *tail = (utf8*) tuiAlloc(tailLength + 1u);
     if (tail == nullptr)
         return false;
     memcpy(tail, FileText_lineStorageMut(file)[line] + at, tailLength);
@@ -3274,18 +3312,18 @@ static bool fileSplit(FileText *file) {
     u8 oldEnding = FileText_lineEndingsMut(file)[line];
     u8 newEnding = oldEnding == TUI_LINE_ENDING_NONE ? TUI_LINE_ENDING_LF : oldEnding;
     if (!fileReserveLines(file, FileText_lineCount(file) + 1u)) {
-        free(tail);
+        tuiFree(tail);
         return false;
     }
     if (oldLength - at + 1u > FileText_lineCapacitiesMut(file)[line]) {
-        free(tail);
+        tuiFree(tail);
         return false;
     }
     FileText_lineStorageMut(file)[line][at] = '\0';
     FileText_lineLengthsMut(file)[line] = at;
     FileText_lineEndingsMut(file)[line] = newEnding;
     if (!fileInsertRow(file, line + 1u, tail, tailLength, tailCapacity, oldEnding)) {
-        free(tail);
+        tuiFree(tail);
         return false;
     }
     FileText_setCursorLine(file, line + 1u);
@@ -3309,7 +3347,7 @@ static bool fileJoinPrevious(FileText *file) {
     memcpy(FileText_lineStorageMut(file)[previous] + prefix, FileText_lineStorageMut(file)[line], suffix + 1u);
     FileText_lineLengthsMut(file)[previous] = prefix + suffix;
     FileText_lineEndingsMut(file)[previous] = FileText_lineEndingsMut(file)[line];
-    free(FileText_lineStorageMut(file)[line]);
+    tuiFree(FileText_lineStorageMut(file)[line]);
     memmove(FileText_lineStorageMut(file) + line, FileText_lineStorageMut(file) + line + 1u,
             (FileText_lineCount(file) - line - 1u) * sizeof *FileText_lineStorageMut(file));
     memmove(FileText_linesMut(file) + line, FileText_linesMut(file) + line + 1u,
@@ -3330,7 +3368,7 @@ static bool fileJoinPrevious(FileText *file) {
     return true;
 }
 
-static bool writeAll(i32 descriptor, const utf8 *data, bytes length) {
+static bool writeAll(i32 descriptor, string data, bytes length) {
     bytes written = 0;
     while (written < length) {
         i64 count = write(descriptor, data + written, length - written);
@@ -3360,7 +3398,7 @@ static bool statMatches(const struct stat *left, const struct stat *right) {
         && statModified(left).tv_nsec == statModified(right).tv_nsec;
 }
 
-static bool fileSave(FileText *file, const utf8 *path) {
+static bool fileSave(FileText *file, string path) {
     if (file == nullptr || path == nullptr || path[0] == '\0' || !FileText_baselineValid(file))
         return false;
     struct stat current;
@@ -3423,7 +3461,7 @@ static bool fileSave(FileText *file, const utf8 *path) {
     return true;
 }
 
-static bytes previousScalar(const utf8 *text, bytes at) {
+static bytes previousScalar(string text, bytes at) {
     if (at == 0)
         return 0;
     --at;
@@ -3432,7 +3470,7 @@ static bytes previousScalar(const utf8 *text, bytes at) {
     return at;
 }
 
-static bytes nextScalar(const utf8 *text, bytes length, bytes at) {
+static bytes nextScalar(string text, bytes length, bytes at) {
     if (at >= length)
         return length;
     TerminalCanvasDecodedScalar decoded = TerminalCanvas_utf8Decode(text + at, length - at);
@@ -3477,7 +3515,7 @@ static bool fileDeleteForward(FileText *file) {
         memcpy(FileText_lineStorageMut(file)[line] + firstLength, FileText_lineStorageMut(file)[line + 1u], secondLength + 1u);
         FileText_lineLengthsMut(file)[line] = firstLength + secondLength;
         FileText_lineEndingsMut(file)[line] = FileText_lineEndingsMut(file)[line + 1u];
-        free(FileText_lineStorageMut(file)[line + 1u]);
+        tuiFree(FileText_lineStorageMut(file)[line + 1u]);
         memmove(FileText_lineStorageMut(file) + line + 1u, FileText_lineStorageMut(file) + line + 2u,
                 (FileText_lineCount(file) - line - 2u) * sizeof *FileText_lineStorageMut(file));
         memmove(FileText_linesMut(file) + line + 1u, FileText_linesMut(file) + line + 2u,
@@ -3543,7 +3581,7 @@ static fn fileMoveVertical(FileText *file, i32 delta) {
         FileText_setCursorByte(file, FileText_lineLengthsMut(file)[FileText_cursorLine(file)]);
 }
 
-static bool autosave(FileText *file, const utf8 *path) {
+static bool autosave(FileText *file, string path) {
     if (!FileText_dirty(file) || FileText_saveFailed(file))
         return true;
     u64 now = monotonicNowNs();
@@ -3558,7 +3596,7 @@ static bool autosave(FileText *file, const utf8 *path) {
 
 /** ---------------------------------------------------------------- scene */
 
-static TerminalText *chip(const utf8 *label) {
+static TerminalText *chip(string label) {
     TerminalText *text = TerminalText(label);
     if (text == nullptr)
         return nullptr;
@@ -3566,7 +3604,7 @@ static TerminalText *chip(const utf8 *label) {
     return text;
 }
 
-static TerminalText *plain(const utf8 *label, u32 color) {
+static TerminalText *plain(string label, u32 color) {
     TerminalText *text = TerminalText(label);
     if (text == nullptr)
         return nullptr;
@@ -3599,7 +3637,7 @@ static bool putPanel(TerminalPanel *parent, TerminalPanel *child, TerminalAnchor
  * Truncating on bytes would split a scalar; truncating silently would make a i16 name
  * indistinguishable from a clipped one, so the ellipsis is the contract.
  */
-static fn copyCellsEllipsis(const utf8 *source, bytes maxCells, utf8 *out, bytes size) {
+static fn copyCellsEllipsis(string source, bytes maxCells, utf8 *out, bytes size) {
     if (out == nullptr || size == 0u)
         return;
     if (source == nullptr) {
@@ -3665,7 +3703,7 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
         (discard) snprintf(EditorTab_displayMut(record), sizeof ((EditorTab){0}).display, "%s %s  \uf00d",
                         fileIcon(EditorTab_labelMut(record)), EditorTab_labelMut(record));
         (discard) snprintf(EditorTab_shownMut(record), sizeof ((EditorTab){0}).shown, "%s", EditorTab_displayMut(record));
-        const utf8 *shown = EditorTab_shownMut(record);
+        string shown = EditorTab_shownMut(record);
         TerminalText *tab = chip(shown);
         if (tab == nullptr) {
             TerminalPanel_free(bar);
@@ -3710,7 +3748,7 @@ static TerminalPanel *buildChromeRow(Scene *scene) {
  * Defined with the rest of the rail: the header names the file on screen, so it needs
  * the project root and the open path.
  */
-static fn breadcrumbFor(const utf8 *path, utf8 *out, bytes size);
+static fn breadcrumbFor(string path, utf8 *out, bytes size);
 
 static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 width) {
     TerminalPanel *bar = TerminalPanel();
@@ -3805,7 +3843,7 @@ static TerminalPanel *buildStatusBar(Scene *scene, const FileText *file, i32 wid
 
 
 ;;GETTER
-static inline const utf8 *DirEntry_name(const DirEntry *d)
+static inline string DirEntry_name(const DirEntry *d)
 {
     return (*d).name;
 }
@@ -3852,19 +3890,19 @@ static bool gIgnoreFromOpen;
 static utf8 gIgnorePath[1024];
 static u64 gOpenIgnoreHash;
 
-static bool visibleDotEntry(const utf8 *name, bool folder) {
-    CharSequence nameSeq = CharSequence_cstr(name);
-    return (folder && CharSequence_equals(nameSeq, CharSequence_cstr(".github")))
-        || (!folder && (CharSequence_equals(nameSeq, CharSequence_cstr(".gitignore")) || CharSequence_equals(nameSeq, CharSequence_cstr(".gitkeep"))));
+static bool visibleDotEntry(string name, bool folder) {
+    string nameSeq = name;
+    return (folder && string_equals(nameSeq, ".github"))
+        || (!folder && (string_equals(nameSeq, ".gitignore") || string_equals(nameSeq, ".gitkeep")));
 }
 
 static fn ignorePatternsClear() {
     for (bytes index = 0; index < gIgnorePatternCount; ++index)
-        free(gIgnorePatterns[index].text);
+        tuiFree(gIgnorePatterns[index].text);
     gIgnorePatternCount = 0u;
 }
 
-static bool ignorePatternAdd(const utf8 *line) {
+static bool ignorePatternAdd(string line) {
     while (*line == ' ' || *line == '\t')
         ++line;
     bytes length = strlen(line);
@@ -3891,13 +3929,13 @@ static bool ignorePatternAdd(const utf8 *line) {
         bytes next = gIgnorePatternCapacity == 0u ? 16u : gIgnorePatternCapacity * 2u;
         if (next < gIgnorePatternCapacity || next > SIZE_MAX / sizeof(IgnorePattern))
             return false;
-        IgnorePattern *grown = realloc(gIgnorePatterns, next * sizeof(IgnorePattern));
+        IgnorePattern *grown = (IgnorePattern*) tuiRealloc(gIgnorePatterns, next * sizeof(IgnorePattern));
         if (grown == nullptr)
             return false;
         gIgnorePatterns = grown;
         gIgnorePatternCapacity = next;
     }
-    utf8 *pattern = malloc(length - start + 1u);
+    utf8 *pattern = (utf8*) tuiAlloc(length - start + 1u);
     if (pattern == nullptr)
         return false;
     memcpy(pattern, line + start, length - start);
@@ -3913,14 +3951,14 @@ static fn ignorePatternsReload() {
     utf8 path[sizeof gIgnorePath];
     (discard) snprintf(path, sizeof path, "%s/.gitignore", gRailRoot);
     struct stat info;
-    if (gOpenFile != nullptr && CharSequence_equals(CharSequence_cstr(gOpenPath), CharSequence_cstr(path))) {
+    if (gOpenFile != nullptr && string_equals(gOpenPath, path)) {
         u64 hash = UINT64_C(1469598103934665603);
         for (bytes lineIndex = 0; lineIndex < FileText_lineCount(gOpenFile); ++lineIndex)
             for (bytes byte = 0; byte < FileText_lineLengthsMut(gOpenFile)[lineIndex]; ++byte) {
                 hash ^= (u8) FileText_linesMut(gOpenFile)[lineIndex][byte];
                 hash *= UINT64_C(1099511628211);
             }
-        if (!gIgnoreFromOpen || !CharSequence_equals(CharSequence_cstr(gIgnorePath), CharSequence_cstr(path)) || hash != gOpenIgnoreHash) {
+        if (!gIgnoreFromOpen || !string_equals(gIgnorePath, path) || hash != gOpenIgnoreHash) {
             ignorePatternsClear();
             (discard) snprintf(gIgnorePath, sizeof gIgnorePath, "%s", path);
             gIgnoreStatValid = true;
@@ -3932,10 +3970,10 @@ static fn ignorePatternsReload() {
         return;
     }
     bool exists = stat(path, &info) == 0 && S_ISREG(info.st_mode);
-    if ((exists && !gIgnoreFromOpen && gIgnoreStatValid && CharSequence_equals(CharSequence_cstr(path), CharSequence_cstr(gIgnorePath))
+    if ((exists && !gIgnoreFromOpen && gIgnoreStatValid && string_equals(path, gIgnorePath)
          && info.st_mtime == gIgnoreModified.tv_sec
          && statModified(&info).tv_nsec == gIgnoreModified.tv_nsec)
-        || (!exists && !gIgnoreStatValid && CharSequence_equals(CharSequence_cstr(path), CharSequence_cstr(gIgnorePath))))
+        || (!exists && !gIgnoreStatValid && string_equals(path, gIgnorePath)))
         return;
     ignorePatternsClear();
     gIgnoreFromOpen = false;
@@ -3948,24 +3986,58 @@ static fn ignorePatternsReload() {
     FILE *file = fopen(path, "rb");
     if (file == nullptr)
         return;
-    utf8 *line = nullptr;
-    bytes capacity = 0u;
-    while (getline(&line, &capacity, file) >= 0) {
-        bytes length = strlen(line);
-        while (length != 0u && (line[length - 1u] == '\n' || line[length - 1u] == '\r'))
-            line[--length] = '\0';
-        if (!ignorePatternAdd(line))
-            break;
+    bytes capacity = 256u;
+    utf8 *line = (utf8*) tuiAlloc(capacity);
+    if (line == nullptr) {
+        (discard) fclose(file);
+        return;
     }
-    free(line);
+    bytes length = 0u;
+    i32 ch = 0;
+    bool ok = true;
+    while ((ch = fgetc(file)) != EOF) {
+        if (ch == '\n') {
+            while (length != 0u && line[length - 1u] == '\r')
+                --length;
+            line[length] = '\0';
+            if (!ignorePatternAdd(line)) {
+                ok = false;
+                break;
+            }
+            length = 0u;
+            continue;
+        }
+        if (length + 1u >= capacity) {
+            if (capacity > SIZE_MAX / 2u) {
+                ok = false;
+                break;
+            }
+            bytes next = capacity * 2u;
+            utf8 *grown = (utf8*) tuiRealloc(line, next);
+            if (grown == nullptr) {
+                ok = false;
+                break;
+            }
+            line = grown;
+            capacity = next;
+        }
+        line[length++] = (utf8) ch;
+    }
+    if (ok && length != 0u) {
+        while (length != 0u && line[length - 1u] == '\r')
+            --length;
+        line[length] = '\0';
+        (discard) ignorePatternAdd(line);
+    }
+    tuiFree(line);
     (discard) fclose(file);
 }
 
-static bool ignorePatternMatches(const IgnorePattern *pattern, const utf8 *relative) {
+static bool ignorePatternMatches(const IgnorePattern *pattern, string relative) {
     if (IgnorePattern_directoryOnly(pattern)) {
-        const utf8 *slash = relative;
+        string slash = relative;
         for (;;) {
-            bytes slashIndex = CharSequence_findChar(CharSequence_cstr(slash), '/');
+            bytes slashIndex = string_findChar(slash, '/');
             if (slashIndex == SIZE_MAX)
                 break;
             slash += slashIndex;
@@ -3982,10 +4054,10 @@ static bool ignorePatternMatches(const IgnorePattern *pattern, const utf8 *relat
     }
     if (IgnorePattern_anchored(pattern) || IgnorePattern_hasSlash(pattern))
         return fnmatch(IgnorePattern_text(pattern), relative, FNM_PATHNAME) == 0;
-    const utf8 *at = relative;
+    string at = relative;
     while (*at != '\0') {
-        bytes slashIndex = CharSequence_findChar(CharSequence_cstr(at), '/');
-        const utf8 *slash = slashIndex == SIZE_MAX ? nullptr : at + slashIndex;
+        bytes slashIndex = string_findChar(at, '/');
+        string slash = slashIndex == SIZE_MAX ? nullptr : at + slashIndex;
         bytes length = slash == nullptr ? strlen(at) : (bytes) (slash - at);
         utf8 component[TUI_RAIL_TEXT];
         if (length < sizeof component) {
@@ -4002,27 +4074,27 @@ static bool ignorePatternMatches(const IgnorePattern *pattern, const utf8 *relat
 }
 
 static bool railEntryIgnored(const RailEntry *entry) {
-    if (entry == nullptr || CharSequence_equals(CharSequence_cstr(RailEntry_path(entry)), CharSequence_cstr(gRailRoot)))
+    if (entry == nullptr || string_equals(RailEntry_path(entry), gRailRoot))
         return false;
     bytes rootLength = strlen(gRailRoot);
-    if (!CharSequence_startsWith(CharSequence_cstr(RailEntry_path(entry)), CharSequence_2(gRailRoot, rootLength))
+    if (!string_startsWith(RailEntry_path(entry), gRailRoot, rootLength)
         || RailEntry_path(entry)[rootLength] != '/')
         return false;
-    const utf8 *relative = RailEntry_path(entry) + rootLength + 1u;
+    string relative = RailEntry_path(entry) + rootLength + 1u;
     bool ignored = false;
     for (bytes index = 0; index < gIgnorePatternCount; ++index) {
         IgnorePattern *pattern = &gIgnorePatterns[index];
         if (!ignorePatternMatches(pattern, relative))
             continue;
-        if (IgnorePattern_directoryOnly(pattern) && !RailEntry_folder(entry) && CharSequence_findChar(CharSequence_cstr(relative), '/') == SIZE_MAX)
+        if (IgnorePattern_directoryOnly(pattern) && !RailEntry_folder(entry) && string_findChar(relative, '/') == SIZE_MAX)
             continue;
         ignored = !IgnorePattern_negated(pattern);
     }
     return ignored;
 }
 
-static u32 fileSortGroup(const utf8 *name) {
-    const utf8 *extension = strrchr(name, '.');
+static u32 fileSortGroup(string name) {
+    string extension = strrchr(name, '.');
     if (extension != nullptr && strcasecmp(extension, ".c") == 0)
         return 0u;
     if (extension != nullptr && strcasecmp(extension, ".h") == 0)
@@ -4042,7 +4114,7 @@ static i32 compareDirEntries(const_any left, const_any right) {
             return groupA < groupB ? -1 : 1;
     }
     i32 folded = strcasecmp(DirEntry_name(a), DirEntry_name(b));
-    return folded != 0 ? folded : CharSequence_compare(CharSequence_cstr(DirEntry_name(a)), CharSequence_cstr(DirEntry_name(b)));
+    return folded != 0 ? folded : string_compare(DirEntry_name(a), DirEntry_name(b));
 }
 
 static RailEntry *railEntryFor(TerminalTreeNodeId id) {
@@ -4055,7 +4127,7 @@ static bool railReserveEntry() {
     if (gRailEntryCount < gRailEntryCapacity)
         return true;
     bytes next = gRailEntryCapacity == 0 ? 32u : gRailEntryCapacity * 2u;
-    RailEntry *grown = realloc(gRailEntries, next * sizeof(RailEntry));
+    RailEntry *grown = (RailEntry*) tuiRealloc(gRailEntries, next * sizeof(RailEntry));
     if (grown == nullptr)
         return false;
     gRailEntries = grown;
@@ -4068,8 +4140,8 @@ static bool railReserveEntry() {
  * first and re-pointed afterwards, because the entry array may move: handing it the
  * address of a temporary would leave the tree reading freed memory.
  */
-static TerminalTreeNodeId railAddNode(TerminalTreeNodeId parent, const utf8 *name,
-                                      const utf8 *path, bool folder) {
+static TerminalTreeNodeId railAddNode(TerminalTreeNodeId parent, string name,
+                                      string path, bool folder) {
     if (gRail == nullptr || !railReserveEntry())
         return TERMINAL_TREE_NO_NODE;
     TerminalTreeNodeId id = TerminalTreeView_addChild(gRail, parent, "", folder);
@@ -4108,7 +4180,7 @@ static bool railReadChildren(TerminalTreeNodeId id) {
     struct dirent *item = nullptr;
     while ((item = readdir(directory)) != nullptr) {
         struct dirent itemVal = *item;
-        if (CharSequence_equals(CharSequence_cstr(itemVal.d_name), CharSequence_cstr(".")) || CharSequence_equals(CharSequence_cstr(itemVal.d_name), CharSequence_cstr("..")))
+        if (string_equals(itemVal.d_name, ".") || string_equals(itemVal.d_name, ".."))
             continue;
         if (strlen(itemVal.d_name) >= TUI_RAIL_TEXT)
             continue;
@@ -4124,7 +4196,7 @@ static bool railReadChildren(TerminalTreeNodeId id) {
             continue;
         if (count == capacity) {
             bytes next = capacity == 0 ? 32u : capacity * 2u;
-            DirEntry *grown = realloc(found, next * sizeof(DirEntry));
+            DirEntry *grown = (DirEntry*) tuiRealloc(found, next * sizeof(DirEntry));
             if (grown == nullptr)
                 break;
             found = grown;
@@ -4142,13 +4214,13 @@ static bool railReadChildren(TerminalTreeNodeId id) {
         (discard) snprintf(child, sizeof child, "%s/%s", parentPath, found[index].name);
         (discard) railAddNode(id, found[index].name, child, found[index].folder);
     }
-    free(found);
+    tuiFree(found);
     return true;
 }
 
-static TerminalTreeNodeId railFindChild(TerminalTreeNodeId parent, const utf8 *name) {
+static TerminalTreeNodeId railFindChild(TerminalTreeNodeId parent, string name) {
     for (bytes index = 0; index < gRailEntryCount; ++index)
-        if (gRailEntries[index].parent == parent && CharSequence_equals(CharSequence_cstr(gRailEntries[index].label), CharSequence_cstr(name)))
+        if (gRailEntries[index].parent == parent && string_equals(gRailEntries[index].label, name))
             return (TerminalTreeNodeId) (index + 1u);
     return TERMINAL_TREE_NO_NODE;
 }
@@ -4157,14 +4229,14 @@ static TerminalTreeNodeId railFindChild(TerminalTreeNodeId parent, const utf8 *n
  * Open the path to one node by walking it from the root, reading as it goes. Returns the
  * node, or NO_NODE when the path is outside this project.
  */
-static TerminalTreeNodeId railRevealPath(const utf8 *path) {
+static TerminalTreeNodeId railRevealPath(string path) {
     if (gRail == nullptr || path == nullptr || gRailRootNode == TERMINAL_TREE_NO_NODE)
         return TERMINAL_TREE_NO_NODE;
     bytes rootLength = strlen(gRailRoot);
-    if (rootLength == 0 || !CharSequence_startsWith(CharSequence_cstr(path), CharSequence_2(gRailRoot, rootLength)) || path[rootLength] != '/')
+    if (rootLength == 0 || !string_startsWith(path, gRailRoot, rootLength) || path[rootLength] != '/')
         return TERMINAL_TREE_NO_NODE;
     TerminalTreeNodeId current = gRailRootNode;
-    const utf8 *at = path + rootLength + 1u;
+    string at = path + rootLength + 1u;
     while (*at != '\0') {
         utf8 component[TUI_RAIL_TEXT];
         bytes length = 0;
@@ -4195,22 +4267,22 @@ static TerminalTreeNodeId railRevealPath(const utf8 *path) {
  * (TUI_CRUMB_CELLS); a crumb that outgrows it is clipped by that band, never allowed to
  * run under the status chips.
  */
-static fn breadcrumbFor(const utf8 *path, utf8 *out, bytes size) {
+static fn breadcrumbFor(string path, utf8 *out, bytes size) {
     if (path == nullptr || out == nullptr || size == 0u)
         return;
     bytes rootLength = strlen(gRailRoot);
-    bool inside = rootLength != 0 && CharSequence_startsWith(CharSequence_cstr(path), CharSequence_2(gRailRoot, rootLength))
+    bool inside = rootLength != 0 && string_startsWith(path, gRailRoot, rootLength)
                   && path[rootLength] == '/';
-    const utf8 *relative = inside ? path + rootLength + 1u : path;
-    const utf8 *first[2] = { nullptr, nullptr };
-    const utf8 *last[2] = { nullptr, nullptr };
+    string relative = inside ? path + rootLength + 1u : path;
+    string first[2] = { nullptr, nullptr };
+    string last[2] = { nullptr, nullptr };
     bytes firstLength[2] = { 0, 0 };
     bytes lastLength[2] = { 0, 0 };
     bytes count = 0;
-    const utf8 *at = relative;
+    string at = relative;
     while (*at != '\0') {
-        bytes endIndex = CharSequence_findChar(CharSequence_cstr(at), '/');
-        const utf8 *end = endIndex == SIZE_MAX ? nullptr : at + endIndex;
+        bytes endIndex = string_findChar(at, '/');
+        string end = endIndex == SIZE_MAX ? nullptr : at + endIndex;
         bytes length = end == nullptr ? strlen(at) : (bytes) (end - at);
         if (length != 0) {
             if (count < 2) {
@@ -4227,7 +4299,7 @@ static fn breadcrumbFor(const utf8 *path, utf8 *out, bytes size) {
             break;
         at = end + 1;
     }
-    const utf8 *rootName = strrchr(gRailRoot, '/');
+    string rootName = strrchr(gRailRoot, '/');
     rootName = rootName == nullptr ? gRailRoot : rootName + 1u;
     if (!inside) {
         if (count >= 2) {
@@ -4248,7 +4320,7 @@ static fn breadcrumbFor(const utf8 *path, utf8 *out, bytes size) {
     if (count <= 4) {
         utf8 spaced[512];
         bytes written = 0;
-        for (const utf8 *source = relative; *source != '\0' && written + 4u < sizeof spaced;
+        for (string source = relative; *source != '\0' && written + 4u < sizeof spaced;
              ++source) {
             if (*source == '/') {
                 spaced[written++] = ' ';
@@ -4273,7 +4345,7 @@ static fn breadcrumbFor(const utf8 *path, utf8 *out, bytes size) {
  * Open a file in the editor. The OLD file stays open when the new one cannot be read: a
  * failed click must not blank the view and throw away the scroll position for nothing.
  */
-static bool openFile(const utf8 *path, TerminalTreeNodeId node) {
+static bool openFile(string path, TerminalTreeNodeId node) {
     if (gOpenFile == nullptr || path == nullptr)
         return false;
     bytes target = tabIndexForPath(path);
@@ -4625,24 +4697,24 @@ static bool editorPlaceCaret(FileText *file, bytes x, bytes y, bytes top, bytes 
  * so a collision is caught instead of restoring somebody else's session. SEMICOLON_STATE
  * overrides the directory, which is also how the owner test avoids touching a real one.
  */
-static fn cachePathFor(const utf8 *root, utf8 *out, bytes size) {
+static fn cachePathFor(string root, utf8 *out, bytes size) {
     u64 hash = 1469598103934665603ull;
-    for (const utf8 *at = root; *at != '\0'; ++at) {
+    for (string at = root; *at != '\0'; ++at) {
         hash ^= (u8) *at;
         hash *= 1099511628211ull;
     }
-    const utf8 *override = getenv("SEMICOLON_STATE");
+    string override = getenv("SEMICOLON_STATE");
     if (override != nullptr && *override != '\0') {
         (discard) snprintf(out, size, "%s/%016llx.state", override, (u64) hash);
         return;
     }
-    const utf8 *xdg = getenv("XDG_STATE_HOME");
+    string xdg = getenv("XDG_STATE_HOME");
     if (xdg != nullptr && *xdg != '\0') {
         (discard) snprintf(out, size, "%s/semicolon/%016llx.state", xdg,
                         (u64) hash);
         return;
     }
-    const utf8 *home = getenv("HOME");
+    string home = getenv("HOME");
     if (home == nullptr)
         home = ".";
     (discard) snprintf(out, size, "%s/%s/%016llx.state", home, TUI_STATE_DIR,
@@ -4650,7 +4722,7 @@ static fn cachePathFor(const utf8 *root, utf8 *out, bytes size) {
 }
 
 /** mkdir -p, without a shell: a state directory that does not exist yet is not an error. */
-static bool ensureDirectory(const utf8 *path) {
+static bool ensureDirectory(string path) {
     utf8 buffer[1024];
     (discard) snprintf(buffer, sizeof buffer, "%s", path);
     for (utf8 *at = buffer + 1; *at != '\0'; ++at) {
@@ -4664,7 +4736,7 @@ static bool ensureDirectory(const utf8 *path) {
     return mkdir(buffer, 0700) == 0 || errno == EEXIST;
 }
 
-static fn cacheLoad(const utf8 *root) {
+static fn cacheLoad(string root) {
     gCachedOpen[0] = '\0';
     gCachedMarkdownPreview = false;
     gCachedMarkdownModeValid = false;
@@ -4689,24 +4761,24 @@ static fn cacheLoad(const utf8 *root) {
     bytes width = 0;
     while (fgets(line, sizeof line, handle) != nullptr) {
         line[strcspn(line, "\r\n")] = '\0';
-        CharSequence lineSeq = CharSequence_cstr(line);
-        if (CharSequence_hasPrefix(lineSeq, "root "))
-            sameRoot = CharSequence_equals(CharSequence_cstr(line + 5), CharSequence_cstr(root));
-        else if (CharSequence_hasPrefix(lineSeq, "open "))
+        string lineSeq = line;
+        if (string_startsWith(lineSeq, "root "))
+            sameRoot = string_equals(line + 5, root);
+        else if (string_startsWith(lineSeq, "open "))
             (discard) snprintf(opened, sizeof opened, "%s", line + 5);
-        else if (CharSequence_hasPrefix(lineSeq, "markdown-preview ")) {
+        else if (string_startsWith(lineSeq, "markdown-preview ")) {
             gCachedMarkdownPreview = strtoul(line + 17, nullptr, 10) != 0;
             gCachedMarkdownModeValid = true;
         }
-        else if (CharSequence_hasPrefix(lineSeq, "rail ")) {
+        else if (string_startsWith(lineSeq, "rail ")) {
             width = (bytes) strtoul(line + 5, nullptr, 10);
             gCachedRailValid = true;
-        } else if (CharSequence_hasPrefix(lineSeq, "rail-custom ")) {
+        } else if (string_startsWith(lineSeq, "rail-custom ")) {
             gCachedRailCustom = strtoul(line + 12, nullptr, 10) != 0;
             gRailWidthCustomized = gCachedRailCustom;
-        } else if (CharSequence_hasPrefix(lineSeq, "hidden ")) {
+        } else if (string_startsWith(lineSeq, "hidden ")) {
             gCachedRailHidden = strtoul(line + 7, nullptr, 10) != 0;
-        } else if (CharSequence_hasPrefix(lineSeq, "accent ") && !gAccentOverride) {
+        } else if (string_startsWith(lineSeq, "accent ") && !gAccentOverride) {
             cachedAccentValid = parsePackedHex(line + 7, &cachedAccent);
         }
     }
@@ -4742,18 +4814,17 @@ static fn cacheSave() {
     FILE *handle = fopen(staged, "w");
     if (handle == nullptr)
         return;
-    fprintf(handle, "root %s\n", gRailRoot);
-    fprintf(handle, "open %s\n", gOpenPath);
-    fprintf(handle, "markdown-preview %d\n", gScene != nullptr && Scene_markdownFile(gScene)
+    fprint(handle, "root ", gRailRoot);
+    fprint(handle, "open ", gOpenPath);
+    fprint(handle, "markdown-preview ", gScene != nullptr && Scene_markdownFile(gScene)
                                                    && Scene_preview(gScene) ? 1 : 0);
-    fprintf(handle, "rail %zu\n", gScene != nullptr
+    fprint(handle, "rail ", gScene != nullptr
                                   ? (Scene_railVisible(gScene) ? Scene_railWidth(gScene)
                                                          : Scene_railRestoreWidth(gScene))
                                   : 0u);
-    fprintf(handle, "rail-custom %d\n", gRailWidthCustomized ? 1 : 0);
-    fprintf(handle, "hidden %d\n", gScene != nullptr && !Scene_railVisible(gScene) ? 1 : 0);
-    fprintf(handle, "accent #%02X%02X%02X\n", TERMINAL_COLOR_RED(gAccentColor),
-            TERMINAL_COLOR_GREEN(gAccentColor), TERMINAL_COLOR_BLUE(gAccentColor));
+    fprint(handle, "rail-custom ", gRailWidthCustomized ? 1 : 0);
+    fprint(handle, "hidden ", gScene != nullptr && !Scene_railVisible(gScene) ? 1 : 0);
+    fprint(handle, "accent #", TERMINAL_COLOR_RED(gAccentColor), TERMINAL_COLOR_GREEN(gAccentColor), TERMINAL_COLOR_BLUE(gAccentColor));
     bool ok = fflush(handle) == 0;
     ok = fclose(handle) == 0 && ok;
     if (!ok || rename(staged, path) != 0)
@@ -4764,7 +4835,7 @@ static fn cacheSave() {
  * The file to open when nothing else names one: the root's first regular file in sorted
  * order. Deterministic, so two runs on the same project open the same thing.
  */
-static bool firstFileIn(const utf8 *root, utf8 *out, bytes size) {
+static bool firstFileIn(string root, utf8 *out, bytes size) {
     DIR *directory = opendir(root);
     if (directory == nullptr)
         return false;
@@ -4795,12 +4866,12 @@ static bool firstFileIn(const utf8 *root, utf8 *out, bytes size) {
  * revealed down the tree. Nothing recursive happens here - the rest of the project is
  * read when a folder is opened.
  */
-static fn railBuild(const utf8 *root) {
+static fn railBuild(string root) {
     (discard) snprintf(gRailRoot, sizeof gRailRoot, "%s", root);
     gRail = TerminalTreeView();
     if (gRail == nullptr)
         return;
-    const utf8 *name = strrchr(root, '/');
+    string name = strrchr(root, '/');
     name = name == nullptr ? root : name + 1u;
     if (*name == '\0')
         name = "/";
@@ -4825,9 +4896,8 @@ static bytes railIndent(TerminalTreeRow row) {
 static fn railFormat(utf8 *out, bytes size, TerminalTreeRow row, bytes width) {
     bytes at = 0;
     bytes levels = railIndent(row);
-    for (bytes level = 0; level < levels && at + 2u < size; ++level) {
+    for (bytes level = 0; level < levels && at + 2u < size; ++level)
         out[at++] = ' ';
-    }
     if (row.folder)
         (discard) snprintf(out + at, size - at, "%s %s %s", row.expanded ? "⌄" : "›",
                          gNerdIcons ? (row.expanded ? "\uf07c" : "\uf07b") : "[]",
@@ -5313,7 +5383,7 @@ static fn sceneSyncRows(Scene *scene, const FileText *file, bytes first, bytes l
         if (written < 0)
             written = 0;
         (discard) TerminalText_setText(TuiRow_gutter(row), gGutter[i], (bytes) written);
-        const utf8 *lineText = FileText_linesMut(file)[line];
+        string lineText = FileText_linesMut(file)[line];
         bytes length = FileText_lineLengthsMut(file)[line];
         bytes skip = bytesForCells(lineText, length, left);
         (discard) TerminalText_setText(TuiRow_code(row), lineText + skip, length - skip);
@@ -5439,11 +5509,11 @@ static fn sceneSetGripHover(Scene *scene, bool hovered) {
  * the user left them. The message is fitted to the centre's width so the label and the
  * closing brace always survive.
  */
-static fn sceneSetWarning(Scene *scene, const utf8 *text, const utf8 *label) {
+static fn sceneSetWarning(Scene *scene, string text, string label) {
     if (scene == nullptr)
         return;
-    const utf8 *message = text == nullptr ? "" : text;
-    const utf8 *tag = label == nullptr ? "" : label;
+    string message = text == nullptr ? "" : text;
+    string tag = label == nullptr ? "" : label;
     bool visible = message[0] != '\0';
     bytes rail = Scene_railVisible(scene) ? Scene_railWidth(scene) : 0u;
     bytes centreWidth = gTerminalWidth > (i32) rail ? (bytes) gTerminalWidth - rail : 0u;
@@ -5573,7 +5643,7 @@ static fn sceneMarkdownClearFeedback(Scene *scene) {
     sceneMarkdownClearNotice(scene);
 }
 
-static fn sceneMarkdownSetNotice(Scene *scene, const utf8 *text) {
+static fn sceneMarkdownSetNotice(Scene *scene, string text) {
     if (scene == nullptr || text == nullptr)
         return;
     (discard) snprintf(Scene_markdownNoticeMut(scene), sizeof ((Scene){0}).markdownNotice, "%s", text);
@@ -5797,7 +5867,7 @@ static i32 hexDigitValue(utf8 c) {
  * silently mis-parsed background would fade every colour in the shell toward a value
  * that was never asked for.
  */
-static bool parsePackedHex(const utf8 *text, u32 *color) {
+static bool parsePackedHex(string text, u32 *color) {
     if (text == nullptr)
         return false;
     if (*text == '#')
@@ -5826,7 +5896,7 @@ static bool parsePackedHex(const utf8 *text, u32 *color) {
  * case. The reply is scanned rather than indexed because the framing around it varies
  * (BEL or ST, with or without an ESC that ncurses has already consumed).
  */
-static bool parseDeviceBackground(const utf8 *text, bytes length, u32 *color) {
+static bool parseDeviceBackground(string text, bytes length, u32 *color) {
     bytes at = 0;
     while (at + 4u <= length
            && !(text[at] == 'r' && text[at + 1] == 'g' && text[at + 2] == 'b' && text[at + 3] == ':'))
@@ -5887,7 +5957,7 @@ static bool queryDeviceBackground(u32 *color) {
  * it must run with the terminal already in raw mode and before the event loop starts).
  */
 static fn resolveDeviceBackground() {
-    const utf8 *configured = getenv("SEMICOLON_BG");
+    string configured = getenv("SEMICOLON_BG");
     if (configured != nullptr && *configured != '\0') {
         u32 declared = 0u;
         if (!parsePackedHex(configured, &declared)) {
@@ -5969,7 +6039,7 @@ static fn presenterFlush() {
  * Append without ever growing past the static buffer: a full buffer is written out
  * in place, so the frame costs a bounded amount of memory and no allocation at all.
  */
-static fn presenterAppend(const utf8 *data, bytes length) {
+static fn presenterAppend(string data, bytes length) {
     while (length != 0u) {
         bytes room = sizeof gOut - gOutLength;
         if (room == 0u) {
@@ -5984,7 +6054,7 @@ static fn presenterAppend(const utf8 *data, bytes length) {
     }
 }
 
-static fn presenterText(const utf8 *text) {
+static fn presenterText(string text) {
     presenterAppend(text, strlen(text));
 }
 
@@ -6188,7 +6258,7 @@ static fn presenterLeave() {
  * A blank screen with one line of plain text, outside any frame. Only the
  * too-small refusal uses it: there is no scene to compose at one cell wide.
  */
-static fn presenterMessage(const utf8 *text) {
+static fn presenterMessage(string text) {
     presenterForget();
     presenterText("\033[H\033[2J");
     presenterPen(TERMINAL_STYLE_NONE, TERMINAL_COLOR_DEFAULT, TERMINAL_COLOR_DEFAULT);
@@ -6258,7 +6328,7 @@ static fn paintEditorSyntax(TerminalCanvas *canvas, const FileText *file,
         visible = Scene_rowCount(scene);
     for (bytes row = 0u; row < visible && top + row < FileText_lineCount(file); ++row) {
         bytes line = top + row;
-        const utf8 *text = FileText_linesMut(file)[line];
+        string text = FileText_linesMut(file)[line];
         bytes length = FileText_lineLengthsMut(file)[line];
         bytes at = bytesForCells(text, length, left);
         bytes x = codeLeft;
@@ -6338,7 +6408,7 @@ static bool editorChange(FileText *file, bool (*operation)(FileText*)) {
     return true;
 }
 
-static bool editorInsertText(FileText *file, const utf8 *data, bytes count) {
+static bool editorInsertText(FileText *file, string data, bytes count) {
     if (!fileHistoryBegin(file))
         return false;
     if (!fileInsertBytes(file, FileText_cursorLine(file), FileText_cursorByte(file), data, count)) {
@@ -6388,7 +6458,7 @@ static bool editorInsertUtf8(FileText *file, i32 key) {
         timeout(0);
     }
     FileText_setCursorVisible(file, true);
-    return editorInsertText(file, (const utf8*) raw, got);
+    return editorInsertText(file, (string) raw, got);
 }
 
 static bool editorKey(FileText *file, i32 key) {
@@ -6547,9 +6617,9 @@ static ScrollStep scrollStepFor(i32 key) {
  * slice for them here; the caller keeps a capture window for the stragglers.
  */
 static bool readMouseSuffix(TerminalInput *input, bool sgr, bool blocking) {
-    static const utf8 *sgrPrefix = "\x1b[<";
-    static const utf8 *x10Prefix = "\x1b[M";
-    const utf8 *prefix = sgr ? sgrPrefix : x10Prefix;
+    static string sgrPrefix = "\x1b[<";
+    static string x10Prefix = "\x1b[M";
+    string prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
         (discard) TerminalInput_feed(input, (u8) prefix[i]);
     if (!blocking)
@@ -6572,9 +6642,9 @@ static bool readMouseSuffix(TerminalInput *input, bool sgr, bool blocking) {
 }
 
 static fn beginMouseSequence(TerminalInput *input, bool sgr) {
-    static const utf8 *sgrPrefix = "\x1b[<";
-    static const utf8 *x10Prefix = "\x1b[M";
-    const utf8 *prefix = sgr ? sgrPrefix : x10Prefix;
+    static string sgrPrefix = "\x1b[<";
+    static string x10Prefix = "\x1b[M";
+    string prefix = sgr ? sgrPrefix : x10Prefix;
     for (bytes i = 0; prefix[i] != '\0'; ++i)
         (discard) TerminalInput_feed(input, (u8) prefix[i]);
 }
@@ -6716,8 +6786,7 @@ static bytes applyScroll(bytes value, i32 delta, bytes maximum) {
 ;;TEST
 static i32 dumpFrame(i32 width, i32 height, FileText *file) {
     if (width < 1 || height < 1 || width > TUI_MAX_W || height > TUI_MAX_H) {
-        fprintf(stderr, "[vex] semicolon: dump size %dx%d out of range (max %dx%d)\n",
-                width, height, TUI_MAX_W, TUI_MAX_H);
+        fprint(stderr, "[vex] semicolon: dump size ", width, "x", height, " out of range (max ", TUI_MAX_W, "x", TUI_MAX_H, ")");
         return 1;
     }
     fileSyntaxRefresh(file);
@@ -6730,7 +6799,7 @@ static i32 dumpFrame(i32 width, i32 height, FileText *file) {
     updateClock(&scene);
     sceneSyncRail(&scene, railVisibleRows(height));
     if (scene.root == nullptr) {
-        fprintf(stderr, "[vex] semicolon: scene construction failed\n");
+        fprint(stderr, "[vex] semicolon: scene construction failed");
         return 1;
     }
     sceneSyncRows(&scene, file, 0, 0, editorVisibleRows(height));
@@ -6804,7 +6873,7 @@ static i32 runInputProbe() {
             line = 3;
         if (havePointer) {
             TerminalPointerEvent event = TerminalInput_getEvent(&input);
-            const utf8 *kind = "?";
+            string kind = "?";
             switch (event.kind) {
                 case TERMINAL_POINTER_MOVE: kind = "move"; break;
                 case TERMINAL_POINTER_DRAG: kind = "drag"; break;
@@ -6856,11 +6925,9 @@ static i32 runBackgroundProbe() {
     resolveDeviceBackground();
     endwin();
     delscreen(screen);
-    printf("device background: #%02X%02X%02X\n",
-           (u32) TERMINAL_COLOR_RED(gDeviceBg), (u32) TERMINAL_COLOR_GREEN(gDeviceBg),
-           (u32) TERMINAL_COLOR_BLUE(gDeviceBg));
-    printf("source: %s\n", gDeviceBgSource);
-    printf("set SEMICOLON_BG=#RRGGBB to override it.\n");
+    print("device background: #", (u32) TERMINAL_COLOR_RED(gDeviceBg), (u32) TERMINAL_COLOR_GREEN(gDeviceBg), (u32) TERMINAL_COLOR_BLUE(gDeviceBg));
+    print("source: ", gDeviceBgSource);
+    print("set SEMICOLON_BG=#RRGGBB to override it.");
     fflush(stdout);
     return 0;
 }
@@ -7519,7 +7586,7 @@ static i32 runTerminal(FileText *file) {
 
 i32 main(i32 argc, utf8 **argv) {
     initTextures();
-    const utf8 *configuredAccent = getenv("SEMICOLON_ACCENT");
+    string configuredAccent = getenv("SEMICOLON_ACCENT");
     if (configuredAccent != nullptr && *configuredAccent != '\0') {
         if (!parsePackedHex(configuredAccent, &gAccentColor)) {
             THROW("semicolon: SEMICOLON_ACCENT must be #RRGGBB or #RRGGBBAA");
@@ -7527,7 +7594,7 @@ i32 main(i32 argc, utf8 **argv) {
         }
         gAccentOverride = true;
     }
-    const utf8 *iconMode = getenv("SEMICOLON_ICONS");
+    string iconMode = getenv("SEMICOLON_ICONS");
     if (iconMode != nullptr && !setIconMode(iconMode))
         return 1;
     bool dump = false;
@@ -7537,10 +7604,10 @@ i32 main(i32 argc, utf8 **argv) {
     utf8 path[1024];
     path[0] = '\0';
     for (i32 i = 1; i < argc; ++i) {
-        CharSequence argSeq = CharSequence_cstr(argv[i]);
-        if (CharSequence_equals(argSeq, CharSequence_cstr("icons")))
+        string argSeq = argv[i];
+        if (string_equals(argSeq, "icons"))
             return showIconCatalog();
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--help"))) {
+        if (string_equals(argSeq, "--help")) {
             puts("semicolon [--dump [WxH]] [--file PATH] [--accent #RRGGBB] [--help]");
             puts("  icons         list supported icons and their terminal colors");
             puts("  no arguments  draw the IDE shell on this terminal (Ctrl-C quits)");
@@ -7554,12 +7621,12 @@ i32 main(i32 argc, utf8 **argv) {
             puts("  --bg-probe    print the background colour this terminal reports (fades use it)");
             return 0;
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--icons")) && i + 1 < argc) {
+        if (string_equals(argSeq, "--icons") && i + 1 < argc) {
             if (!setIconMode(argv[++i]))
                 return 1;
             continue;
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--accent")) && i + 1 < argc) {
+        if (string_equals(argSeq, "--accent") && i + 1 < argc) {
             if (!parsePackedHex(argv[++i], &gAccentColor)) {
                 THROW("semicolon: --accent must be #RRGGBB or #RRGGBBAA");
                 return 1;
@@ -7567,9 +7634,9 @@ i32 main(i32 argc, utf8 **argv) {
             gAccentOverride = true;
             continue;
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--dump"))) {
+        if (string_equals(argSeq, "--dump")) {
             dump = true;
-            if (i + 1 < argc && CharSequence_findChar(CharSequence_cstr(argv[i + 1]), 'x') != SIZE_MAX) {
+            if (i + 1 < argc && string_findChar(argv[i + 1], 'x') != SIZE_MAX) {
                 utf8 *end = nullptr;
                 i64 parsedWidth = strtol(argv[++i], &end, 10);
                 utf8 *heightEnd = nullptr;
@@ -7584,17 +7651,17 @@ i32 main(i32 argc, utf8 **argv) {
             }
             continue;
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--input-probe"))) {
+        if (string_equals(argSeq, "--input-probe")) {
             initTextures();
             return runInputProbe();
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--bg-probe")))
+        if (string_equals(argSeq, "--bg-probe"))
             return runBackgroundProbe();
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--root")) && i + 1 < argc) {
+        if (string_equals(argSeq, "--root") && i + 1 < argc) {
             (discard) snprintf(gRailRoot, sizeof gRailRoot, "%s", argv[++i]);
             continue;
         }
-        if (CharSequence_equals(argSeq, CharSequence_cstr("--file")) && i + 1 < argc) {
+        if (string_equals(argSeq, "--file") && i + 1 < argc) {
             (discard) snprintf(path, sizeof path, "%s", argv[++i]);
             fileGiven = true;
             continue;
@@ -7623,9 +7690,9 @@ i32 main(i32 argc, utf8 **argv) {
         }
         memcpy(gRailRoot, absoluteRoot, strlen(absoluteRoot) + 1u);
     }
-    const utf8 *home = getenv("HOME");
+    string home = getenv("HOME");
     bytes homeLength = home == nullptr ? 0u : strlen(home);
-    if (homeLength > 0u && CharSequence_startsWith(CharSequence_cstr(absoluteRoot), CharSequence_2(home, homeLength))
+    if (homeLength > 0u && string_startsWith(absoluteRoot, home, homeLength)
         && (absoluteRoot[homeLength] == '/' || absoluteRoot[homeLength] == '\0'))
         (discard) snprintf(gRailLocation, sizeof gRailLocation, "~%s", absoluteRoot + homeLength);
     else
@@ -7642,7 +7709,7 @@ i32 main(i32 argc, utf8 **argv) {
     (discard) snprintf(gOpenPath, sizeof gOpenPath, "%s", path);
     FileText file;
     if (!fileLoad(&file, path)) {
-        fprintf(stderr, "[vex] semicolon: cannot read %s\n", path);
+        fprint(stderr, "[vex] semicolon: cannot read ", path);
         return 1;
     }
     if (!tabAdmit(path, file.name)) {
@@ -7664,7 +7731,7 @@ i32 main(i32 argc, utf8 **argv) {
     fileFree(&file);
     for (bytes index = 0u; index < gTabCount; ++index)
         fileFree(&gTabs[index].suspended);
-    free(gTabs);
+    tuiFree(gTabs);
     return status;
 }
 

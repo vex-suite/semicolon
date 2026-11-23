@@ -7,7 +7,7 @@
 #include "ui/surface/terminal_canvas.h"
 #include "ui/surface/terminal_surface.h"
 #include "format/terminal_style.h"
-#include "re/primitive/char_sequence.h"
+#include "re/primitive/vex-string.h"
 
 #include <locale.h>
 #include <ncurses.h>
@@ -188,7 +188,7 @@ static fn restoreTerminal(SCREEN *screen) {
 }
 
 i32 main(i32 argc, utf8 **argv) {
-    if (argc > 1 && CharSequence_equals(CharSequence_cstr(argv[1]), CharSequence_cstr("--help"))) {
+    if (argc > 1 && string_equals(argv[1], "--help")) {
         puts("smc2: show the Semicolon v2 layout preview; press q to quit");
         return 0;
     }

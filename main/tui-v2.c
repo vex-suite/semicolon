@@ -29,7 +29,7 @@
 #include <unistd.h>
 #include <wchar.h>
 #include "nio/semicolon_memory.h"
-#include "re/primitive/char_sequence.h"
+#include "re/primitive/vex-string.h"
 
 ;;DEFINITION
 /** Semicolon v2 primary application coordinator and terminal host.
@@ -40,7 +40,7 @@
  * MODULE: suite/projects/semicolon/src/main/tui-v2.c
  * RESPONSIBILITY: argument parsing, state initialization, top-level wiring,
  *                 ncurses terminal acquisition, event pump and clean reverse teardown.
- * CONVENTIONS: Descriptive cameled identifiers, zero -> operators, Memory_alloc.
+ * CONVENTIONS: Descriptive cameled identifiers, zero  to  operators, Memory_alloc.
  * ======================================================================== */
 
 #define SEMICOLON_V2_MAX_GRID_WIDTH 240u
@@ -197,9 +197,9 @@ static bool SemicolonV2_setMouseReporting(bool isEnabled) {
 }
 
 static bool SemicolonV2_readMouseSuffix(TerminalInput *terminalInput, bool isSgrMode) {
-    static const utf8 *sgrPrefix = "\x1b[<";
-    static const utf8 *x10Prefix = "\x1b[M";
-    const utf8 *prefixString = isSgrMode ? sgrPrefix : x10Prefix;
+    static string sgrPrefix = "\x1b[<";
+    static string x10Prefix = "\x1b[M";
+    string prefixString = isSgrMode ? sgrPrefix : x10Prefix;
     for (bytes byteIndex = 0u; prefixString[byteIndex] != '\0'; ++byteIndex)
         (discard) TerminalInput_feed(terminalInput, (u8) prefixString[byteIndex]);
 
@@ -272,7 +272,7 @@ static bool SemicolonV2_renderInteractiveFrame(SemicolonState *semicolonState, T
     return presentResult.ok;
 }
 
-static bool SemicolonV2_firstFileIn(const utf8 *rootDirectory, utf8 *destinationBuffer, bytes destinationCapacity) {
+static bool SemicolonV2_firstFileIn(string rootDirectory, utf8 *destinationBuffer, bytes destinationCapacity) {
     DIR *dirHandle = opendir(rootDirectory);
     if (dirHandle == nullptr)
         return false;
@@ -298,7 +298,7 @@ static bool SemicolonV2_firstFileIn(const utf8 *rootDirectory, utf8 *destination
     return true;
 }
 
-static bool SemicolonV2_parseHexColor(const utf8 *hexString, u32 *outColor) {
+static bool SemicolonV2_parseHexColor(string hexString, u32 *outColor) {
     if (hexString == nullptr || *hexString == '\0')
         return false;
     if (*hexString == '#')
@@ -339,8 +339,8 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
     u32 parsedAccentColor = SEMICOLON_V2_ACCENT;
 
     for (i32 argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
-        const utf8 *currentArgument = argumentVector[argumentIndex];
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--help"))) {
+        string currentArgument = argumentVector[argumentIndex];
+        if (string_equals(currentArgument, "--help")) {
             puts("smc2 [--dump [WxH]] [--file PATH] [--root PATH] [--icons MODE] [--accent HEX] [--help]");
             puts("  --dump [WxH]  print one frame as plain text to stdout and exit");
             puts("  --file PATH   open file in editor pane");
@@ -350,9 +350,9 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
             puts("  --help        display this help text and exit");
             return 0;
         }
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--dump"))) {
+        if (string_equals(currentArgument, "--dump")) {
             isDumpModeRequested = true;
-            if (argumentIndex + 1 < argumentCount && CharSequence_findChar(CharSequence_cstr(argumentVector[argumentIndex + 1]), 'x') != SIZE_MAX) {
+            if (argumentIndex + 1 < argumentCount && string_findChar(argumentVector[argumentIndex + 1], 'x') != SIZE_MAX) {
                 utf8 *widthEndPointer = nullptr;
                 i64 parsedWidth = strtol(argumentVector[++argumentIndex], &widthEndPointer, 10);
                 utf8 *heightEndPointer = nullptr;
@@ -364,21 +364,21 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
             }
             continue;
         }
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--root")) && argumentIndex + 1 < argumentCount) {
+        if (string_equals(currentArgument, "--root") && argumentIndex + 1 < argumentCount) {
             (discard) snprintf(targetRootDirectory, sizeof targetRootDirectory, "%s", argumentVector[++argumentIndex]);
             continue;
         }
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--file")) && argumentIndex + 1 < argumentCount) {
+        if (string_equals(currentArgument, "--file") && argumentIndex + 1 < argumentCount) {
             (discard) snprintf(targetFilePath, sizeof targetFilePath, "%s", argumentVector[++argumentIndex]);
             isFileExplicitlyGiven = true;
             continue;
         }
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--icons")) && argumentIndex + 1 < argumentCount) {
-            const utf8 *modeArgument = argumentVector[++argumentIndex];
-            isNerdIconsConfigured = CharSequence_equals(CharSequence_cstr(modeArgument), CharSequence_cstr("nerd"));
+        if (string_equals(currentArgument, "--icons") && argumentIndex + 1 < argumentCount) {
+            string modeArgument = argumentVector[++argumentIndex];
+            isNerdIconsConfigured = string_equals(modeArgument, "nerd");
             continue;
         }
-        if (CharSequence_equals(CharSequence_cstr(currentArgument), CharSequence_cstr("--accent")) && argumentIndex + 1 < argumentCount) {
+        if (string_equals(currentArgument, "--accent") && argumentIndex + 1 < argumentCount) {
             (discard) SemicolonV2_parseHexColor(argumentVector[++argumentIndex], &parsedAccentColor);
             continue;
         }
@@ -392,9 +392,8 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
     }
 
     utf8 resolvedRootPath[SEMICOLON_V2_MAX_PATH];
-    if (realpath(targetRootDirectory, resolvedRootPath) != nullptr) {
+    if (realpath(targetRootDirectory, resolvedRootPath) != nullptr)
         (discard) snprintf(targetRootDirectory, sizeof targetRootDirectory, "%s", resolvedRootPath);
-    }
 
     SemicolonState *semicolonState = SemicolonState();
     if (semicolonState == nullptr) {
@@ -409,7 +408,7 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
     SemicolonCache_load(semicolonState, targetRootDirectory);
 
     if (!isFileExplicitlyGiven) {
-        const utf8 *cachedFilePath = SemicolonState_getOpenFilePath(semicolonState);
+        string cachedFilePath = SemicolonState_getOpenFilePath(semicolonState);
         if (cachedFilePath[0] != '\0' && access(cachedFilePath, R_OK) == 0) {
             (discard) snprintf(targetFilePath, sizeof targetFilePath, "%s", cachedFilePath);
         } else if (!SemicolonV2_firstFileIn(targetRootDirectory, targetFilePath, sizeof targetFilePath)) {
@@ -420,9 +419,9 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
     }
 
     utf8 locationPathBuffer[SEMICOLON_V2_MAX_PATH];
-    const utf8 *userHomeDirectory = getenv("HOME");
+    string userHomeDirectory = getenv("HOME");
     bytes homeLength = userHomeDirectory != nullptr ? strlen(userHomeDirectory) : 0u;
-    if (homeLength > 0u && CharSequence_startsWith(CharSequence_cstr(targetRootDirectory), CharSequence_2(userHomeDirectory, homeLength))
+    if (homeLength > 0u && string_startsWith(targetRootDirectory, userHomeDirectory, homeLength)
         && (targetRootDirectory[homeLength] == '/' || targetRootDirectory[homeLength] == '\0')) {
         (discard) snprintf(locationPathBuffer, sizeof locationPathBuffer,
                         "~%s", targetRootDirectory + homeLength);
@@ -668,9 +667,8 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
                         }
 
                         if (pointerEvent.y + 1u == SemicolonState_getTerminalHeight(semicolonState)) {
-                            if (pointerEvent.x >= 12u && pointerEvent.x < 12u + 44u) {
+                            if (pointerEvent.x >= 12u && pointerEvent.x < 12u + 44u)
                                 (discard) SemicolonRail_revealPath(semicolonState, SemicolonState_getOpenFilePath(semicolonState));
-                            }
                             break;
                         }
 
@@ -706,15 +704,15 @@ i32 main(i32 argumentCount, utf8 **argumentVector) {
                                         bytes copyLength = action.targetLength < sizeof (targetUrl) - 1u ? action.targetLength : sizeof (targetUrl) - 1u;
                                         memcpy(targetUrl, action.target, copyLength);
                                         targetUrl[copyLength] = '\0';
-                                        CharSequence targetUrlSeq = CharSequence_cstr(targetUrl);
-                                        bool isWebUrl = (CharSequence_hasPrefix(targetUrlSeq, "http://")
-                                                         || CharSequence_hasPrefix(targetUrlSeq, "https://")
-                                                         || CharSequence_hasPrefix(targetUrlSeq, "mailto:")
-                                                         || CharSequence_hasPrefix(targetUrlSeq, "ftp://"));
+                                        string targetUrlSeq = targetUrl;
+                                        bool isWebUrl = (string_startsWith(targetUrlSeq, "http://")
+                                                         || string_startsWith(targetUrlSeq, "https://")
+                                                         || string_startsWith(targetUrlSeq, "mailto:")
+                                                         || string_startsWith(targetUrlSeq, "ftp://"));
                                         if (isWebUrl) {
                                             (discard) Browser_open(targetUrl);
                                         } else {
-                                            const utf8 *currentOpenFilePath = SemicolonState_getOpenFilePath(semicolonState);
+                                            string currentOpenFilePath = SemicolonState_getOpenFilePath(semicolonState);
                                             utf8 baseDirectory[PATH_MAX];
                                             (discard) snprintf(baseDirectory, sizeof baseDirectory, "%s", currentOpenFilePath != nullptr ? currentOpenFilePath : ".");
                                             utf8 *lastSlashPointer = strrchr(baseDirectory, '/');

@@ -22,7 +22,7 @@
 /** Document undo/redo snapshot with individually owned UTF-8 line copies. */
 typedef struct FileSnapshot {
     utf8 **lineStorage;
-    const utf8 **lines;
+    string *lines;
     bytes *lineLengths;
     bytes *lineCapacities;
     u8 *lineEndings;
@@ -56,7 +56,7 @@ typedef struct FileHistory {
 typedef struct FileText {
     utf8 **lineStorage;
     bytes length;
-    const utf8 **lines;
+    string *lines;
     bytes *lineLengths;
     bytes *lineCapacities;
     u8 *lineEndings;
