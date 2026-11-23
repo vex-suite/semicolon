@@ -52,20 +52,46 @@ typedef struct SemicolonEditorTab {
     bool isPreviewMode;
 } SemicolonEditorTab;
 
+/**
+ * Project environment paths
+ *
+ * Styling & mode configuration
+ *
+ * Rail model
+ *
+ * Gitignore model
+ *
+ * File buffer & editor model
+ *
+ * Editor tab strip
+ *
+ * Layout panels (owned hierarchy)
+ *
+ * Child identities inside container panels
+ *
+ * Header UI elements
+ *
+ * Rail text widget pool
+ *
+ * Editor & gutter text widget pool
+ *
+ * Action chip widgets
+ *
+ * Footer chip widgets
+ *
+ * Interaction & dragging state
+ */
 typedef struct SemicolonState {
-    /** Project environment paths */
     utf8 railRootDirectory[SEMICOLON_V2_MAX_PATH];
     utf8 railLocationPath[SEMICOLON_V2_MAX_PATH];
     utf8 openFilePath[SEMICOLON_V2_MAX_PATH];
 
-    /** Styling & mode configuration */
     u32 themeAccentColor;
     bool isNerdIcons;
     bool isDumpMode;
     bytes terminalWidth;
     bytes terminalHeight;
 
-    /** Rail model */
     TerminalTreeView *treeView;
     SemicolonRailEntry *railEntries;
     bytes railEntryCount;
@@ -79,14 +105,12 @@ typedef struct SemicolonState {
     bytes railColumnOffset;
     bytes railMaxColumn;
 
-    /** Gitignore model */
     SemicolonIgnorePattern *ignorePatterns;
     bytes ignorePatternCount;
     bytes ignorePatternCapacity;
     struct timespec ignoreFileModifiedTime;
     bool isIgnoreStatValid;
 
-    /** File buffer & editor model */
     utf8 openFileName[256];
     utf8 **fileLines;
     bytes *fileLineLengths;
@@ -105,12 +129,10 @@ typedef struct SemicolonState {
     bool isMarkdownPreview;
     TerminalMarkdownView *markdownView;
 
-    /** Editor tab strip */
     SemicolonEditorTab tabs[SEMICOLON_V2_MAX_TABS];
     bytes tabCount;
     bytes activeTabIndex;
 
-    /** Layout panels (owned hierarchy) */
     TerminalPanel *rootMainPanel;
     TerminalPanel *headerPanel;
     TerminalPanel *railPanel;
@@ -120,7 +142,6 @@ typedef struct SemicolonState {
     TerminalPanel *gutterSubPanel;
     TerminalPanel *actionSubPanel;
 
-    /** Child identities inside container panels */
     TerminalChildId headerChildId;
     TerminalChildId railChildId;
     TerminalChildId codeChildId;
@@ -128,28 +149,23 @@ typedef struct SemicolonState {
     TerminalChildId gutterChildId;
     TerminalChildId headerProjectSpacerChildId;
 
-    /** Header UI elements */
     TerminalText *headerGripText;
     TerminalText *headerProjectSpacerText;
 
-    /** Rail text widget pool */
     TerminalText *railRowTexts[SEMICOLON_V2_MAX_ROWS];
     utf8 railRowBuffers[SEMICOLON_V2_MAX_ROWS][512];
     bytes railRowCount;
 
-    /** Editor & gutter text widget pool */
     TerminalText *gutterRowTexts[SEMICOLON_V2_MAX_ROWS];
     utf8 gutterRowBuffers[SEMICOLON_V2_MAX_ROWS][32];
     TerminalText *codeRowTexts[SEMICOLON_V2_MAX_ROWS];
     bytes codeRowCount;
 
-    /** Action chip widgets */
     TerminalText *hintChipText;
     TerminalText *runChipText;
     TerminalText *codeModeChipText;
     TerminalText *previewModeChipText;
 
-    /** Footer chip widgets */
     TerminalText *codeModeBadgeText;
     TerminalText *agentsModeBadgeText;
     TerminalText *breadcrumbText;
@@ -162,7 +178,6 @@ typedef struct SemicolonState {
     TerminalText *projectChipText;
     utf8 projectChipBuffer[64];
 
-    /** Interaction & dragging state */
     bool isSplitterHovered;
     bool isSplitterDragging;
     i32 dragStartXCoordinate;
@@ -172,12 +187,12 @@ typedef struct SemicolonState {
 SemicolonState *SemicolonState_0();
 #define SemicolonState(...) CONSTRUCTOR_DISPATCH(SemicolonState, __VA_ARGS__)
 fn SemicolonState_destroy(SemicolonState *semicolonState);
-bool SemicolonState_openFile(SemicolonState *semicolonState, const utf8 *filePath);
+bool SemicolonState_openFile(SemicolonState *semicolonState, string filePath);
 bool SemicolonState_closeTab(SemicolonState *semicolonState, bytes tabIndex);
 bool SemicolonState_switchTab(SemicolonState *semicolonState, bytes tabIndex);
 
 /** Session Cache (persisting state across runs) */
-fn SemicolonCache_load(SemicolonState *semicolonState, const utf8 *rootDirectory);
+fn SemicolonCache_load(SemicolonState *semicolonState, string rootDirectory);
 fn SemicolonCache_save(const SemicolonState *semicolonState);
 
 /** Complete symmetric accessors and mutators (Java Law / Preferences 2.1) */
@@ -223,21 +238,21 @@ fn SemicolonState_toggleMarkdownPreview(SemicolonState *semicolonState);
 bytes SemicolonState_getFileLineCount(const SemicolonState *semicolonState);
 bytes SemicolonState_getTabCount(const SemicolonState *semicolonState);
 bytes SemicolonState_getActiveTabIndex(const SemicolonState *semicolonState);
-const utf8 *SemicolonState_getOpenFilePath(const SemicolonState *semicolonState);
-const utf8 *SemicolonState_getOpenFileName(const SemicolonState *semicolonState);
-const utf8 *SemicolonState_getRailRootDirectory(const SemicolonState *semicolonState);
-const utf8 *SemicolonState_getRailLocationPath(const SemicolonState *semicolonState);
-fn SemicolonState_setRailLocationPath(SemicolonState *semicolonState, const utf8 *locationPath);
+string SemicolonState_getOpenFilePath(const SemicolonState *semicolonState);
+string SemicolonState_getOpenFileName(const SemicolonState *semicolonState);
+string SemicolonState_getRailRootDirectory(const SemicolonState *semicolonState);
+string SemicolonState_getRailLocationPath(const SemicolonState *semicolonState);
+fn SemicolonState_setRailLocationPath(SemicolonState *semicolonState, string locationPath);
 TerminalPanel *SemicolonState_getRootMainPanel(const SemicolonState *semicolonState);
 TerminalTreeView *SemicolonState_getTreeView(const SemicolonState *semicolonState);
 TerminalMarkdownView *SemicolonState_getMarkdownView(const SemicolonState *semicolonState);
 
 /** General utility helpers */
-bytes SemicolonUtil_cellsOf(const utf8 *byteSpan, bytes byteLength);
-bytes SemicolonUtil_bytesForCells(const utf8 *byteSpan, bytes byteLength, bytes cellTarget);
-fn SemicolonUtil_copyCellsEllipsis(const utf8 *sourceString, bytes maximumCells,
+bytes SemicolonUtil_cellsOf(string byteSpan, bytes byteLength);
+bytes SemicolonUtil_bytesForCells(string byteSpan, bytes byteLength, bytes cellTarget);
+fn SemicolonUtil_copyCellsEllipsis(string sourceString, bytes maximumCells,
                                      utf8 *destinationBuffer, bytes destinationCapacity);
-const utf8 *SemicolonUtil_iconUtf8(u32 codepointValue);
+string SemicolonUtil_iconUtf8(u32 codepointValue);
 
 ;;GETTER
 static inline u32 *TerminalCanvas_fgMut(TerminalCanvas *c)

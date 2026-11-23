@@ -17,10 +17,10 @@
  * CLASS: SemicolonFooter (suite/projects/semicolon/src/tui/v2/bottompart.c)
  * OWNS: footer label text objects and status chip updates.
  * BORROWS: SemicolonState, Determinant TerminalPanel, TerminalText, TerminalBreadcrumb.
- * CONVENTIONS: Descriptive cameled identifiers, zero -> operators, Memory_alloc.
+ * CONVENTIONS: Descriptive cameled identifiers, zero  to  operators, Memory_alloc.
  * ======================================================================== */
 
-fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, const utf8 *filePath) {
+fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, string filePath) {
     if (semicolonState == nullptr || filePath == nullptr)
         return;
 
@@ -30,9 +30,8 @@ fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, const utf8 *
     (discard) TerminalBreadcrumb_format(&breadcrumbHelper, breadcrumbBuf, 512u);
 
     TerminalText *crumbText = SemicolonState_breadcrumbText(semicolonState);
-    if (crumbText != nullptr) {
+    if (crumbText != nullptr)
         (discard) TerminalText_setText(crumbText, breadcrumbBuf, strlen(breadcrumbBuf));
-    }
 }
 
 fn SemicolonFooter_updateClock(SemicolonState *semicolonState) {
@@ -49,9 +48,8 @@ fn SemicolonFooter_updateClock(SemicolonState *semicolonState) {
         (discard) snprintf(timeBuf, 32u, "--:--:--");
     }
     TerminalText *timeText = SemicolonState_timeChipText(semicolonState);
-    if (timeText != nullptr) {
+    if (timeText != nullptr)
         (discard) TerminalText_setText(timeText, timeBuf, strlen(timeBuf));
-    }
 }
 
 fn SemicolonFooter_updateCursor(SemicolonState *semicolonState, bytes lineNumber, bytes columnNumber) {
@@ -60,9 +58,8 @@ fn SemicolonFooter_updateCursor(SemicolonState *semicolonState, bytes lineNumber
     utf8 *lineBuf = SemicolonState_lineChipBufferMut(semicolonState);
     (discard) snprintf(lineBuf, 32u, "ln:%zu:%zu", lineNumber, columnNumber);
     TerminalText *lineText = SemicolonState_lineChipText(semicolonState);
-    if (lineText != nullptr) {
+    if (lineText != nullptr)
         (discard) TerminalText_setText(lineText, lineBuf, strlen(lineBuf));
-    }
 }
 
 TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
@@ -104,10 +101,10 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
     (discard) TerminalPanel_addText(footerPanel, agentsBadge, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 5u));
     (discard) TerminalPanel_addText(footerPanel, spacerOne, TerminalAnchor_2(TERMINAL_ANCHOR_BAND_LEFT, 1u));
 
-    const utf8 *openPath = SemicolonState_getOpenFilePath(semicolonState);
-    const utf8 *openName = SemicolonState_getOpenFileName(semicolonState);
-    const utf8 *openPathPointer = openPath[0] != '\0' ? openPath : openName;
-    const utf8 *rootDir = SemicolonState_getRailRootDirectory(semicolonState);
+    string openPath = SemicolonState_getOpenFilePath(semicolonState);
+    string openName = SemicolonState_getOpenFileName(semicolonState);
+    string openPathPointer = openPath[0] != '\0' ? openPath : openName;
+    string rootDir = SemicolonState_getRailRootDirectory(semicolonState);
     TerminalBreadcrumb initialBreadcrumb = TerminalBreadcrumb_4(
         rootDir, openPathPointer, " › ", 44u);
     utf8 *breadcrumbBuf = SemicolonState_breadcrumbBufferMut(semicolonState);
@@ -132,8 +129,8 @@ TerminalPanel *createFooterPanel(SemicolonState *semicolonState) {
     TerminalText *lineChip = TerminalText(lineBuf);
     TerminalText *spacerRightThree = TerminalText(" ");
 
-    const utf8 *slashPointer = strrchr(rootDir, '/');
-    const utf8 *rootBaseName = slashPointer != nullptr ? slashPointer + 1u : rootDir;
+    string slashPointer = strrchr(rootDir, '/');
+    string rootBaseName = slashPointer != nullptr ? slashPointer + 1u : rootDir;
     if (*rootBaseName == '\0')
         rootBaseName = "root";
     utf8 *projectBuf = SemicolonState_projectChipBufferMut(semicolonState);

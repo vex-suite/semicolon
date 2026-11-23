@@ -5,7 +5,7 @@
 #include "nio/mem.h"
 #include "oop/oop.h"
 #include "format/terminal_style.h"
-#include "re/primitive/char_sequence.h"
+#include "re/primitive/vex-string.h"
 
 #include <dirent.h>
 #include <fnmatch.h>
@@ -27,21 +27,21 @@
  * CLASS: SemicolonRail (suite/projects/semicolon/src/tui/v2/filetree.c)
  * OWNS: file tree nodes, directory entries, gitignore patterns and rail row pool.
  * BORROWS: SemicolonState, Determinant TerminalTreeView and TerminalCanvas.
- * CONVENTIONS: Descriptive cameled identifiers, zero -> operators, Memory_alloc.
+ * CONVENTIONS: Descriptive cameled identifiers, zero  to  operators, Memory_alloc.
  * ======================================================================== */
 
-static bool SemicolonRail_isVisibleDotEntry(const utf8 *entryName, bool isFolder) {
-    CharSequence nameSeq = CharSequence_cstr(entryName);
-    if (isFolder && CharSequence_equals(nameSeq, CharSequence_cstr(".github")))
+static bool SemicolonRail_isVisibleDotEntry(string entryName, bool isFolder) {
+    string nameSeq = entryName;
+    if (isFolder && string_equals(nameSeq, ".github"))
         return true;
-    if (!isFolder && (CharSequence_equals(nameSeq, CharSequence_cstr(".gitignore"))
-                      || CharSequence_equals(nameSeq, CharSequence_cstr(".gitkeep"))))
+    if (!isFolder && (string_equals(nameSeq, ".gitignore")
+                      || string_equals(nameSeq, ".gitkeep")))
         return true;
     return false;
 }
 
-static u32 SemicolonRail_getFileSortGroup(const utf8 *fileName) {
-    const utf8 *extensionPointer = strrchr(fileName, '.');
+static u32 SemicolonRail_getFileSortGroup(string fileName) {
+    string extensionPointer = strrchr(fileName, '.');
     if (extensionPointer != nullptr && strcasecmp(extensionPointer, ".c") == 0)
         return 0u;
     if (extensionPointer != nullptr && strcasecmp(extensionPointer, ".h") == 0)
@@ -62,28 +62,27 @@ static i32 SemicolonRail_compareDirEntries(const_any leftPointer, const_any righ
     }
     i32 foldedResult = strcasecmp(firstEntry.entryName, secondEntry.entryName);
     return foldedResult != 0 ? foldedResult
-        : CharSequence_compare(CharSequence_cstr(firstEntry.entryName),
-                               CharSequence_cstr(secondEntry.entryName));
+        : string_compare(firstEntry.entryName, secondEntry.entryName);
 }
 
-const utf8 *SemicolonRail_getFileIcon(const utf8 *fileName, bool isNerdIcons) {
+string SemicolonRail_getFileIcon(string fileName, bool isNerdIcons) {
     if (!isNerdIcons)
         return "-";
     for (bytes namedIndex = 0u; namedIndex < SEMICOLON_NAMED_ICON_COUNT; ++namedIndex) {
         if (strcasecmp(fileName, SEMICOLON_NAMED_ICONS[namedIndex].name) == 0)
             return SemicolonUtil_iconUtf8(SEMICOLON_NAMED_ICONS[namedIndex].glyph);
     }
-    const utf8 *extensionPointer = strrchr(fileName, '.');
+    string extensionPointer = strrchr(fileName, '.');
     if (extensionPointer == nullptr)
         return "\uf15c";
-    const utf8 *suffixPointer = extensionPointer[0] == '.' ? extensionPointer + 1u : extensionPointer;
+    string suffixPointer = extensionPointer[0] == '.' ? extensionPointer + 1u : extensionPointer;
     for (bytes catalogIndex = 0u; catalogIndex < SEMICOLON_ICON_CATALOG_COUNT; ++catalogIndex) {
-        const utf8 *cursorPointer = SEMICOLON_ICON_CATALOG[catalogIndex].extensions;
+        string cursorPointer = SEMICOLON_ICON_CATALOG[catalogIndex].extensions;
         while (*cursorPointer != '\0') {
             while (*cursorPointer == ' ')
                 ++cursorPointer;
-            bytes spaceIdx = CharSequence_findChar(CharSequence_cstr(cursorPointer), ' ');
-            const utf8 *spacePointer = spaceIdx == SIZE_MAX ? nullptr : cursorPointer + spaceIdx;
+            bytes spaceIdx = string_findChar(cursorPointer, ' ');
+            string spacePointer = spaceIdx == SIZE_MAX ? nullptr : cursorPointer + spaceIdx;
             bytes tokenLength = spacePointer == nullptr ? strlen(cursorPointer)
                                                          : (bytes) (spacePointer - cursorPointer);
             if (strlen(suffixPointer) == tokenLength && strncasecmp(cursorPointer, suffixPointer, tokenLength) == 0)
@@ -145,7 +144,7 @@ static fn SemicolonRail_clearGitignore(SemicolonState *semicolonState) {
     SemicolonState_setIgnorePatternCount(semicolonState, 0u);
 }
 
-static bool SemicolonRail_addGitignorePattern(SemicolonState *semicolonState, const utf8 *lineText) {
+static bool SemicolonRail_addGitignorePattern(SemicolonState *semicolonState, string lineText) {
     while (*lineText == ' ' || *lineText == '\t')
         ++lineText;
     bytes lineLength = strlen(lineText);
@@ -227,7 +226,7 @@ static struct timespec *SemicolonState_ignoreFileModifiedTimeMut(SemicolonState 
 fn SemicolonRail_reloadGitignore(SemicolonState *semicolonState) {
     if (semicolonState == nullptr)
         return;
-    const utf8 *rootDir = SemicolonState_getRailRootDirectory(semicolonState);
+    string rootDir = SemicolonState_getRailRootDirectory(semicolonState);
     if (rootDir[0] == '\0')
         return;
     utf8 gitignorePath[SEMICOLON_V2_MAX_PATH];
@@ -260,12 +259,12 @@ fn SemicolonRail_reloadGitignore(SemicolonState *semicolonState) {
     (discard) fclose(filePointer);
 }
 
-static bool SemicolonRail_patternMatches(const SemicolonIgnorePattern *patternPointer, const utf8 *relativePath) {
+static bool SemicolonRail_patternMatches(const SemicolonIgnorePattern *patternPointer, string relativePath) {
     SemicolonIgnorePattern pat = *patternPointer;
     if (pat.isDirectoryOnly) {
-        const utf8 *slashPointer = relativePath;
+        string slashPointer = relativePath;
         for (;;) {
-            bytes slashIdx = CharSequence_findChar(CharSequence_cstr(slashPointer), '/');
+            bytes slashIdx = string_findChar(slashPointer, '/');
             if (slashIdx == SIZE_MAX)
                 break;
             slashPointer += slashIdx;
@@ -282,10 +281,10 @@ static bool SemicolonRail_patternMatches(const SemicolonIgnorePattern *patternPo
     }
     if (pat.isAnchored || pat.hasSlash)
         return fnmatch(pat.patternText, relativePath, FNM_PATHNAME) == 0;
-    const utf8 *cursorPointer = relativePath;
+    string cursorPointer = relativePath;
     while (*cursorPointer != '\0') {
-        bytes slashIdx = CharSequence_findChar(CharSequence_cstr(cursorPointer), '/');
-        const utf8 *slashPointer = slashIdx == SIZE_MAX ? nullptr : cursorPointer + slashIdx;
+        bytes slashIdx = string_findChar(cursorPointer, '/');
+        string slashPointer = slashIdx == SIZE_MAX ? nullptr : cursorPointer + slashIdx;
         bytes tokenLength = slashPointer == nullptr ? strlen(cursorPointer)
                                                     : (bytes) (slashPointer - cursorPointer);
         utf8 componentBuffer[256];
@@ -306,12 +305,12 @@ static bool SemicolonRail_isEntryIgnored(SemicolonState *semicolonState, const S
     if (semicolonState == nullptr || entryPointer == nullptr)
         return false;
     SemicolonRailEntry entry = *entryPointer;
-    const utf8 *rootDir = SemicolonState_getRailRootDirectory(semicolonState);
+    string rootDir = SemicolonState_getRailRootDirectory(semicolonState);
     bytes rootLength = strlen(rootDir);
-    if (!CharSequence_startsWith(CharSequence_cstr(entry.entryPath), CharSequence_cstr(rootDir))
+    if (!string_startsWith(entry.entryPath, rootDir)
         || entry.entryPath[rootLength] != '/')
         return false;
-    const utf8 *relativePath = entry.entryPath + rootLength + 1u;
+    string relativePath = entry.entryPath + rootLength + 1u;
     bool isIgnored = false;
     SemicolonIgnorePattern *patterns = SemicolonState_ignorePatternsMut(semicolonState);
     bytes count = SemicolonState_ignorePatternCount(semicolonState);
@@ -320,7 +319,7 @@ static bool SemicolonRail_isEntryIgnored(SemicolonState *semicolonState, const S
         if (!SemicolonRail_patternMatches(&pattern, relativePath))
             continue;
         if (pattern.isDirectoryOnly && !entry.isFolder
-            && CharSequence_findChar(CharSequence_cstr(relativePath), '/') == SIZE_MAX)
+            && string_findChar(relativePath, '/') == SIZE_MAX)
             continue;
         isIgnored = !pattern.isNegated;
     }
@@ -355,7 +354,7 @@ static bool SemicolonRail_reserveEntry(SemicolonState *semicolonState) {
 }
 
 static TerminalTreeNodeId SemicolonRail_addNode(SemicolonState *semicolonState, TerminalTreeNodeId parentNodeId,
-                                                const utf8 *entryName, const utf8 *entryPath, bool isFolder) {
+                                                string entryName, string entryPath, bool isFolder) {
     TerminalTreeView *treeView = SemicolonState_getTreeView(semicolonState);
     if (semicolonState == nullptr || treeView == nullptr || !SemicolonRail_reserveEntry(semicolonState))
         return TERMINAL_TREE_NO_NODE;
@@ -382,7 +381,7 @@ bool SemicolonRail_readChildren(SemicolonState *semicolonState, TerminalTreeNode
         return true;
     SemicolonRailEntry_setIsLoaded(parentEntry, true);
 
-    const utf8 *parentPath = SemicolonRailEntry_pathMut(parentEntry);
+    string parentPath = SemicolonRailEntry_pathMut(parentEntry);
     DIR *dirHandle = opendir(parentPath);
     if (dirHandle == nullptr)
         return false;
@@ -392,9 +391,9 @@ bool SemicolonRail_readChildren(SemicolonState *semicolonState, TerminalTreeNode
     struct dirent *dirItem = nullptr;
     while ((dirItem = readdir(dirHandle)) != nullptr && foundCount < 512u) {
         struct dirent dirEntry = *dirItem;
-        CharSequence entryNameSeq = CharSequence_cstr(dirEntry.d_name);
-        if (CharSequence_equals(entryNameSeq, CharSequence_cstr("."))
-            || CharSequence_equals(entryNameSeq, CharSequence_cstr("..")))
+        string entryNameSeq = dirEntry.d_name;
+        if (string_equals(entryNameSeq, ".")
+            || string_equals(entryNameSeq, ".."))
             continue;
         utf8 childPath[SEMICOLON_V2_MAX_PATH];
         (discard) snprintf(childPath, sizeof childPath, "%s/%s", parentPath, dirEntry.d_name);
@@ -430,18 +429,18 @@ bool SemicolonRail_readChildren(SemicolonState *semicolonState, TerminalTreeNode
 }
 
 static TerminalTreeNodeId SemicolonRail_findChild(SemicolonState *semicolonState, TerminalTreeNodeId parentNodeId,
-                                                  const utf8 *childName) {
+                                                  string childName) {
     SemicolonRailEntry *entries = SemicolonState_railEntriesMut(semicolonState);
     bytes count = SemicolonState_railEntryCount(semicolonState);
     for (bytes entryIndex = 0u; entryIndex < count; ++entryIndex) {
         if (entries[entryIndex].parentNodeId == parentNodeId
-            && CharSequence_equals(CharSequence_cstr(entries[entryIndex].entryLabel), CharSequence_cstr(childName)))
+            && string_equals(entries[entryIndex].entryLabel, childName))
             return (TerminalTreeNodeId) (entryIndex + 1u);
     }
     return TERMINAL_TREE_NO_NODE;
 }
 
-bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, const utf8 *rootDirectory) {
+bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, string rootDirectory) {
     if (semicolonState == nullptr || rootDirectory == nullptr || *rootDirectory == '\0')
         return false;
     (discard) snprintf(SemicolonState_railRootDirMut(semicolonState), SEMICOLON_V2_MAX_PATH, "%s", rootDirectory);
@@ -455,8 +454,8 @@ bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, const utf8 *roo
     if (newTree == nullptr)
         return false;
 
-    const utf8 *slashPointer = strrchr(rootDirectory, '/');
-    const utf8 *baseName = slashPointer == nullptr ? rootDirectory : slashPointer + 1u;
+    string slashPointer = strrchr(rootDirectory, '/');
+    string baseName = slashPointer == nullptr ? rootDirectory : slashPointer + 1u;
     if (*baseName == '\0')
         baseName = "/";
 
@@ -471,22 +470,22 @@ bool SemicolonRail_scanDirectory(SemicolonState *semicolonState, const utf8 *roo
     return true;
 }
 
-bool SemicolonRail_revealPath(SemicolonState *semicolonState, const utf8 *filePath) {
+bool SemicolonRail_revealPath(SemicolonState *semicolonState, string filePath) {
     if (semicolonState == nullptr || filePath == nullptr)
         return false;
     TerminalTreeView *treeView = SemicolonState_getTreeView(semicolonState);
     TerminalTreeNodeId rootNodeId = SemicolonState_railRootNodeId(semicolonState);
     if (treeView == nullptr || rootNodeId == TERMINAL_TREE_NO_NODE)
         return false;
-    const utf8 *rootDir = SemicolonState_getRailRootDirectory(semicolonState);
+    string rootDir = SemicolonState_getRailRootDirectory(semicolonState);
     bytes rootLength = strlen(rootDir);
     if (rootLength == 0u
-        || !CharSequence_startsWith(CharSequence_cstr(filePath), CharSequence_cstr(rootDir))
+        || !string_startsWith(filePath, rootDir)
         || filePath[rootLength] != '/')
         return false;
 
     TerminalTreeNodeId currentNodeId = rootNodeId;
-    const utf8 *cursorPointer = filePath + rootLength + 1u;
+    string cursorPointer = filePath + rootLength + 1u;
     while (*cursorPointer != '\0') {
         utf8 componentBuffer[256];
         bytes tokenLength = 0u;
@@ -625,7 +624,7 @@ fn SemicolonRail_paintColors(SemicolonState *semicolonState, TerminalCanvas *ter
             fgPlane[3u] = SemicolonRail_getIconColor(glyphCodepoint);
         }
 
-        const utf8 *locationPath = SemicolonState_getRailLocationPath(semicolonState);
+        string locationPath = SemicolonState_getRailLocationPath(semicolonState);
         if (locationPath[0] != '\0' && railEndColumn > titleCells + 1u) {
             utf8 locationClipped[SEMICOLON_V2_MAX_PATH];
             SemicolonUtil_copyCellsEllipsis(locationPath, railEndColumn - titleCells - 1u,
@@ -690,9 +689,8 @@ fn SemicolonRail_handlePointerClick(SemicolonState *semicolonState, bytes rowCoo
     } else {
         (discard) TerminalTreeView_setSelected(treeView, clickedNodeId);
         SemicolonRailEntry *entry = SemicolonRail_entryForId(semicolonState, clickedNodeId);
-        if (entry != nullptr) {
+        if (entry != nullptr)
             (discard) SemicolonState_openFile(semicolonState, SemicolonRailEntry_pathMut(entry));
-        }
     }
 }
 

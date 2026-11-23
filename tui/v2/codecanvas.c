@@ -23,13 +23,13 @@
  * CLASS: SemicolonCode (suite/projects/semicolon/src/tui/v2/codecanvas.c)
  * OWNS: file line buffers, line lengths, syntax instance and editor row pools.
  * BORROWS: SemicolonState, Determinant TerminalCanvas, SemicolonSyntax, TerminalMarkdownView.
- * CONVENTIONS: Descriptive cameled identifiers, zero -> operators, Memory_alloc.
+ * CONVENTIONS: Descriptive cameled identifiers, zero  to  operators, Memory_alloc.
  * ======================================================================== */
 
-bool SemicolonCode_isMarkdownFile(const utf8 *fileName) {
+bool SemicolonCode_isMarkdownFile(string fileName) {
     if (fileName == nullptr)
         return false;
-    const utf8 *extensionPointer = strrchr(fileName, '.');
+    string extensionPointer = strrchr(fileName, '.');
     return extensionPointer != nullptr && (strcasecmp(extensionPointer, ".md") == 0
                                            || strcasecmp(extensionPointer, ".markdown") == 0);
 }
@@ -67,7 +67,7 @@ static fn SemicolonCode_freeFileLines(SemicolonState *semicolonState) {
     SemicolonState_setFileLineCapacity(semicolonState, 0u);
 }
 
-static bool SemicolonCode_addLine(SemicolonState *semicolonState, const utf8 *lineText, bytes lineLength) {
+static bool SemicolonCode_addLine(SemicolonState *semicolonState, string lineText, bytes lineLength) {
     bytes lineCount = SemicolonState_rawFileLineCount(semicolonState);
     bytes lineCapacity = SemicolonState_fileLineCapacity(semicolonState);
     utf8 **fileLines = SemicolonState_fileLinesMut(semicolonState);
@@ -109,7 +109,7 @@ static bool SemicolonCode_addLine(SemicolonState *semicolonState, const utf8 *li
     return true;
 }
 
-bool SemicolonCode_loadFile(SemicolonState *semicolonState, const utf8 *filePath) {
+bool SemicolonCode_loadFile(SemicolonState *semicolonState, string filePath) {
     if (semicolonState == nullptr || filePath == nullptr || *filePath == '\0')
         return false;
 
@@ -123,8 +123,8 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const utf8 *filePath
 
     SemicolonCode_freeFileLines(semicolonState);
 
-    const utf8 *slashPointer = strrchr(filePath, '/');
-    const utf8 *baseName = slashPointer != nullptr ? slashPointer + 1u : filePath;
+    string slashPointer = strrchr(filePath, '/');
+    string baseName = slashPointer != nullptr ? slashPointer + 1u : filePath;
     (discard) snprintf(SemicolonState_openFileNameMut(semicolonState), 256u, "%s", baseName);
     (discard) snprintf(SemicolonState_openFilePathMut(semicolonState), SEMICOLON_V2_MAX_PATH, "%s", filePath);
 
@@ -194,7 +194,7 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const utf8 *filePath
         SemicolonState_setSyntaxHighlighter(semicolonState, newSyntax);
         if (newSyntax != nullptr) {
             SemicolonState_setSyntaxCurrent(semicolonState, SemicolonSyntax_setLines(
-                newSyntax, (const utf8 *const *) fileLines, fileLineLengths, lineCount));
+                newSyntax, (string const *) fileLines, fileLineLengths, lineCount));
         }
     }
 
@@ -208,7 +208,7 @@ bool SemicolonCode_loadFile(SemicolonState *semicolonState, const utf8 *filePath
         TerminalMarkdownView *newMd = TerminalMarkdownView();
         SemicolonState_setMarkdownView(semicolonState, newMd);
         if (newMd != nullptr) {
-            (discard) TerminalMarkdownView_setSource(newMd, (const utf8 *const *) fileLines, lineCount);
+            (discard) TerminalMarkdownView_setSource(newMd, (string const *) fileLines, lineCount);
             (discard) TerminalMarkdownView_setScroll(newMd, SemicolonState_editorScrollTop(semicolonState));
             (discard) TerminalMarkdownView_setScrollX(newMd, SemicolonState_editorScrollLeft(semicolonState));
         }
@@ -258,7 +258,7 @@ fn SemicolonCode_syncVisibleRows(SemicolonState *semicolonState, bytes firstLine
 
         (discard) TerminalText_setText(gutterTextView, gutterBuf, (bytes) writtenGutter);
 
-        const utf8 *lineBytes = fileLines[currentLineIndex];
+        string lineBytes = fileLines[currentLineIndex];
         bytes lineLength = fileLineLengths[currentLineIndex];
         bytes skipBytes = SemicolonUtil_bytesForCells(lineBytes, lineLength, leftColumnIndex);
         (discard) TerminalText_setText(codeTextView, lineBytes + skipBytes, lineLength - skipBytes);
@@ -300,7 +300,7 @@ fn SemicolonCode_paintSyntax(SemicolonState *semicolonState, TerminalCanvas *ter
 
     for (bytes rowIndex = 0u; rowIndex < visibleRowCount && firstLineIndex + rowIndex < fileLineCount; ++rowIndex) {
         bytes currentLineIndex = firstLineIndex + rowIndex;
-        const utf8 *lineText = fileLines[currentLineIndex];
+        string lineText = fileLines[currentLineIndex];
         bytes lineLength = fileLineLengths[currentLineIndex];
         bytes byteOffset = SemicolonUtil_bytesForCells(lineText, lineLength, leftColumnIndex);
         bytes currentPixelX = codeLeftX;
@@ -374,7 +374,7 @@ fn SemicolonCode_paintCursor(SemicolonState *semicolonState, TerminalCanvas *ter
     if (relativeLineY >= SemicolonCode_visibleRows(TerminalCanvas_getHeight(terminalCanvas)))
         return;
 
-    const utf8 *lineBytes = SemicolonState_fileLinesMut(semicolonState)[cursorLineIndex];
+    string lineBytes = SemicolonState_fileLinesMut(semicolonState)[cursorLineIndex];
     bytes cursorCells = SemicolonUtil_cellsOf(lineBytes, SemicolonState_cursorByteOffset(semicolonState));
     if (cursorCells < leftColumnIndex)
         return;
@@ -471,7 +471,7 @@ TerminalPanel *createCodePanel(SemicolonState *semicolonState) {
         return nullptr;
     }
 
-    const utf8 *hintLabel = SemicolonState_rawIsNerdIcons(semicolonState) ? "\uf071 off" : "! off";
+    string hintLabel = SemicolonState_rawIsNerdIcons(semicolonState) ? "\uf071 off" : "! off";
     TerminalText *hintChip = TerminalText(hintLabel);
     (discard) TerminalText_setBrackets(hintChip, '[', ']');
     (discard) TerminalText_setForegroundColor(hintChip, SEMICOLON_V2_MUTED);
@@ -550,19 +550,16 @@ bool SemicolonCode_handleActionClick(SemicolonState *semicolonState, bytes click
     if (totalWidth == 0u)
         return false;
     if (clickY == 1u) {
-        if (totalWidth >= 9u && clickX >= totalWidth - 9u && clickX < totalWidth) {
+        if (totalWidth >= 9u && clickX >= totalWidth - 9u && clickX < totalWidth)
             return true;
-        }
     }
     if (clickY == 2u && SemicolonState_rawIsMarkdownFile(semicolonState)) {
         bytes previewStart = totalWidth >= 11u ? totalWidth - 11u : 0u;
         bytes codeStart = totalWidth >= 20u ? totalWidth - 20u : 0u;
-        if (clickX >= codeStart && clickX < previewStart) {
+        if (clickX >= codeStart && clickX < previewStart)
             return SemicolonCode_setMarkdownMode(semicolonState, false);
-        }
-        if (clickX >= previewStart && clickX < totalWidth) {
+        if (clickX >= previewStart && clickX < totalWidth)
             return SemicolonCode_setMarkdownMode(semicolonState, true);
-        }
     }
     return false;
 }

@@ -8,7 +8,7 @@
 
 TerminalPanel *createFooterPanel(SemicolonState *semicolonState);
 
-fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, const utf8 *filePath);
+fn SemicolonFooter_updateBreadcrumb(SemicolonState *semicolonState, string filePath);
 fn SemicolonFooter_updateClock(SemicolonState *semicolonState);
 fn SemicolonFooter_updateCursor(SemicolonState *semicolonState, bytes lineNumber, bytes columnNumber);
 
