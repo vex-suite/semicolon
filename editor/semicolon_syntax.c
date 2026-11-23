@@ -1,6 +1,7 @@
 #include "vex.h"
 #include "editor/semicolon_syntax.h"
 #include "adapters/c/c23_highlights.h"
+#include "re/primitive/char_sequence.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,7 +20,7 @@
 /** ============================================================================
  * CLASS: SemicolonSyntax (editor/semicolon_syntax.c)
  * STRUCT FIELDS (Mirroring this opaque class)
- *   char *source                  owned immutable normalized source
+ *   utf8 *source                  owned immutable normalized source
  *   bytes length                 source bytes, excluding NUL
  *   bytes *starts                owned line-start offsets plus end sentinel
  *   bytes lineCount              initialized row count
@@ -29,9 +30,9 @@
  * FUNCTION REGISTRY
  *   SemicolonSyntax *SemicolonSyntax_0(), SemicolonSyntax(), zero()
  *   fn SemicolonSyntax_free(SemicolonSyntax *self)
- *   bool SemicolonSyntax_setLines(self,const char *const *lines,
+ *   bool SemicolonSyntax_setLines(self,const utf8 *const *lines,
  *                                const bytes *lengths,bytes count)
- *   bool SemicolonSyntax_acceptsPath(const char *path)
+ *   bool SemicolonSyntax_acceptsPath(const utf8 *path)
  *   bool SemicolonSyntax_setPen(self,SyntaxRole role,TerminalPen pen)
  *   TerminalPen SemicolonSyntax_getPen(const self,SyntaxRole role)
  *   TerminalPen SemicolonSyntax_penAt(const self,bytes line,bytes byte)
@@ -51,7 +52,7 @@
  * ============================================================================ */
 
 struct SemicolonSyntax {
-    char *source;
+    utf8 *source;
     bytes length;
     bytes *starts;
     bytes lineCount;
@@ -61,35 +62,77 @@ struct SemicolonSyntax {
 };
 
 ;;GETTER
-static inline char *SemicolonSyntax_source(const SemicolonSyntax *self) { return (*self).source; }
+static inline utf8 *SemicolonSyntax_source(const SemicolonSyntax *self)
+{
+    return (*self).source;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setSource(SemicolonSyntax *self, char *v) { (*self).source = v; }
+static inline fn SemicolonSyntax_setSource(SemicolonSyntax *self, utf8 *v)
+{
+    (*self).source = v;
+}
 ;;GETTER
-static inline bytes SemicolonSyntax_length(const SemicolonSyntax *self) { return (*self).length; }
+static inline bytes SemicolonSyntax_length(const SemicolonSyntax *self)
+{
+    return (*self).length;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setLength(SemicolonSyntax *self, bytes v) { (*self).length = v; }
+static inline fn SemicolonSyntax_setLength(SemicolonSyntax *self, bytes v)
+{
+    (*self).length = v;
+}
 ;;GETTER
-static inline bytes *SemicolonSyntax_starts(const SemicolonSyntax *self) { return (*self).starts; }
+static inline bytes *SemicolonSyntax_starts(const SemicolonSyntax *self)
+{
+    return (*self).starts;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setStarts(SemicolonSyntax *self, bytes *v) { (*self).starts = v; }
+static inline fn SemicolonSyntax_setStarts(SemicolonSyntax *self, bytes *v)
+{
+    (*self).starts = v;
+}
 ;;GETTER
-static inline bytes SemicolonSyntax_lineCount(const SemicolonSyntax *self) { return (*self).lineCount; }
+static inline bytes SemicolonSyntax_lineCount(const SemicolonSyntax *self)
+{
+    return (*self).lineCount;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setLineCount(SemicolonSyntax *self, bytes v) { (*self).lineCount = v; }
+static inline fn SemicolonSyntax_setLineCount(SemicolonSyntax *self, bytes v)
+{
+    (*self).lineCount = v;
+}
 ;;GETTER
-static inline C23Highlights *SemicolonSyntax_highlights(const SemicolonSyntax *self) { return (*self).highlights; }
+static inline C23Highlights *SemicolonSyntax_highlights(const SemicolonSyntax *self)
+{
+    return (*self).highlights;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setHighlights(SemicolonSyntax *self, C23Highlights *v) { (*self).highlights = v; }
+static inline fn SemicolonSyntax_setHighlights(SemicolonSyntax *self, C23Highlights *v)
+{
+    (*self).highlights = v;
+}
 ;;GETTER
-static inline TerminalPen *SemicolonSyntax_pensMut(SemicolonSyntax *self) { return (*self).pens; }
+static inline TerminalPen *SemicolonSyntax_pensMut(SemicolonSyntax *self)
+{
+    return (*self).pens;
+}
 ;;GETTER
-static inline const TerminalPen *SemicolonSyntax_pens(const SemicolonSyntax *self) { return (*self).pens; }
+static inline const TerminalPen *SemicolonSyntax_pens(const SemicolonSyntax *self)
+{
+    return (*self).pens;
+}
 ;;GETTER
-static inline bytes SemicolonSyntax_refusals(const SemicolonSyntax *self) { return (*self).refusals; }
+static inline bytes SemicolonSyntax_refusals(const SemicolonSyntax *self)
+{
+    return (*self).refusals;
+}
 ;;SETTER
-static inline fn SemicolonSyntax_setRefusals(SemicolonSyntax *self, bytes v) { (*self).refusals = v; }
+static inline fn SemicolonSyntax_setRefusals(SemicolonSyntax *self, bytes v)
+{
+    (*self).refusals = v;
+}
 
-// Defaults initialize configurable pens, never override a consumer's current pen.
+/** Defaults initialize configurable pens, never override a consumer's current pen. */
 #define SYNTAX_TEXT_DEFAULT TERMINAL_RGB(0xF0, 0xF0, 0xF0)
 #define SYNTAX_KEYWORD_DEFAULT TERMINAL_RGB(0x00, 0x80, 0x00)
 #define SYNTAX_TYPE_DEFAULT TERMINAL_RGB(0x4E, 0xC9, 0xB0)
@@ -115,8 +158,6 @@ SemicolonSyntax *SemicolonSyntax_0() {
         return nullptr;
     }
     TerminalPen *pens = SemicolonSyntax_pensMut(self);
-    // Screenshot-inspired defaults, not exact theme extraction. Every role pen
-    // is replaceable through setPen; the terminal may quantize these RGB values.
     for (bytes role = 0u; role <= SYNTAX_ROLE_IDENTIFIER; ++role)
         pens[role] = TerminalPen(TERMINAL_STYLE_NONE, SYNTAX_TEXT_DEFAULT);
     pens[SYNTAX_ROLE_KEYWORD] = TerminalPen(0u, SYNTAX_KEYWORD_DEFAULT);
@@ -151,15 +192,18 @@ fn SemicolonSyntax_free(SemicolonSyntax *self) {
     free(self);
 }
 
-bool SemicolonSyntax_acceptsPath(const char *path) {
+bool SemicolonSyntax_acceptsPath(const utf8 *path) {
     if (path == nullptr)
         return false;
-    const char *extension = strrchr(path, '.');
-    return extension != nullptr
-        && (strcmp(extension, ".c") == 0 || strcmp(extension, ".h") == 0);
+    const utf8 *extension = strrchr(path, '.');
+    if (extension == nullptr)
+        return false;
+    CharSequence ext = CharSequence_cstr(extension);
+    return CharSequence_equals(ext, CharSequence_cstr(".c"))
+        || CharSequence_equals(ext, CharSequence_cstr(".h"));
 }
 
-bool SemicolonSyntax_setLines(SemicolonSyntax *self, const char *const *lines,
+bool SemicolonSyntax_setLines(SemicolonSyntax *self, const utf8 *const *lines,
                               const bytes *lengths, bytes count) {
     if (self == nullptr || (count != 0u && (lines == nullptr || lengths == nullptr))) {
         THROW("SemicolonSyntax rejected missing editor rows");
@@ -179,7 +223,7 @@ bool SemicolonSyntax_setLines(SemicolonSyntax *self, const char *const *lines,
     }
     if (length == SIZE_MAX)
         return refuse(self, SIZE_MAX);
-    char *source = malloc(length + 1u);
+    utf8 *source = malloc(length + 1u);
     bytes *starts = malloc((count + 1u) * sizeof *starts);
     if (source == nullptr || starts == nullptr) {
         bytes request = source == nullptr ? length + 1u : (count + 1u) * sizeof *starts;
@@ -203,7 +247,6 @@ bool SemicolonSyntax_setLines(SemicolonSyntax *self, const char *const *lines,
         free(starts);
         if (SemicolonSyntax_refusals(self) != SIZE_MAX)
             SemicolonSyntax_setRefusals(self, SemicolonSyntax_refusals(self) + 1u);
-        // The Language owner already diagnosed its failed construction.
         return false;
     }
     C23Highlights_free(SemicolonSyntax_highlights(self));
