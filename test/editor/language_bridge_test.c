@@ -1,6 +1,8 @@
-// Offline host seam: the actual FileText/scene path consumes Language pens.
-// Proves edit invalidation, wide/invalid UTF-8 cell mapping, scroll, action-layer
-// preservation and caret position without acquiring a tty or approving appearance.
+/**
+ * Offline host seam: the actual FileText/scene path consumes Language pens.
+ * Proves edit invalidation, wide/invalid UTF-8 cell mapping, scroll, action-layer
+ * preservation and caret position without acquiring a tty or approving appearance.
+ */
 #define main semicolon_program_main
 
 #include "vex.h"
@@ -8,7 +10,7 @@
 #undef main
 #include <assert.h>
 
-i32 main(i32 argc, char **argv) {
+i32 main(i32 argc, utf8 **argv) {
     assert(argc == 3);
     initTextures();
     gNerdIcons = false;
@@ -31,8 +33,6 @@ i32 main(i32 argc, char **argv) {
     memcpy(glyphs, gCells, sizeof glyphs);
     bytes codeLeft = codeLeftColumn(scene.railWidth, scene.numberWidth);
     bytes y = editorFirstRow();
-    // Snapshot the genuinely painted run/hint glyph attributes, not a guessed
-    // replacement design. They must remain above the i64 first source line.
     u32 actionFg[112];
     u8 actionStyles[112];
     memcpy(actionFg, gFg + y * 112u, sizeof actionFg);
@@ -60,8 +60,6 @@ i32 main(i32 argc, char **argv) {
     assert(editorPlaceCaret(&file, codeLeft + 5u, y, 0u, 0u, codeLeft, &scene));
     assert(file.cursorLine == 0u && file.cursorByte == 5u);
 
-    // Scrolling reuses admitted analysis; the next visible line starts inside a
-    // multiline comment. Horizontal offset is source cells, not span-relative.
     SemicolonSyntax *retained = file.syntax;
     sceneSyncRows(&scene, &file, 2u, 2u, 10u);
     TerminalCanvas_fill(&canvas, ' ', TerminalPen());
@@ -70,8 +68,6 @@ i32 main(i32 argc, char **argv) {
     assert(file.syntax == retained && !file.syntaxPending);
     assert(TerminalCanvas_fgAt(&canvas, codeLeft, y) == 0x808080FFu);
 
-    // Removing the opening comment changes a later line's classification only
-    // after cold refresh; the intervening stale analysis must never be painted.
     file.cursorLine = 1u;
     file.cursorByte = 0u;
     assert(fileDeleteForward(&file));
@@ -79,8 +75,6 @@ i32 main(i32 argc, char **argv) {
     fileSyntaxRefresh(&file);
     assert(file.syntaxCurrent);
     assert(SemicolonSyntax_penAt(file.syntax, 2u, 0u).fg == 0x9CDCFEFFu);
-    // Insertion, split, backspace/join and direct line refresh invalidate the
-    // same cache; they do not depend on timestamps or file-save state.
     assert(fileInsertBytes(&file, 1u, 0u, "/", 1u));
     assert(file.syntaxPending);
     fileSyntaxRefresh(&file);
@@ -91,8 +85,6 @@ i32 main(i32 argc, char **argv) {
     assert(fileBackspace(&file));
     fileSyntaxRefresh(&file);
     assert(file.syntaxCurrent);
-    // Inject a cold extent refusal without exhausting host memory. A failed
-    // replacement disables old ink, preserves glyphs, then recovers on an edit.
     bytes oldLength = file.lineLengths[0];
     file.lineLengths[0] = SIZE_MAX;
     file.syntaxPending = true;
@@ -110,7 +102,6 @@ i32 main(i32 argc, char **argv) {
     assert(file.syntaxCurrent);
     sceneFree(&scene);
     fileFree(&file);
-    // Non-C23 files retain the original plain/Markdown behavior.
     assert(fileLoad(&file, argv[2]));
     assert(file.syntax == nullptr && !file.syntaxPending);
     fileSyntaxRefresh(&file);

@@ -1,6 +1,8 @@
-// Owner: copied C23 document coloring, not compiler semantics or appearance.
-// Rows remain caller-owned; every cold failure preserves the prior analysis.
-// One serialized owner: concurrent mutation and backend occupancy are inapplicable.
+/**
+ * Owner: copied C23 document coloring, not compiler semantics or appearance.
+ * Rows remain caller-owned; every cold failure preserves the prior analysis.
+ * One serialized owner: concurrent mutation and backend occupancy are inapplicable.
+ */
 
 #include "vex.h"
 #include "editor/semicolon_syntax.h"
@@ -55,8 +57,8 @@ fn syntax_test_free(any value) {
 static fn testRows() {
     SemicolonSyntax *syntax = SemicolonSyntax();
     assert(syntax != nullptr);
-    char first[] = "int value = 42; /* open";
-    const char *rows[] = {first, "continued */ return \"hello\";", "char c = 'x';"};
+    utf8 first[] = "int value = 42; /* open";
+    const utf8 *rows[] = {first, "continued */ return \"hello\";", "utf8 c = 'x';"};
     bytes lengths[] = {strlen(rows[0]), strlen(rows[1]), strlen(rows[2])};
     assert(SemicolonSyntax_setLines(syntax, rows, lengths, 3u));
     assert(SemicolonSyntax_getLineCount(syntax) == 3u);
@@ -73,7 +75,7 @@ static fn testRows() {
     assert(SemicolonSyntax_penAt(syntax, 0u, 0u).fg == 0x008000FFu);
     assert(!SemicolonSyntax_setLines(syntax, nullptr, lengths, 3u));
     assert(SemicolonSyntax_getLineCount(syntax) == 3u);
-    const char *absent[] = {nullptr};
+    const utf8 *absent[] = {nullptr};
     bytes one[] = {1u};
     assert(!SemicolonSyntax_setLines(syntax, absent, one, 1u));
     assert(!SemicolonSyntax_setLines(nullptr, rows, lengths, 3u));
@@ -92,20 +94,19 @@ static fn testRows() {
     assert(SemicolonSyntax_setLines(syntax, nullptr, nullptr, 0u));
     assert(SemicolonSyntax_getLineCount(syntax) == 0u);
     assert(SemicolonSyntax_getSpanCount(syntax) == 0u);
-    const char *empty[] = {nullptr};
+    const utf8 *empty[] = {nullptr};
     bytes zero[] = {0u};
     assert(SemicolonSyntax_setLines(syntax, empty, zero, 1u));
     assert(SemicolonSyntax_penAt(syntax, 0u, SIZE_MAX).fg == 0xF0F0F0FFu);
-    const char *recovery[] = {"bool ready = true; nullptr; { }"};
+    const utf8 *recovery[] = {"bool ready = true; nullptr; { }"};
     bytes recoveryLengths[] = {strlen(recovery[0])};
     assert(SemicolonSyntax_setLines(syntax, recovery, recoveryLengths, 1u));
     bytes brace = (bytes) (strchr(recovery[0], '{') - recovery[0]);
     assert(SemicolonSyntax_penAt(syntax, 0u, brace).style == TERMINAL_STYLE_BOLD);
-    const char hostile[] = {'/', '*', ' ', '\xFF', '\0', ' ', '*', '/', ' ', 'i', 'n', 't'};
-    const char *hostileRows[] = {hostile, "/* still editing", "unterminated"};
+    const utf8 hostile[] = {'/', '*', ' ', '\xFF', '\0', ' ', '*', '/', ' ', 'i', 'n', 't'};
+    const utf8 *hostileRows[] = {hostile, "/* still editing", "unterminated"};
     bytes hostileLengths[] = {sizeof hostile, 16u, 12u};
     assert(SemicolonSyntax_setLines(syntax, hostileRows, hostileLengths, 3u));
-    // Invalid bytes remain ordinary foreground, never imaginary error squiggles.
     assert(SemicolonSyntax_penAt(syntax, 0u, 3u).fg == 0xF0F0F0FFu);
     assert(SemicolonSyntax_penAt(syntax, 0u, 9u).fg == custom.fg);
     assert(SemicolonSyntax_penAt(syntax, SIZE_MAX, SIZE_MAX).fg == 0u);
@@ -116,13 +117,13 @@ static fn testRows() {
 static fn testRolesAndComments() {
     SemicolonSyntax *syntax = SemicolonSyntax();
     assert(syntax != nullptr);
-    char first[] = "u8 Console_log(const char *message); THROW(\"x\");";
-    char second[] = "/** doc */ int x;";
-    char third[] = "/* regular */ int y;";
-    char fourth[] = "#include <locale.h>";
-    char fifth[] = "#define VALUE 1";
-    char sixth[] = "#include \"x.h\"";
-    const char *rows[] = {first, second, third, fourth, fifth, sixth};
+    utf8 first[] = "u8 Console_log(const utf8 *message); THROW(\"x\");";
+    utf8 second[] = "/** doc */ int x;";
+    utf8 third[] = "/* regular */ int y;";
+    utf8 fourth[] = "#include <locale.h>";
+    utf8 fifth[] = "#define VALUE 1";
+    utf8 sixth[] = "#include \"x.h\"";
+    const utf8 *rows[] = {first, second, third, fourth, fifth, sixth};
     bytes lengths[] = {strlen(rows[0]), strlen(rows[1]), strlen(rows[2]),
                         strlen(rows[3]), strlen(rows[4]), strlen(rows[5])};
     assert(SemicolonSyntax_setLines(syntax, rows, lengths, 6u));
@@ -156,17 +157,15 @@ static fn testRolesAndComments() {
 }
 
 static fn testPressureAndFailure() {
-    // Cross several growable span-directory boundaries, retaining old data while
-    // injecting every bridge allocation failure stage. No host-wide exhaustion.
-    char large[8192];
+    utf8 large[8192];
     bytes length = 0u;
     for (bytes index = 0u; index < 512u; ++index) {
         memcpy(large + length, "int x=1;\n", 9u);
         length += 9u;
     }
-    const char *rows[] = {large};
+    const utf8 *rows[] = {large};
     bytes lengths[] = {length};
-    const char *old[] = {"return 1;"};
+    const utf8 *old[] = {"return 1;"};
     bytes oldLengths[] = {9u};
     bool reachedSuccess = false;
     for (bytes stage = 0u; stage < 32u; ++stage) {

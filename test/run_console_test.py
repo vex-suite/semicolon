@@ -86,7 +86,7 @@ def main():
         # This registered Darling test needs the workspace graph's include paths
         # and libraries. Never execute its window: an injected b records argv.
         # The outside fixture must keep the single-source b route.
-        workspace_source = ROOT / "darling/test/frame/ui_revalidate_cascade_battle_test.c"
+        workspace_source = ROOT / "darling/test/darling_demo.c"
         before_source = workspace_source.read_bytes()
         driver = root / "record-b.sh"
         driver.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$SEMICOLON_ROUTE_LOG\"\n"

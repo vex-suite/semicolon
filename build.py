@@ -61,15 +61,16 @@ def c23_std_flag(compiler):
 
 def sources(determinant, vexspoke, engine, language):
     produced = sorted(determinant.glob("ui/*/*.c"))
+    produced += [determinant / "nio/determinant_memory.c"]
     produced += sorted(determinant.glob("events/*.c"))
     produced += sorted(determinant.glob("format/*.c"))
-    produced += [vexspoke / "primitive/vex-string.c", engine / "atomic/spin_lock.c",
+    produced += [engine / "primitive/vex-string.c", engine / "atomic/spin_lock.c",
                  vexspoke / "system/browser.c", engine / "nio/mem.c"]
     # The real system clipboard is an R2 engine seam: NSPasteboard on macOS, the
     # in-process stub elsewhere. A preview never reaches the pasteboard itself.
     produced += [engine / ("clipboard/clipboard_mac.m" if sys.platform == "darwin"
                           else "clipboard/clipboard_stub.c")]
-    produced += [ROOT / "editor/semicolon_syntax.c"]
+    produced += [ROOT / "nio/semicolon_memory.c", ROOT / "editor/semicolon_syntax.c"]
     produced += [language / name for name in (
         "adapters/c/c23_highlights.c", "adapters/c/c23_lexer.c",
         "adapters/c/c23_lex_step.c", "syntax/role.c",
