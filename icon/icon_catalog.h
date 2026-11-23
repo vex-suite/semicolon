@@ -4,15 +4,15 @@
 #include "vex.h"
 
 typedef struct SemicolonIconEntry {
-    const utf8 *format;
-    const utf8 *extensions;
+    string format;
+    string extensions;
     u32 glyph;
     u32 color;
 } SemicolonIconEntry;
 
 typedef struct SemicolonNamedIcon {
-    const utf8 *name;
-    const utf8 *description;
+    string name;
+    string description;
     u32 glyph;
     u32 color;
 } SemicolonNamedIcon;
