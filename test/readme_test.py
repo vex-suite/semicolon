@@ -40,7 +40,7 @@ class ReadmeTest(unittest.TestCase):
                            semicolon.index("## Layout"))
 
         self.assertIn('exec "$binary" run exec "$root/tools/workspace.c"', launcher)
-        self.assertIn('workspaceRunSource(const utf8 *path)', source)
+        self.assertIn('workspaceRunSource(string path)', source)
         self.assertIn('"/tools/b" : "/suite/personal/b/b"', source)
         self.assertIn('determinant.glob("ui/*/*.c")', build)
         self.assertIn('engine / "nio/mem.c"', build)

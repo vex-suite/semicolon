@@ -5,6 +5,7 @@
  */
 
 #include "vex.h"
+#include "re/primitive/vex-string.h"
 #include "editor/semicolon_syntax.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -23,14 +24,14 @@ static bool allocationAllowed() {
 }
 
 any syntax_test_malloc(bytes size) {
-    any value = allocationAllowed() ? malloc(size) : nullptr;
+    any value = allocationAllowed() ? Memory_alloc(0, Semicolon_arena(), size) : nullptr;
     if (value != nullptr)
         ++live;
     return value;
 }
 
 any syntax_test_calloc(bytes count, bytes size) {
-    any value = allocationAllowed() ? calloc(count, size) : nullptr;
+    any value = allocationAllowed() ? Memory_alloc(0, Semicolon_arena(), count * size) : nullptr;
     if (value != nullptr)
         ++live;
     return value;
@@ -40,7 +41,7 @@ any syntax_test_realloc(any old, bytes size) {
     if (!allocationAllowed())
         return nullptr;
     bool fresh = old == nullptr;
-    any value = realloc(old, size);
+    any value = Memory_realloc(old, size);
     if (fresh && value != nullptr)
         ++live;
     return value;
@@ -51,14 +52,14 @@ fn syntax_test_free(any value) {
         assert(live != 0u);
         --live;
     }
-    free(value);
+    Memory_free(value);
 }
 
 static fn testRows() {
     SemicolonSyntax *syntax = SemicolonSyntax();
     assert(syntax != nullptr);
     utf8 first[] = "int value = 42; /* open";
-    const utf8 *rows[] = {first, "continued */ return \"hello\";", "utf8 c = 'x';"};
+    string rows[] = {first, "continued */ return \"hello\";", "utf8 c = 'x';"};
     bytes lengths[] = {strlen(rows[0]), strlen(rows[1]), strlen(rows[2])};
     assert(SemicolonSyntax_setLines(syntax, rows, lengths, 3u));
     assert(SemicolonSyntax_getLineCount(syntax) == 3u);
@@ -75,7 +76,7 @@ static fn testRows() {
     assert(SemicolonSyntax_penAt(syntax, 0u, 0u).fg == 0x008000FFu);
     assert(!SemicolonSyntax_setLines(syntax, nullptr, lengths, 3u));
     assert(SemicolonSyntax_getLineCount(syntax) == 3u);
-    const utf8 *absent[] = {nullptr};
+    string absent[] = {nullptr};
     bytes one[] = {1u};
     assert(!SemicolonSyntax_setLines(syntax, absent, one, 1u));
     assert(!SemicolonSyntax_setLines(nullptr, rows, lengths, 3u));
@@ -88,23 +89,23 @@ static fn testRows() {
     assert(!SemicolonSyntax_setPen(nullptr, SYNTAX_ROLE_KEYWORD, custom));
     assert(!SemicolonSyntax_setPen(syntax, (SyntaxRole) SIZE_MAX, custom));
     TerminalProjection value = SemicolonSyntax_toString(syntax);
-    assert(strstr(value.text, "lines=3") != nullptr);
+    assert(string_contains(value.text, "lines=3"));
     value = SemicolonSyntax_toStringStruct(syntax);
-    assert(strstr(value.text, "source=") != nullptr);
+    assert(string_contains(value.text, "source="));
     assert(SemicolonSyntax_setLines(syntax, nullptr, nullptr, 0u));
     assert(SemicolonSyntax_getLineCount(syntax) == 0u);
     assert(SemicolonSyntax_getSpanCount(syntax) == 0u);
-    const utf8 *empty[] = {nullptr};
+    string empty[] = {nullptr};
     bytes zero[] = {0u};
     assert(SemicolonSyntax_setLines(syntax, empty, zero, 1u));
     assert(SemicolonSyntax_penAt(syntax, 0u, SIZE_MAX).fg == 0xF0F0F0FFu);
-    const utf8 *recovery[] = {"bool ready = true; nullptr; { }"};
+    string recovery[] = {"bool ready = true; nullptr; { }"};
     bytes recoveryLengths[] = {strlen(recovery[0])};
     assert(SemicolonSyntax_setLines(syntax, recovery, recoveryLengths, 1u));
-    bytes brace = (bytes) (strchr(recovery[0], '{') - recovery[0]);
+    bytes brace = (bytes) ((utf8*) string_find(recovery[0], (utf8[]){ (utf8) ('{'), '\0' }) - recovery[0]);
     assert(SemicolonSyntax_penAt(syntax, 0u, brace).style == TERMINAL_STYLE_BOLD);
     const utf8 hostile[] = {'/', '*', ' ', '\xFF', '\0', ' ', '*', '/', ' ', 'i', 'n', 't'};
-    const utf8 *hostileRows[] = {hostile, "/* still editing", "unterminated"};
+    string hostileRows[] = {hostile, "/* still editing", "unterminated"};
     bytes hostileLengths[] = {sizeof hostile, 16u, 12u};
     assert(SemicolonSyntax_setLines(syntax, hostileRows, hostileLengths, 3u));
     assert(SemicolonSyntax_penAt(syntax, 0u, 3u).fg == 0xF0F0F0FFu);
@@ -117,23 +118,23 @@ static fn testRows() {
 static fn testRolesAndComments() {
     SemicolonSyntax *syntax = SemicolonSyntax();
     assert(syntax != nullptr);
-    utf8 first[] = "u8 Console_log(const utf8 *message); THROW(\"x\");";
+    utf8 first[] = "u8 Console_log(string message); THROW(\"x\");";
     utf8 second[] = "/** doc */ int x;";
     utf8 third[] = "/* regular */ int y;";
     utf8 fourth[] = "#include <locale.h>";
     utf8 fifth[] = "#define VALUE 1";
     utf8 sixth[] = "#include \"x.h\"";
-    const utf8 *rows[] = {first, second, third, fourth, fifth, sixth};
+    string rows[] = {first, second, third, fourth, fifth, sixth};
     bytes lengths[] = {strlen(rows[0]), strlen(rows[1]), strlen(rows[2]),
                         strlen(rows[3]), strlen(rows[4]), strlen(rows[5])};
     assert(SemicolonSyntax_setLines(syntax, rows, lengths, 6u));
-    bytes type = (bytes) (strstr(first, "u8") - first);
-    bytes function = (bytes) (strstr(first, "Console_log") - first);
-    bytes variable = (bytes) (strstr(first, "message") - first);
-    bytes macro = (bytes) (strstr(first, "THROW") - first);
+    bytes type = (bytes) (string_find(first, "u8") - first);
+    bytes function = (bytes) (string_find(first, "Console_log") - first);
+    bytes varCol = (bytes) (string_find(first, "message") - first);
+    bytes macro = (bytes) (string_find(first, "THROW") - first);
     assert(SemicolonSyntax_penAt(syntax, 0u, type).fg == 0x4EC9B0FFu);
     assert(SemicolonSyntax_penAt(syntax, 0u, function).fg == 0x4FC1FFFFu);
-    assert(SemicolonSyntax_penAt(syntax, 0u, variable).fg == 0x9CDCFEFFu);
+    assert(SemicolonSyntax_penAt(syntax, 0u, varCol).fg == 0x9CDCFEFFu);
     TerminalPen macroPen = SemicolonSyntax_penAt(syntax, 0u, macro);
     assert(macroPen.fg == 0xDCDCAAFFu);
     assert((macroPen.style & TERMINAL_STYLE_BOLD) != 0u);
@@ -143,7 +144,7 @@ static fn testRolesAndComments() {
     assert(directive.fg == 0xDCDCAAFFu);
     assert((directive.style & TERMINAL_STYLE_BOLD) != 0u);
     assert(SemicolonSyntax_penAt(syntax, 3u, 1u).fg == 0xDCDCAAFFu);
-    bytes header = (bytes) (strstr(fourth, "<locale.h>") - fourth);
+    bytes header = (bytes) (string_find(fourth, "<locale.h>") - fourth);
     assert(SemicolonSyntax_penAt(syntax, 3u, header).fg == 0xA0F5A0FFu);
     assert(SemicolonSyntax_penAt(syntax, 3u, header + 1u).fg == 0xA0F5A0FFu);
     assert(SemicolonSyntax_penAt(syntax, 3u, header + strlen("<locale.h>") - 1u).fg
@@ -163,9 +164,9 @@ static fn testPressureAndFailure() {
         memcpy(large + length, "int x=1;\n", 9u);
         length += 9u;
     }
-    const utf8 *rows[] = {large};
+    string rows[] = {large};
     bytes lengths[] = {length};
-    const utf8 *old[] = {"return 1;"};
+    string old[] = {"return 1;"};
     bytes oldLengths[] = {9u};
     bool reachedSuccess = false;
     for (bytes stage = 0u; stage < 32u; ++stage) {
@@ -218,9 +219,9 @@ i32 main() {
     assert(SemicolonSyntax_penAt(nullptr, 0u, 0u).fg == 0u);
     assert(SemicolonSyntax_getPen(nullptr, SYNTAX_ROLE_KEYWORD).fg == 0u);
     TerminalProjection projection = SemicolonSyntax_toString(nullptr);
-    assert(strcmp(projection.text, "nullptr") == 0);
+    assert(string_equals(projection.text, "nullptr"));
     projection = SemicolonSyntax_toStringStruct(nullptr);
-    assert(strcmp(projection.text, "nullptr") == 0);
+    assert(string_equals(projection.text, "nullptr"));
     SemicolonSyntax_free(nullptr);
     return 0;
 }
