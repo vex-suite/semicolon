@@ -1,8 +1,9 @@
 #include "vex.h"
 #include "editor/semicolon_syntax.h"
 #include "adapters/c/c23_highlights.h"
-#include "re/primitive/char_sequence.h"
-#include <stdlib.h>
+#include "re/primitive/vex-string.h"
+#include "nio/semicolon_memory.h"
+#include "re/type/re_type.h"
 #include <string.h>
 
 ;;DEFINITION
@@ -30,9 +31,9 @@
  * FUNCTION REGISTRY
  *   SemicolonSyntax *SemicolonSyntax_0(), SemicolonSyntax(), zero()
  *   fn SemicolonSyntax_free(SemicolonSyntax *self)
- *   bool SemicolonSyntax_setLines(self,const utf8 *const *lines,
+ *   bool SemicolonSyntax_setLines(self,string const *lines,
  *                                const bytes *lengths,bytes count)
- *   bool SemicolonSyntax_acceptsPath(const utf8 *path)
+ *   bool SemicolonSyntax_acceptsPath(string path)
  *   bool SemicolonSyntax_setPen(self,SyntaxRole role,TerminalPen pen)
  *   TerminalPen SemicolonSyntax_getPen(const self,SyntaxRole role)
  *   TerminalPen SemicolonSyntax_penAt(const self,bytes line,bytes byte)
@@ -152,11 +153,12 @@ static bool refuse(SemicolonSyntax *self, bytes request) {
 }
 
 SemicolonSyntax *SemicolonSyntax_0() {
-    SemicolonSyntax *self = calloc(1u, sizeof *self);
+    SemicolonSyntax *self = (SemicolonSyntax*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, sizeof(*self));
     if (self == nullptr) {
         THROW("SemicolonSyntax owner allocation refused: request %zu bytes", sizeof *self);
         return nullptr;
     }
+    memset(self, 0, sizeof(*self));
     TerminalPen *pens = SemicolonSyntax_pensMut(self);
     for (bytes role = 0u; role <= SYNTAX_ROLE_IDENTIFIER; ++role)
         pens[role] = TerminalPen(TERMINAL_STYLE_NONE, SYNTAX_TEXT_DEFAULT);
@@ -187,23 +189,23 @@ fn SemicolonSyntax_free(SemicolonSyntax *self) {
     if (self == nullptr)
         return;
     C23Highlights_free(SemicolonSyntax_highlights(self));
-    free(SemicolonSyntax_source(self));
-    free(SemicolonSyntax_starts(self));
-    free(self);
+    MemoryArena_free(Semicolon_arena(), SemicolonSyntax_source(self));
+    MemoryArena_free(Semicolon_arena(), SemicolonSyntax_starts(self));
+    MemoryArena_free(Semicolon_arena(), self);
 }
 
-bool SemicolonSyntax_acceptsPath(const utf8 *path) {
+bool SemicolonSyntax_acceptsPath(string path) {
     if (path == nullptr)
         return false;
-    const utf8 *extension = strrchr(path, '.');
+    string extension = strrchr(path, '.');
     if (extension == nullptr)
         return false;
-    CharSequence ext = CharSequence_cstr(extension);
-    return CharSequence_equals(ext, CharSequence_cstr(".c"))
-        || CharSequence_equals(ext, CharSequence_cstr(".h"));
+    string ext = extension;
+    return string_equals(ext, ".c")
+        || string_equals(ext, ".h");
 }
 
-bool SemicolonSyntax_setLines(SemicolonSyntax *self, const utf8 *const *lines,
+bool SemicolonSyntax_setLines(SemicolonSyntax *self, string const *lines,
                               const bytes *lengths, bytes count) {
     if (self == nullptr || (count != 0u && (lines == nullptr || lengths == nullptr))) {
         THROW("SemicolonSyntax rejected missing editor rows");
@@ -223,12 +225,12 @@ bool SemicolonSyntax_setLines(SemicolonSyntax *self, const utf8 *const *lines,
     }
     if (length == SIZE_MAX)
         return refuse(self, SIZE_MAX);
-    utf8 *source = malloc(length + 1u);
-    bytes *starts = malloc((count + 1u) * sizeof *starts);
+    utf8 *source = (utf8*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, length + 1u);
+    bytes *starts = (bytes*) MemoryArena_alloc(Semicolon_arena(), TYPE_BYTE_ARRAY, (count + 1u) * sizeof *starts);
     if (source == nullptr || starts == nullptr) {
         bytes request = source == nullptr ? length + 1u : (count + 1u) * sizeof *starts;
-        free(source);
-        free(starts);
+        MemoryArena_free(Semicolon_arena(), source);
+        MemoryArena_free(Semicolon_arena(), starts);
         return refuse(self, request);
     }
     bytes at = 0u;
@@ -243,15 +245,15 @@ bool SemicolonSyntax_setLines(SemicolonSyntax *self, const utf8 *const *lines,
     source[at] = '\0';
     C23Highlights *highlights = C23Highlights(1u, source, length);
     if (highlights == nullptr) {
-        free(source);
-        free(starts);
+        MemoryArena_free(Semicolon_arena(), source);
+        MemoryArena_free(Semicolon_arena(), starts);
         if (SemicolonSyntax_refusals(self) != SIZE_MAX)
             SemicolonSyntax_setRefusals(self, SemicolonSyntax_refusals(self) + 1u);
         return false;
     }
     C23Highlights_free(SemicolonSyntax_highlights(self));
-    free(SemicolonSyntax_source(self));
-    free(SemicolonSyntax_starts(self));
+    MemoryArena_free(Semicolon_arena(), SemicolonSyntax_source(self));
+    MemoryArena_free(Semicolon_arena(), SemicolonSyntax_starts(self));
     SemicolonSyntax_setSource(self, source);
     SemicolonSyntax_setLength(self, length);
     SemicolonSyntax_setStarts(self, starts);

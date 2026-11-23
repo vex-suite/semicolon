@@ -15,10 +15,10 @@ fn SemicolonSyntax_free(SemicolonSyntax *self);
  * Cold copy/analysis. Lines exclude endings; normalized LF joins preserve line
  * lexical context. Failure preserves the previous snapshot. Caller serialized.
  */
-bool SemicolonSyntax_setLines(SemicolonSyntax *self, const utf8 *const *lines,
+bool SemicolonSyntax_setLines(SemicolonSyntax *self, string const *lines,
                               const bytes *lengths, bytes count);
 /** Language selection is an explicit initial C23-only host policy for .c/.h. */
-bool SemicolonSyntax_acceptsPath(const utf8 *path);
+bool SemicolonSyntax_acceptsPath(string path);
 /**
  * Configurable presentation. Classification comes from Language's conservative
  * lexical highlight pass; the palette stays consumer-owned.
