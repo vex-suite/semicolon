@@ -1,53 +1,44 @@
 # semicolon
 
-R6 lightweight IDE and dogfooding shell for Vexgraph: project explorer, tabbed editor, C23 lexical highlighting, Markdown preview, and an integrated `b` run console.
+R6 terminal IDE and dogfooding shell for Vexgraph: modular `pages/` architecture over `determinant`, live 13-language 4-pillar analysis via `most-vexing-parse` (`vex/parse`), and `.smc/.b` incremental builds via `b`.
 
 ```bash
-./semicolon --root /path/to/project
-sh install-command.sh   # links `smc` and `semicolon` into ~/.local/bin
-./semicolon icons       # print supported filename icon catalog
+cmake --build build --target semicolon_main_main semicolon_test
+./build/semicolon_test
+./build/semicolon_main_main --root /path/to/project
+./build/semicolon_main_main --root /path/to/project --dump 100x30
 ```
 
 ## About
 
-Semicolon connects Vexgraph's focused libraries into one project workspace without reimplementing them. It composes `re` and `vexspoke` (R2), `determinant` (R3 terminal panels, surface diffing, Markdown view, scroll glide), and `language` (R3 `C23Lexer` / `C23Highlights`), while invoking `b` as an external child process to build and run targets.
+Semicolon composes Vexgraph's lower libraries without reimplementing them:
 
-## Features
+- **`determinant` (`vex/determinant`)**: 4-plane `TerminalCanvas`, `TerminalSurface` diff presenter, and `TerminalInput` SGR/X10 mouse decoder.
+- **`most-vexing-parse` (`vex/parse`)**: Live 4-pillar parsing across all 13 built-in languages (`metadata/`, `sequence/`, 4-tier `grammar/`, `highlight/`) and `ParseGraph_emitBGraph`.
+- **`b` (`vex/b`)**: Language-agnostic incremental compilation and packaging (`b graph build`, `b graph run`, `b box`) reading `.smc/.b/graph.json`.
 
-- **Project explorer**: Collapsible 50-cell resizable file rail (persisted custom width, left-edge grip when collapsed), pinned project header, `.gitignore`-aware orange coloring, Nerd Font icons, and pointer-targeted scrolling via Determinant's `TerminalScrollGlide`.
-- **Tabbed editor (`src/main/tui-main.c`)**: Switchable closable tabs, click-to-place caret, 64-snapshot undo/redo (`Ctrl-Z`/`Ctrl-Y`), idle auto-save after 1 second (`Ctrl-C` saves and quits), and live C23 lexical highlighting for `.c`/`.h` files via `src/editor/semicolon_syntax.{h,c}`.
-- **Markdown preview**: Toggleable Code/Preview modes with customizable accent (`SEMICOLON_ACCENT=#RRGGBB` or `--accent`), severity-colored callouts, aligned tables, and one-click fenced-block/link copying via `re`'s native clipboard bridge.
-- **Integrated Run console**: Detects runnable files (`.c`/`.m` with `main`, plus supported scripts), routes workspace `tests/` C files through `tools/b run <absolute-source>` and external files through standalone `b`, and streams output into a dedicated 10,000-line scrollable console tab showing the exact exit code or signal.
-- **v2 layout preview**: Run `smc2` to inspect the modular Determinant panel/anchor layout (`FileTree`, `CodeCanvas`, `BottomPart`, `MainPanel`) without replacing `smc`.
+## Architecture
 
-## Integration status
-
-| Layer | Working in Semicolon | Planned |
+| Directory | Files | Ownership |
 | :--- | :--- | :--- |
-| `re` + `vexspoke` (R2) | Native memory, clipboard, and CPU primitives | Live storage residency / reload |
-| `determinant` (R3) | Panels, surface diffing, Markdown view, scroll glide | Full editor widgets and visual parity |
-| `language` (R3) | Static `C23Lexer` + `C23Highlights` for `.c`/`.h` | Generic registry, inlays, parser, LSP |
-| `hotcwap`, `graphvex`, `darling`, `harness`, `primeagen` | Invoked only via external `b` builds | Supervised reload, GUI, optional agent workflow |
+| `main/` | `main.c` | Thin plugboard (~90 lines): CLI args (`--root`, `--file`, `--dump WxH`), constructs `SemicolonApp`, runs or dumps, tears down |
+| `host/` | `host.h`, `tty_host.c` | Back/front 4-plane cell grids in `Semicolon_arena()`, `TerminalSurface` ANSI synchronized presenter, raw TTY + headless mode, key/mouse polling |
+| `workspace/` | `workspace.h`, `project_session.c`, `parse_bridge.c`, `build_runner.c` | `.smc/.b` workspace paths, recursive file scan, `FileBuffer`, 13-language 4-pillar `ParseBridge`, `BuildRunner` (`posix_spawn` + arena log ring) |
+| `pages/` | `pages.h`, `shell_app.c`, `editor_page.c`, `build_page.c`, `console_page.c` | Shell chrome/rail/status bar + 3 dedicated pages: Editor (syntax + 4-tier diagnostic gutter), Build (`.smc/.b` target list + Build/Run/Box), Console (streaming log ring) |
+| `nio/` | `semicolon_memory.h`, `semicolon_memory.c` | Single `MemoryArena` backed by `re`'s `MemoryPool` |
+| `test/` | `semicolon_test.c` | Single-file automated test suite verifying `.smc/.b/graph.json`, 4-pillar indexing, headless page rendering, and end-to-end `b graph build` |
 
-## Build and test
+## Controls
 
-The launcher (`./semicolon` or `smc`) builds automatically on first run. Pass `--root PATH`, `--file PATH`, or `--dump WxH` for non-interactive frame inspection. Standalone builds can set `SEMICOLON_LANGUAGE_SOURCE_DIR` to the `language` repo root.
-
-From the `worktree/` root:
-
-```bash
-python3 tests/semicolon/editor/run.py
-```
-
-## Future
-
-- Promote the `smc2` modular Determinant layout once accepted.
-- Add text selection, incremental syntax analysis, persistent theme settings, inlay hints, diagnostics, and LSP integration.
-- Build the graphical UI composed over `darling` and `graphvex`.
+- `F1` / `F2` / `F3`: Switch between Editor, Build (`.smc/.b`), and Console pages.
+- `Tab`: Toggle focus between the left file rail and Editor.
+- `Ctrl-L`: Toggle file rail visibility.
+- `Ctrl-S`: Save active file and re-sync `.smc/.b/graph.json`.
+- `Ctrl-B` / `Ctrl-R`: Build or run the selected target via `b` (blocked when Tier 1 compile errors exist).
+- `Ctrl-Q`: Quit cleanly.
 
 ## Scope and Limitations
 
-- **Basic editor only**: No text selection yet; undo/redo is capped at 64 snapshots; C23 coloring is lexical heuristics only (not a parser or symbol resolver) and refreshes whole documents synchronously.
-- **Non-interactive run console**: Child stdin is `/dev/null`; no full terminal emulation or background job manager.
-- **Staged saves only**: Uses staged file replacement and conflict checks, not a crash-durable recovery journal.
-- **macOS arm64 only**: Proven under strict C23, ASan/UBSan, and scripted PTY tests on Apple Silicon macOS; physical terminal appearance and other OSes are unproven.
+- **`.smc/.b` build territory**: Semicolon writes `.smc/.b/graph.json` and `.smc/compile_commands.json` automatically from `ParseProjectIndex`; `b graph` auto-discovers `.smc/.b/graph.json` and keeps `objects/`, `meta/`, and `out/` inside `.smc/.b/`.
+- **Non-interactive build console**: Child stdin is `/dev/null`; interactive PTY debugging is not implemented yet.
+- **macOS arm64 verified**: Built and tested with `clang -std=gnu23 -Wall -Wextra` on Apple Silicon macOS.
