@@ -6,5 +6,6 @@
 #include "host/host.h"
 #include "workspace/workspace.h"
 #include "pages/pages.h"
+#include "gui/gui.h"
 
 #endif
