@@ -3,7 +3,6 @@
 
 #include "vex.h"
 #include "parse.h"
-#include "ui/surface/terminal_canvas.h"
 
 #define SEMICOLON_PATH_CAP     512u
 #define SEMICOLON_NAME_CAP     128u
@@ -12,28 +11,103 @@
 #define SEMICOLON_MAX_TABS     12u
 #define SEMICOLON_MAX_TARGETS  64u
 #define SEMICOLON_LOG_CAP      1024u
+#define WORKTREE_MAX_ROOTS     32u
+
+;;CLASSNAME("WorktreeRootKind")
+
+/**
+ * Semantic directory classification loaded from .smc/worktree.json.
+ *
+ * WORKTREE_ROOT_NONE     - ordinary project directory
+ * WORKTREE_ROOT_SOURCE   - primary source root (e.g. src/, app/, vex/)
+ * WORKTREE_ROOT_TEST     - automated/manual test root (e.g. test/)
+ * WORKTREE_ROOT_RESOURCE - non-code asset root (e.g. _resources/, assets/)
+ * WORKTREE_ROOT_EXCLUDE  - excluded directory skipped by scans and search
+ */
+typedef enum WorktreeRootKind {
+    WORKTREE_ROOT_NONE     = 0,
+    WORKTREE_ROOT_SOURCE   = 1,
+    WORKTREE_ROOT_TEST     = 2,
+    WORKTREE_ROOT_RESOURCE = 3,
+    WORKTREE_ROOT_EXCLUDE  = 4
+} WorktreeRootKind;
+
+;;CLASSNAME("WorkspaceMediaKind")
+
+/**
+ * Frontend-neutral viewer routing classification for opening tabs in Darling
+ * GUI or TUI shells.
+ *
+ * WORKSPACE_MEDIA_CODE     - source code or plain text editor
+ * WORKSPACE_MEDIA_MARKDOWN - Markdown preview / editor
+ * WORKSPACE_MEDIA_IMAGE    - raster image viewer (.png/.jpg/.webp/.gif)
+ * WORKSPACE_MEDIA_SVG      - vector SVG viewer (.svg)
+ * WORKSPACE_MEDIA_VIDEO    - datamosh VideoPanel (.mp4/.mov/.mkv/.webm)
+ * WORKSPACE_MEDIA_SCENE3D  - meld 3D ScenePanel (.obj/.gltf/.glb/.stl)
+ */
+typedef enum WorkspaceMediaKind {
+    WORKSPACE_MEDIA_CODE     = 0,
+    WORKSPACE_MEDIA_MARKDOWN = 1,
+    WORKSPACE_MEDIA_IMAGE    = 2,
+    WORKSPACE_MEDIA_SVG      = 3,
+    WORKSPACE_MEDIA_VIDEO    = 4,
+    WORKSPACE_MEDIA_SCENE3D  = 5
+} WorkspaceMediaKind;
+
+;;CLASSNAME("WorktreeConfig")
+
+/**
+ * Project layout manifest parsed from <root>/.smc/worktree.json.
+ *
+ * bool loaded               - true when .smc/worktree.json was found and loaded
+ * utf8 configPath[]         - path to .smc/worktree.json
+ * utf8 sourceRoots[][]      - project-relative source root paths
+ * u32 sourceRootCount       - active source root count
+ * utf8 testRoots[][]        - project-relative test root paths
+ * u32 testRootCount         - active test root count
+ * utf8 resourceRoots[][]    - project-relative resource/asset root paths
+ * u32 resourceRootCount     - active resource root count
+ * utf8 excludeDirs[][]      - excluded directory names or relative paths
+ * u32 excludeDirCount       - active excluded directory count
+ */
+typedef struct WorktreeConfig {
+    bool loaded;
+    utf8 configPath[SEMICOLON_PATH_CAP];
+    utf8 sourceRoots[WORKTREE_MAX_ROOTS][SEMICOLON_PATH_CAP];
+    u32 sourceRootCount;
+    utf8 testRoots[WORKTREE_MAX_ROOTS][SEMICOLON_PATH_CAP];
+    u32 testRootCount;
+    utf8 resourceRoots[WORKTREE_MAX_ROOTS][SEMICOLON_PATH_CAP];
+    u32 resourceRootCount;
+    utf8 excludeDirs[WORKTREE_MAX_ROOTS][SEMICOLON_NAME_CAP];
+    u32 excludeDirCount;
+} WorktreeConfig;
 
 ;;CLASSNAME("WorkspaceFile")
 
 /**
  * Single visible row in the collapsible project tree rail (folder or file).
  *
- * utf8 relPath[]   - project-relative path
- * utf8 absPath[]   - absolute filesystem path
- * utf8 baseName[]  - display filename or directory name
- * ParseLangId lang - detected language from most-vexing-parse
- * u32 parseFileId  - file id in ParseProjectIndex (0 if unindexed)
- * u32 depth        - indentation depth (0 = project root)
- * u32 iconGlyph    - Nerd Font Unicode codepoint from icon_catalog.h
- * u32 iconColor    - packed 0xRRGGBBAA foreground color for icon
- * bool isDir       - true when entry is a directory
- * bool expanded    - true when directory is currently expanded
+ * utf8 relPath[]            - project-relative path
+ * utf8 absPath[]            - absolute filesystem path
+ * utf8 baseName[]           - display filename or directory name
+ * ParseLangId lang          - detected language from most-vexing-parse
+ * WorktreeRootKind rootKind - source/test/resource badge from .smc/worktree.json
+ * WorkspaceMediaKind media  - viewer category (code/markdown/image/svg/video/3d)
+ * u32 parseFileId           - file id in ParseProjectIndex (0 if unindexed)
+ * u32 depth                 - indentation depth (0 = project root)
+ * u32 iconGlyph             - Nerd Font Unicode codepoint from icon_catalog.h
+ * u32 iconColor             - packed 0xRRGGBBAA foreground color for icon
+ * bool isDir                - true when entry is a directory
+ * bool expanded             - true when directory is currently expanded
  */
 typedef struct WorkspaceFile {
     utf8 relPath[SEMICOLON_PATH_CAP];
     utf8 absPath[SEMICOLON_PATH_CAP];
     utf8 baseName[SEMICOLON_NAME_CAP];
     ParseLangId lang;
+    WorktreeRootKind rootKind;
+    WorkspaceMediaKind media;
     u32 parseFileId;
     u32 depth;
     u32 iconGlyph;
@@ -47,16 +121,18 @@ typedef struct WorkspaceFile {
 /**
  * Open editor tab entry shown in the top tab strip.
  *
- * utf8 absPath[]   - absolute path of file
- * utf8 relPath[]   - project-relative path
- * utf8 baseName[]  - short tab label
- * u32 iconGlyph    - Nerd Font glyph
- * u32 iconColor    - packed 0xRRGGBBAA icon color
+ * utf8 absPath[]           - absolute path of file
+ * utf8 relPath[]           - project-relative path
+ * utf8 baseName[]          - short tab label
+ * WorkspaceMediaKind media - viewer category for this tab
+ * u32 iconGlyph            - Nerd Font glyph
+ * u32 iconColor            - packed 0xRRGGBBAA icon color
  */
 typedef struct OpenTab {
     utf8 absPath[SEMICOLON_PATH_CAP];
     utf8 relPath[SEMICOLON_PATH_CAP];
     utf8 baseName[SEMICOLON_NAME_CAP];
+    WorkspaceMediaKind media;
     u32 iconGlyph;
     u32 iconColor;
 } OpenTab;
@@ -112,7 +188,8 @@ typedef struct FileBuffer {
 /**
  * Live 4-pillar bridge connecting Semicolon to most-vexing-parse (vex/parse).
  *
- * ParseEngine *engine           - owns ParseEngine with all 13 built-in adapters
+ * ParseEngine *engine           - owns ParseEngine with all built-in adapters
+ * ParseTheme theme              - active color theme (frontend-neutral RGBA)
  * u32 activeFileId              - ParseProjectIndex fileId of active buffer
  * ParseLangId activeLang        - detected language of active buffer
  * u32 hardCompileCount          - Tier 1 count on active buffer
@@ -166,8 +243,9 @@ typedef struct BuildRunner {
 ;;CLASSNAME("ProjectSession")
 
 /**
- * Workspace session owning project root, .smc/.b paths, collapsible tree rail,
- * open editor tabs, active FileBuffer, ParseBridge, BuildRunner, and targets.
+ * Frontend-neutral workspace session owning project root, .smc/worktree.json
+ * layout config, .smc/.b paths, collapsible tree rail, open tabs, active
+ * FileBuffer, ParseBridge, BuildRunner, and targets.
  *
  * utf8 rootPath[]          - absolute project root directory
  * utf8 projectName[]       - base directory name of rootPath
@@ -175,6 +253,7 @@ typedef struct BuildRunner {
  * utf8 bDir[]              - <root>/.smc/.b directory path
  * utf8 graphPath[]         - <root>/.smc/.b/graph.json path
  * utf8 compileCmdsPath[]   - <root>/.smc/compile_commands.json path
+ * WorktreeConfig worktree  - parsed .smc/worktree.json directory layout
  * WorkspaceFile *files     - arena-backed visible tree rail rows
  * u32 fileCount            - number of visible rows in rail
  * u32 selectedFileIndex    - highlighted row in rail
@@ -197,6 +276,7 @@ typedef struct ProjectSession {
     utf8 bDir[SEMICOLON_PATH_CAP];
     utf8 graphPath[SEMICOLON_PATH_CAP];
     utf8 compileCmdsPath[SEMICOLON_PATH_CAP];
+    WorktreeConfig worktree;
     WorkspaceFile *files;
     u32 fileCount;
     u32 selectedFileIndex;
@@ -213,6 +293,11 @@ typedef struct ProjectSession {
     utf8 statusMessage[SEMICOLON_LINE_CAP];
 } ProjectSession;
 
+bool WorktreeConfig_load(WorktreeConfig *cfg, string projectRoot);
+WorktreeRootKind WorktreeConfig_classifyPath(const WorktreeConfig *cfg, string relPath);
+bool WorktreeConfig_isExcluded(const WorktreeConfig *cfg, string name, string relPath);
+WorkspaceMediaKind ProjectSession_mediaKindForPath(string path);
+
 ParseBridge *ParseBridge_0();
 #define ParseBridge(...) CONSTRUCTOR_DISPATCH(ParseBridge, __VA_ARGS__)
 fn ParseBridge_destroy(ParseBridge *self);
@@ -221,7 +306,6 @@ bool ParseBridge_reparseActive(ParseBridge *self, const FileBuffer *buffer);
 bool ParseBridge_emitGraph(const ParseBridge *self, string graphPath,
                            string projectRoot, string compileCmdsPath);
 const ParseFileResult *ParseBridge_activeResult(const ParseBridge *self);
-TerminalPen ParseBridge_penForHighlight(const ParseBridge *self, ParseHighlightKind kind);
 const ParseTheme *ParseBridge_theme(const ParseBridge *self);
 fn ParseBridge_setTheme(ParseBridge *self, ParseTheme theme);
 u32 ParseBridge_hardCompileCount(const ParseBridge *self);
@@ -230,6 +314,10 @@ u32 ParseBridge_suggestiveCount(const ParseBridge *self);
 u32 ParseBridge_proseGrammarCount(const ParseBridge *self);
 u32 ParseBridge_sequenceFaultCount(const ParseBridge *self);
 ParseLangId ParseBridge_activeLang(const ParseBridge *self);
+ParseLangVersion ParseBridge_activeVersion(const ParseBridge *self);
+bool ParseBridge_activeHasMain(const ParseBridge *self);
+const ParseProjectIndex *ParseBridge_index(const ParseBridge *self);
+bool ParseBridge_loadProjectConfig(ParseBridge *self, string projectRoot);
 
 BuildRunner *BuildRunner_0();
 #define BuildRunner(...) CONSTRUCTOR_DISPATCH(BuildRunner, __VA_ARGS__)
@@ -256,6 +344,8 @@ ProjectSession *ProjectSession_1(string rootPath);
 #define ProjectSession(...) CONSTRUCTOR_DISPATCH(ProjectSession, __VA_ARGS__)
 fn ProjectSession_destroy(ProjectSession *self);
 bool ProjectSession_scan(ProjectSession *self);
+u32 ProjectSession_listDir(ProjectSession *self, string relDir, u32 depth,
+                           WorkspaceFile *outBuf, u32 maxCount);
 bool ProjectSession_indexAndSync(ProjectSession *self);
 bool ProjectSession_toggleDir(ProjectSession *self, u32 index);
 bool ProjectSession_openFile(ProjectSession *self, string path);
@@ -280,6 +370,7 @@ string ProjectSession_projectName(const ProjectSession *self);
 string ProjectSession_graphPath(const ProjectSession *self);
 string ProjectSession_statusMessage(const ProjectSession *self);
 fn ProjectSession_setStatus(ProjectSession *self, string message);
+const WorktreeConfig *ProjectSession_worktree(const ProjectSession *self);
 u32 ProjectSession_fileCount(const ProjectSession *self);
 const WorkspaceFile *ProjectSession_fileAt(const ProjectSession *self, u32 index);
 u32 ProjectSession_selectedFile(const ProjectSession *self);

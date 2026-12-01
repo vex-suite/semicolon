@@ -1,8 +1,6 @@
 #include "vex.h"
 #include "workspace/workspace.h"
 #include "nio/semicolon_memory.h"
-#include "format/terminal_color.h"
-#include "format/terminal_style.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -45,7 +43,6 @@
  * public   ParseBridge_reparseActive     re-parses active FileBuffer live
  * public   ParseBridge_emitGraph         writes .smc/.b/graph.json and compile_commands
  * public   ParseBridge_activeResult      borrowed ParseFileResult for active file
- * public   ParseBridge_penForHighlight   maps ParseHighlightKind to TerminalPen
  * private  ParseBridge_readDiskFile      reads file into Semicolon_arena()
  * private  ParseBridge_refreshCounts     tallies 4-tier + sequence counts
  *
@@ -84,6 +81,36 @@ ParseLangId ParseBridge_activeLang(const ParseBridge *self)
         return PARSE_LANG_UNKNOWN;
 
     return (*self).activeLang;
+}
+
+;;GETTER
+ParseLangVersion ParseBridge_activeVersion(const ParseBridge *self)
+{
+    const ParseFileResult *res = ParseBridge_activeResult(self);
+    if (!res)
+        return PARSE_VER_AUTO;
+
+    return ParseFileResult_version(res);
+}
+
+;;GETTER
+bool ParseBridge_activeHasMain(const ParseBridge *self)
+{
+    const ParseFileResult *res = ParseBridge_activeResult(self);
+    if (!res)
+        return false;
+
+    return ParseFileResult_hasEntryPoint(res);
+}
+
+;;GETTER
+const ParseProjectIndex *ParseBridge_index(const ParseBridge *self)
+{
+    ParseEngine *engine = ParseBridge_engine(self);
+    if (!engine)
+        return nullptr;
+
+    return ParseEngine_index(engine);
 }
 
 ;;GETTER
@@ -271,6 +298,7 @@ bool ParseBridge_indexProject(ParseBridge *self, ProjectSession *session)
 
     ParseEngine_registerBuiltinAdapters(engine);
     ParseBridge_setEngine(self, engine);
+    (discard) ParseBridge_loadProjectConfig(self, ProjectSession_rootPath(session));
 
     u32 rootDirId = ParseEngine_addDirectory(engine, ".", 0u);
     u32 count = ProjectSession_fileCount(session);
@@ -390,6 +418,20 @@ bool ParseBridge_emitGraph(const ParseBridge *self, string graphPath,
  * @param self ParseBridge instance
  * @return borrowed ParseFileResult or nullptr
  */
+bool ParseBridge_loadProjectConfig(ParseBridge *self, string projectRoot)
+{
+    if (!self || !projectRoot)
+        return false;
+
+    utf8 cfgPath[SEMICOLON_PATH_CAP];
+    snprintf(cfgPath, sizeof(cfgPath), "%s/.smc/worktree.json", projectRoot);
+    if (ParseEngine_loadProjectConfig(ParseBridge_engine(self), cfgPath))
+        return true;
+
+    snprintf(cfgPath, sizeof(cfgPath), "%s/.smc/project.json", projectRoot);
+    return ParseEngine_loadProjectConfig(ParseBridge_engine(self), cfgPath);
+}
+
 const ParseFileResult *ParseBridge_activeResult(const ParseBridge *self)
 {
     if (!self)
@@ -402,11 +444,6 @@ const ParseFileResult *ParseBridge_activeResult(const ParseBridge *self)
     return ParseEngine_resultForFile(ParseBridge_engine(self), fid);
 }
 
-/**
- * Maps a language-neutral ParseHighlightKind to a Determinant TerminalPen.
- * @param kind syntax highlight kind
- * @return styled TerminalPen
- */
 ;;GETTER
 const ParseTheme *ParseBridge_theme(const ParseBridge *self)
 {
@@ -423,28 +460,4 @@ fn ParseBridge_setTheme(ParseBridge *self, ParseTheme theme)
         return;
 
     (*self).theme = theme;
-}
-
-TerminalPen ParseBridge_penForHighlight(const ParseBridge *self, ParseHighlightKind kind)
-{
-    ParseTheme fallback = ParseTheme_default();
-    const ParseTheme *theme = self ? &(*self).theme : &fallback;
-    ParseTokenColor slot = ParseTheme_slot(theme, kind);
-
-    u16 st = TERMINAL_STYLE_NONE;
-    if ((slot.style & PARSE_STYLE_DIM) != 0u)
-        st = (u16) (st | TERMINAL_STYLE_DIM);
-
-    if ((slot.style & PARSE_STYLE_BOLD) != 0u)
-        st = (u16) (st | TERMINAL_STYLE_BOLD);
-
-    if ((slot.style & PARSE_STYLE_UNDERLINE) != 0u)
-        st = (u16) (st | TERMINAL_STYLE_UNDERLINE);
-
-    if ((slot.style & PARSE_STYLE_ITALIC) != 0u)
-        st = (u16) (st | TERMINAL_STYLE_ITALIC);
-
-    u32 fg = (slot.fg == PARSE_COLOR_TRANSPARENT) ? TERMINAL_COLOR_DEFAULT : slot.fg;
-    u32 bg = (slot.bg == PARSE_COLOR_TRANSPARENT) ? TERMINAL_COLOR_DEFAULT : slot.bg;
-    return TerminalPen(st, fg, bg);
 }

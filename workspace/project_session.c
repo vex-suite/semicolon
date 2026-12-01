@@ -85,6 +85,15 @@ string ProjectSession_statusMessage(const ProjectSession *self)
 }
 
 ;;GETTER
+const WorktreeConfig *ProjectSession_worktree(const ProjectSession *self)
+{
+    if (!self)
+        return nullptr;
+
+    return &(*self).worktree;
+}
+
+;;GETTER
 u32 ProjectSession_fileCount(const ProjectSession *self)
 {
     if (!self)
@@ -512,6 +521,201 @@ fn FileBuffer_moveCursor(FileBuffer *buf, i32 dLine, i32 dCol)
     (*buf).cursorCol = (u32) nextCol;
 }
 
+static fn WorktreeConfig_parseArray(string json, string key, utf8 *destBase,
+                                    bytes entryStride, u32 *outCount)
+{
+    *outCount = 0u;
+    if (!json || !key || !destBase)
+        return;
+
+    utf8 pat[64];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    string hit = strstr(json, pat);
+    if (!hit)
+        return;
+
+    string arrStart = strchr(hit + strlen(pat), '[');
+    if (!arrStart)
+        return;
+
+    string arrEnd = strchr(arrStart + 1, ']');
+    if (!arrEnd)
+        return;
+
+    string p = arrStart + 1;
+    while (p < arrEnd && *outCount < WORKTREE_MAX_ROOTS) {
+        string q1 = strchr(p, '"');
+        if (!q1 || q1 >= arrEnd)
+            break;
+
+        string q2 = strchr(q1 + 1, '"');
+        if (!q2 || q2 >= arrEnd)
+            break;
+
+        bytes len = (bytes) (q2 - (q1 + 1));
+        while (len > 0u && q1[len] == '/')
+            len = len - 1u;
+
+        if (len > 0u) {
+            if (len >= entryStride)
+                len = entryStride - 1u;
+
+            utf8 *slot = destBase + ((bytes) (*outCount) * entryStride);
+            memcpy(slot, q1 + 1, len);
+            slot[len] = 0u;
+            *outCount = *outCount + 1u;
+        }
+        p = q2 + 1;
+    }
+}
+
+static bool WorktreeConfig_pathMatchesRoot(string relPath, string root)
+{
+    if (!relPath || !root || root[0] == 0)
+        return false;
+
+    bytes rLen = strlen(root);
+    if (strncmp(relPath, root, rLen) != 0)
+        return false;
+
+    return relPath[rLen] == 0 || relPath[rLen] == '/';
+}
+
+/**
+ * Loads <projectRoot>/.smc/worktree.json into cfg if present.
+ * @param cfg         destination WorktreeConfig
+ * @param projectRoot absolute project root path
+ * @return true when .smc/worktree.json was found and parsed
+ */
+bool WorktreeConfig_load(WorktreeConfig *cfg, string projectRoot)
+{
+    if (!cfg || !projectRoot)
+        return false;
+
+    memset(cfg, 0, sizeof(WorktreeConfig));
+    snprintf((*cfg).configPath, sizeof((*cfg).configPath), "%s/.smc/worktree.json", projectRoot);
+
+    FILE *f = fopen((*cfg).configPath, "rb");
+    if (!f)
+        return false;
+
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return false;
+    }
+
+    i64 sz = ftell(f);
+    if (sz <= 0 || sz > 262144) {
+        fclose(f);
+        return false;
+    }
+
+    rewind(f);
+    utf8 *buf = (utf8*) Memory_alloc(0u, Semicolon_arena(), (bytes) sz + 1u);
+    if (!buf) {
+        fclose(f);
+        return false;
+    }
+
+    bytes got = fread(buf, 1u, (bytes) sz, f);
+    fclose(f);
+    buf[got] = 0u;
+
+    WorktreeConfig_parseArray(buf, "sourceRoots", &(*cfg).sourceRoots[0][0],
+                              SEMICOLON_PATH_CAP, &(*cfg).sourceRootCount);
+    WorktreeConfig_parseArray(buf, "testRoots", &(*cfg).testRoots[0][0],
+                              SEMICOLON_PATH_CAP, &(*cfg).testRootCount);
+    WorktreeConfig_parseArray(buf, "resourceRoots", &(*cfg).resourceRoots[0][0],
+                              SEMICOLON_PATH_CAP, &(*cfg).resourceRootCount);
+    WorktreeConfig_parseArray(buf, "excludeDirs", &(*cfg).excludeDirs[0][0],
+                              SEMICOLON_NAME_CAP, &(*cfg).excludeDirCount);
+
+    MemoryArena_free(Semicolon_arena(), buf);
+    (*cfg).loaded = true;
+    return true;
+}
+
+/**
+ * Classifies a project-relative path against .smc/worktree.json roots.
+ * @param cfg     loaded WorktreeConfig (may be nullptr)
+ * @param relPath project-relative path
+ * @return WorktreeRootKind classification
+ */
+WorktreeRootKind WorktreeConfig_classifyPath(const WorktreeConfig *cfg, string relPath)
+{
+    if (!cfg || !(*cfg).loaded || !relPath || relPath[0] == 0)
+        return WORKTREE_ROOT_NONE;
+
+    for (u32 i = 0u; i < (*cfg).testRootCount; i++) {
+        if (WorktreeConfig_pathMatchesRoot(relPath, (*cfg).testRoots[i]))
+            return WORKTREE_ROOT_TEST;
+    }
+    for (u32 i = 0u; i < (*cfg).resourceRootCount; i++) {
+        if (WorktreeConfig_pathMatchesRoot(relPath, (*cfg).resourceRoots[i]))
+            return WORKTREE_ROOT_RESOURCE;
+    }
+    for (u32 i = 0u; i < (*cfg).sourceRootCount; i++) {
+        if (WorktreeConfig_pathMatchesRoot(relPath, (*cfg).sourceRoots[i]))
+            return WORKTREE_ROOT_SOURCE;
+    }
+    return WORKTREE_ROOT_NONE;
+}
+
+/**
+ * Checks whether a directory name or relative path is excluded by worktree.json.
+ * @param cfg     WorktreeConfig (may be nullptr)
+ * @param name    directory basename
+ * @param relPath project-relative path
+ * @return true when excluded
+ */
+bool WorktreeConfig_isExcluded(const WorktreeConfig *cfg, string name, string relPath)
+{
+    if (!cfg || !(*cfg).loaded)
+        return false;
+
+    for (u32 i = 0u; i < (*cfg).excludeDirCount; i++) {
+        string ex = (*cfg).excludeDirs[i];
+        if ((name && strcmp(name, ex) == 0) ||
+            (relPath && WorktreeConfig_pathMatchesRoot(relPath, ex))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Routes a file path to its viewer kind for Darling GUI / TUI tabs.
+ * @param path filename or relative path
+ * @return WorkspaceMediaKind
+ */
+WorkspaceMediaKind ProjectSession_mediaKindForPath(string path)
+{
+    if (!path)
+        return WORKSPACE_MEDIA_CODE;
+
+    string dot = strrchr(path, '.');
+    if (!dot || dot[1] == 0)
+        return WORKSPACE_MEDIA_CODE;
+
+    string ext = dot + 1;
+    if (ProjectSession_extMatches("md markdown mdx", ext))
+        return WORKSPACE_MEDIA_MARKDOWN;
+
+    if (ProjectSession_extMatches("svg", ext))
+        return WORKSPACE_MEDIA_SVG;
+
+    if (ProjectSession_extMatches("png jpg jpeg webp gif bmp ico tga", ext))
+        return WORKSPACE_MEDIA_IMAGE;
+
+    if (ProjectSession_extMatches("mp4 mov mkv webm avi m4v", ext))
+        return WORKSPACE_MEDIA_VIDEO;
+
+    if (ProjectSession_extMatches("obj gltf glb stl fbx ply", ext))
+        return WORKSPACE_MEDIA_SCENE3D;
+
+    return WORKSPACE_MEDIA_CODE;
+}
+
 static bool ProjectSession_shouldSkipEntry(string name, bool isDir)
 {
     if (!name || string_equals(name, ".") || string_equals(name, "..") ||
@@ -570,7 +774,8 @@ static u32 ProjectSession_readDirChildren(ProjectSession *self, string relDir, u
         if (lstat(childAbs, &st) == 0) {
             bool isDir = S_ISDIR(st.st_mode);
             bool isReg = S_ISREG(st.st_mode);
-            if ((isDir || isReg) && !ProjectSession_shouldSkipEntry(name, isDir)) {
+            bool excluded = isDir && WorktreeConfig_isExcluded(&(*self).worktree, name, childRel);
+            if ((isDir || isReg) && !ProjectSession_shouldSkipEntry(name, isDir) && !excluded) {
                 WorkspaceFile *wf = &outBuf[count];
                 memset(wf, 0, sizeof(WorkspaceFile));
                 snprintf((*wf).relPath, sizeof((*wf).relPath), "%s", childRel);
@@ -579,8 +784,18 @@ static u32 ProjectSession_readDirChildren(ProjectSession *self, string relDir, u
                 (*wf).isDir = isDir;
                 (*wf).expanded = false;
                 (*wf).depth = depth;
+                (*wf).rootKind = WorktreeConfig_classifyPath(&(*self).worktree, childRel);
+                (*wf).media = isDir ? WORKSPACE_MEDIA_CODE : ProjectSession_mediaKindForPath(childRel);
                 (*wf).lang = isDir ? PARSE_LANG_UNKNOWN : ParseLangId_fromPath(childRel);
                 ProjectSession_iconForFile(name, isDir, false, &(*wf).iconGlyph, &(*wf).iconColor);
+                if (isDir) {
+                    if ((*wf).rootKind == WORKTREE_ROOT_SOURCE)
+                        (*wf).iconColor = 0x5CA9FFFFu;
+                    else if ((*wf).rootKind == WORKTREE_ROOT_TEST)
+                        (*wf).iconColor = 0x79B86AFFu;
+                    else if ((*wf).rootKind == WORKTREE_ROOT_RESOURCE)
+                        (*wf).iconColor = 0xC678DDFFu;
+                }
                 count = count + 1u;
             }
         }
@@ -592,6 +807,25 @@ static u32 ProjectSession_readDirChildren(ProjectSession *self, string relDir, u
         qsort(outBuf, count, sizeof(WorkspaceFile), ProjectSession_compareFiles);
 
     return count;
+}
+
+/**
+ * Lists direct visible children of a project-relative directory for lazy tree
+ * expansion in GUI/TUI file browsers.
+ * @param self     ProjectSession instance
+ * @param relDir   project-relative directory path (nullptr or "" for root)
+ * @param depth    nesting depth assigned to returned entries
+ * @param outBuf   caller-provided output array of WorkspaceFile records
+ * @param maxCount maximum entries to write into outBuf
+ * @return number of sorted directory/file entries written
+ */
+u32 ProjectSession_listDir(ProjectSession *self, string relDir, u32 depth,
+                           WorkspaceFile *outBuf, u32 maxCount)
+{
+    if (!self || !outBuf || maxCount == 0u)
+        return 0u;
+
+    return ProjectSession_readDirChildren(self, relDir, depth, outBuf, maxCount);
 }
 
 /**
@@ -799,7 +1033,10 @@ ProjectSession *ProjectSession_1(string rootPath)
                                                   SEMICOLON_MAX_FILES * sizeof(WorkspaceFile));
     (*self).targets = (BuildTargetInfo*) Memory_alloc(0u, Semicolon_arena(),
                                                       SEMICOLON_MAX_TARGETS * sizeof(BuildTargetInfo));
+    (discard) WorktreeConfig_load(&(*self).worktree, (*self).rootPath);
     (*self).parse = ParseBridge();
+    if ((*self).parse)
+        (discard) ParseBridge_loadProjectConfig((*self).parse, (*self).rootPath);
     (*self).runner = BuildRunner();
 
     if (!(*self).files || !(*self).targets || !(*self).parse || !(*self).runner) {
@@ -893,7 +1130,8 @@ static fn ProjectSession_walkForIndex(ProjectSession *self, string relDir, u32 d
         struct stat st;
         if (lstat(childAbs, &st) == 0) {
             bool isDir = S_ISDIR(st.st_mode);
-            if (isDir && !ProjectSession_shouldSkipEntry(name, true)) {
+            if (isDir && !ProjectSession_shouldSkipEntry(name, true) &&
+                !WorktreeConfig_isExcluded(&(*self).worktree, name, childRel)) {
                 ProjectSession_walkForIndex(self, childRel, depth + 1u, flat, ioCount);
             } else if (S_ISREG(st.st_mode)) {
                 ParseLangId lang = ParseLangId_fromPath(childRel);
@@ -970,6 +1208,7 @@ static fn ProjectSession_registerTab(ProjectSession *self, string absPath, strin
     string slash = strrchr(relPath, '/');
     string base = (slash && slash[1] != 0) ? (slash + 1) : relPath;
     snprintf((*tab).baseName, sizeof((*tab).baseName), "%s", base);
+    (*tab).media = ProjectSession_mediaKindForPath(relPath);
     ProjectSession_iconForFile(base, false, false, &(*tab).iconGlyph, &(*tab).iconColor);
     (*self).activeTabIndex = slot;
 }
