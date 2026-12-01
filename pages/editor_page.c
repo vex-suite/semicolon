@@ -12,9 +12,10 @@
  * DEFINITION: EditorPage
  * ============================================================================
  * Semicolon's transparent, borderless code editor page. Renders dotted line
- * numbers, 4-tier grammar diagnostic gutter markers (E/W/S/G), live 13-language
- * syntax highlighting via O(N+M) span cursor, floating top-right [run] and
- * diagnostic pills, and a transparent bottom diagnostic hint when applicable.
+ * numbers, 4-tier grammar diagnostic gutter markers (E/W/S/G), live syntax
+ * highlighting via O(N+M) span cursor, entry-point-gated floating top-right
+ * [run] and clickable [E!! W! S?] pills, and an optional bottom diagnostics
+ * drawer for jumping straight to any error or warning line.
  * ============================================================================
  */
 
@@ -25,9 +26,12 @@
  * ============================================================================
  * --FUNCTIONS----------------------------
  * public   EditorPage_paint          paints transparent code canvas and pills
+ * public   EditorPage_paintEx        paints code canvas with optional diag drawer
  * public   EditorPage_handleEvent    handles caret motion, typing, and save
  * private  EditorPage_gutterForLine  returns diagnostic marker and color for line
  * private  EditorPage_penAtOffset    O(N+M) span cursor for syntax color
+ * private  EditorPage_paintActionPills paints conditional [run] and [E!! W! S?]
+ * private  EditorPage_paintDiagDrawer paints collapsible bottom diagnostics list
  * ============================================================================
  */
 
@@ -53,7 +57,7 @@ static utf8 EditorPage_gutterForLine(const GrammarReport *gram, u32 lineOneBased
 
         if ((u32) dc.tier < bestTier) {
             bestTier = (u32) dc.tier;
-            *outMessage = dc.message;
+            *outMessage = (*d).message;
             if (dc.tier == GRAMMAR_TIER_HARD_COMPILE) {
                 marker = 'E';
                 *outColor = 0xE06C75FFu;
@@ -72,11 +76,35 @@ static utf8 EditorPage_gutterForLine(const GrammarReport *gram, u32 lineOneBased
     return marker;
 }
 
+static TerminalPen EditorPage_penForHighlight(const ParseBridge *bridge, ParseHighlightKind kind)
+{
+    ParseTheme fallback = ParseTheme_default();
+    const ParseTheme *theme = bridge ? ParseBridge_theme(bridge) : &fallback;
+    ParseTokenColor slot = ParseTheme_slot(theme, kind);
+
+    u16 st = TERMINAL_STYLE_NONE;
+    if ((slot.style & PARSE_STYLE_DIM) != 0u)
+        st = (u16) (st | TERMINAL_STYLE_DIM);
+
+    if ((slot.style & PARSE_STYLE_BOLD) != 0u)
+        st = (u16) (st | TERMINAL_STYLE_BOLD);
+
+    if ((slot.style & PARSE_STYLE_UNDERLINE) != 0u)
+        st = (u16) (st | TERMINAL_STYLE_UNDERLINE);
+
+    if ((slot.style & PARSE_STYLE_ITALIC) != 0u)
+        st = (u16) (st | TERMINAL_STYLE_ITALIC);
+
+    u32 fg = (slot.fg == PARSE_COLOR_TRANSPARENT) ? TERMINAL_COLOR_DEFAULT : slot.fg;
+    u32 bg = (slot.bg == PARSE_COLOR_TRANSPARENT) ? TERMINAL_COLOR_DEFAULT : slot.bg;
+    return TerminalPen(st, fg, bg);
+}
+
 static TerminalPen EditorPage_penAtOffset(const ParseBridge *bridge, const HighlightStream *hl,
                                           bytes byteOff, u32 *ioSpanIdx)
 {
     if (!hl || !ioSpanIdx)
-        return ParseBridge_penForHighlight(bridge, HL_KIND_NONE);
+        return EditorPage_penForHighlight(bridge, HL_KIND_NONE);
 
     u32 count = HighlightStream_count(hl);
     u32 idx = *ioSpanIdx;
@@ -92,42 +120,133 @@ static TerminalPen EditorPage_penAtOffset(const ParseBridge *bridge, const Highl
         }
         *ioSpanIdx = idx;
         if (byteOff >= (bytes) sc.byteStart && byteOff < (bytes) sc.byteEnd)
-            return ParseBridge_penForHighlight(bridge, sc.kind);
+            return EditorPage_penForHighlight(bridge, sc.kind);
 
-        return ParseBridge_penForHighlight(bridge, HL_KIND_NONE);
+        return EditorPage_penForHighlight(bridge, HL_KIND_NONE);
     }
     *ioSpanIdx = idx;
-    return ParseBridge_penForHighlight(bridge, HL_KIND_NONE);
+    return EditorPage_penForHighlight(bridge, HL_KIND_NONE);
 }
 
-static fn EditorPage_paintActionPills(ProjectSession *session, TerminalCanvas *canvas)
+static fn EditorPage_paintActionPills(ProjectSession *session, TerminalCanvas *canvas, bool diagOpen)
 {
     bytes width = TerminalCanvas_getWidth(canvas);
     ParseBridge *pb = ProjectSession_parse(session);
     u32 e1 = ParseBridge_hardCompileCount(pb);
     u32 e2 = ParseBridge_hardBehaviorCount(pb);
     u32 s3 = ParseBridge_suggestiveCount(pb);
+    bool hasMain = ParseBridge_activeHasMain(pb);
 
     utf8 pill[64];
     snprintf(pill, sizeof(pill), "[%u!! %u! %u?]", e1, e2, s3);
     bytes pillLen = strlen(pill);
     string runText = "[run]";
     bytes runLen = strlen(runText);
-    bytes totalW = runLen + 3u + pillLen + 1u;
+    bytes totalW = hasMain ? (runLen + 3u + pillLen + 1u) : (pillLen + 1u);
     if (width <= totalW + 12u)
         return;
 
     bytes x = width - totalW;
-    TerminalPen runPen = TerminalPen(TERMINAL_STYLE_BOLD, 0x79B86AFFu, TERMINAL_COLOR_DEFAULT);
-    TerminalCanvas_glyph(canvas, x, 0u, 0xF04Bu, runPen);
-    TerminalCanvas_text(canvas, x + 2u, 0u, runText, runLen, runPen);
+    TerminalPen clearPill = TerminalPen(TERMINAL_STYLE_NONE, TERMINAL_COLOR_DEFAULT, TERMINAL_COLOR_DEFAULT);
+    for (bytes cx = x > 1u ? (x - 1u) : 0u; cx < width; cx++)
+        TerminalCanvas_glyph(canvas, cx, 0u, (u32) ' ', clearPill);
 
-    u32 diagColor = e1 > 0u ? 0xE06C75FFu : (e2 > 0u ? 0xE5B84BFFu : 0x7F848EFFu);
-    TerminalPen diagPen = TerminalPen(TERMINAL_STYLE_DIM, diagColor, TERMINAL_COLOR_DEFAULT);
-    TerminalCanvas_text(canvas, x + 2u + runLen + 1u, 0u, pill, pillLen, diagPen);
+    bytes diagX = x;
+    if (hasMain) {
+        TerminalPen runPen = TerminalPen(TERMINAL_STYLE_BOLD, 0x79B86AFFu, TERMINAL_COLOR_DEFAULT);
+        TerminalCanvas_glyph(canvas, x, 0u, 0xF04Bu, runPen);
+        TerminalCanvas_text(canvas, x + 2u, 0u, runText, runLen, runPen);
+        diagX = x + 2u + runLen + 1u;
+    }
+
+    u32 diagColor = e1 > 0u ? 0xFA6675FFu : (e2 > 0u ? 0xF2C55CFFu : 0x9AA2B2FFu);
+    u16 diagStyle = diagOpen ? (TERMINAL_STYLE_BOLD | TERMINAL_STYLE_UNDERLINE) : TERMINAL_STYLE_NONE;
+    TerminalPen diagPen = TerminalPen(diagStyle, diagColor, TERMINAL_COLOR_DEFAULT);
+    TerminalCanvas_text(canvas, diagX, 0u, pill, pillLen, diagPen);
 }
 
-fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focused)
+static fn EditorPage_paintDiagDrawer(const GrammarReport *gram, TerminalCanvas *canvas,
+                                     bytes drawerY, bytes drawerH,
+                                     u32 diagSelected, u32 diagScroll)
+{
+    bytes width = TerminalCanvas_getWidth(canvas);
+    u32 total = gram ? GrammarReport_count(gram) : 0u;
+
+    TerminalPen sepPen = TerminalPen(TERMINAL_STYLE_NONE, 0x5C677DFFu, TERMINAL_COLOR_DEFAULT);
+    for (bytes c = 0u; c < width; c++)
+        TerminalCanvas_glyph(canvas, c, drawerY, 0x2500u, sepPen);
+
+    utf8 hdr[96];
+    snprintf(hdr, sizeof(hdr), " Diagnostics (%u) [click row to jump, Esc/F4 close] ", total);
+    bytes hLen = strlen(hdr);
+    if (hLen + 4u < width) {
+        TerminalPen hdrPen = TerminalPen(TERMINAL_STYLE_BOLD, 0xA88AF2FFu, TERMINAL_COLOR_DEFAULT);
+        TerminalCanvas_text(canvas, 2u, drawerY, hdr, hLen, hdrPen);
+    }
+
+    bytes listH = drawerH > 1u ? (drawerH - 1u) : 0u;
+    if (total == 0u) {
+        if (listH > 0u) {
+            TerminalPen okPen = TerminalPen(TERMINAL_STYLE_ITALIC, 0x79B86AFFu, TERMINAL_COLOR_DEFAULT);
+            string okMsg = "No diagnostics in active file";
+            TerminalCanvas_text(canvas, 2u, drawerY + 1u, okMsg, strlen(okMsg), okPen);
+        }
+        return;
+    }
+
+    for (bytes r = 0u; r < listH; r++) {
+        u32 idx = diagScroll + (u32) r;
+        if (idx >= total)
+            break;
+
+        const GrammarDiagnostic *d = GrammarReport_at(gram, idx);
+        if (!d)
+            continue;
+
+        GrammarDiagnostic dc = *d;
+        bool isSel = (idx == diagSelected);
+        u32 rowBg = isSel ? 0x355884FFu : TERMINAL_COLOR_DEFAULT;
+        if (isSel) {
+            TerminalPen fillP = TerminalPen(TERMINAL_STYLE_NONE, 0xFFFFFFFFu, rowBg);
+            for (bytes c = 0u; c < width; c++)
+                TerminalCanvas_glyph(canvas, c, drawerY + 1u + r, (u32) ' ', fillP);
+        }
+
+        string badge = "!!";
+        u32 fg = 0xFA6675FFu;
+        if (dc.tier == GRAMMAR_TIER_HARD_BEHAVIOR) {
+            badge = " !";
+            fg = 0xF2C55CFFu;
+        } else if (dc.tier == GRAMMAR_TIER_SUGGESTIVE) {
+            badge = " ?";
+            fg = 0x61AFEFFFu;
+        } else if (dc.tier == GRAMMAR_TIER_PROSE_GRAMMAR) {
+            badge = " G";
+            fg = 0x56B6C2FFu;
+        }
+
+        utf8 loc[24];
+        snprintf(loc, sizeof(loc), "L%-4u %s ", dc.loc.line, badge);
+        TerminalPen badgePen = TerminalPen(TERMINAL_STYLE_BOLD, fg, rowBg);
+        bytes locLen = strlen(loc);
+        TerminalCanvas_text(canvas, 2u, drawerY + 1u + r, loc, locLen, badgePen);
+
+        bytes msgX = 2u + locLen;
+        if (msgX < width && (*d).message[0] != 0) {
+            bytes avail = width - msgX;
+            bytes mLen = strlen((*d).message);
+            if (mLen > avail)
+                mLen = avail;
+
+            TerminalPen msgPen = TerminalPen(isSel ? TERMINAL_STYLE_BOLD : TERMINAL_STYLE_NONE,
+                                             isSel ? 0xFFFFFFFFu : 0xD8DEE9FFu, rowBg);
+            TerminalCanvas_text(canvas, msgX, drawerY + 1u + r, (*d).message, mLen, msgPen);
+        }
+    }
+}
+
+fn EditorPage_paintEx(ProjectSession *session, TerminalCanvas *canvas, bool focused,
+                      bool diagOpen, u32 diagSelected, u32 diagScroll)
 {
     if (!session || !canvas)
         return;
@@ -143,7 +262,7 @@ fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focuse
     FileBuffer *buf = ProjectSession_buffer(session);
     if (!buf || !(*buf).loaded) {
         TerminalPen emptyPen = TerminalPen(TERMINAL_STYLE_DIM, 0x7F848EFFu, TERMINAL_COLOR_DEFAULT);
-        string msg = "Select a file from the left tree or pass --file <path>";
+        string msg = "Select a file from the left tree or press Ctrl+P to search everywhere";
         TerminalCanvas_text(canvas, 3u, height / 2u, msg, strlen(msg), emptyPen);
         return;
     }
@@ -153,7 +272,8 @@ fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focuse
     const HighlightStream *hl = res ? ParseFileResult_highlights(res) : nullptr;
     const GrammarReport *gram = res ? ParseFileResult_grammar(res) : nullptr;
 
-    bytes codeRows = height > 1u ? height - 1u : 1u;
+    bytes drawerH = (diagOpen && height >= 10u) ? 6u : 0u;
+    bytes codeRows = height > (drawerH + 1u) ? (height - drawerH - 1u) : 1u;
     if ((*buf).cursorLine < (*buf).scrollTop)
         (*buf).scrollTop = (*buf).cursorLine;
 
@@ -180,12 +300,12 @@ fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focuse
         }
 
         const ParseTheme *theme = ParseBridge_theme(bridge);
-        u32 lnFg = theme ? (*theme).lineNumberFg : 0x4B5059FFu;
-        u32 curLnFg = theme ? (*theme).caretLineNumberFg : 0xA1A3ABFFu;
+        u32 lnFg = theme ? (*theme).lineNumberFg : 0x727885FFu;
+        u32 curLnFg = theme ? (*theme).caretLineNumberFg : 0xC6CAD3FFu;
         utf8 gutter[16];
         snprintf(gutter, sizeof(gutter), "%4u. %c ", lineIdx + 1u, marker);
         bool isCur = (lineIdx == (*buf).cursorLine);
-        u16 gStyle = isCur ? TERMINAL_STYLE_BOLD : TERMINAL_STYLE_DIM;
+        u16 gStyle = isCur ? TERMINAL_STYLE_BOLD : TERMINAL_STYLE_NONE;
         u32 gFg = (marker != ' ') ? markerColor : (isCur ? curLnFg : lnFg);
         TerminalPen gutterPen = TerminalPen(gStyle, gFg, TERMINAL_COLOR_DEFAULT);
         TerminalCanvas_text(canvas, 0u, row, gutter, strlen(gutter), gutterPen);
@@ -197,30 +317,49 @@ fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focuse
 
         string data = (*buf).data ? (*buf).data : "";
         bytes colLimit = width > gutterW ? (width - gutterW) : 0u;
-        for (bytes c = 0u; c < colLimit; c++) {
-            bool isCaret = focused && isCur && c == (bytes) (*buf).cursorCol;
-            if (c < len) {
-                u8 ch = (u8) data[start + c];
-                u32 cp = (ch == (u8) '\t') ? (u32) ' ' : (u32) ch;
-                TerminalPen pen = EditorPage_penAtOffset(bridge, hl, start + c, &spanIdx);
-                pen.bg = TERMINAL_COLOR_DEFAULT;
+        bytes vcol = 0u;
+        for (bytes b = 0u; b < len && vcol < colLimit; b++) {
+            bool isCaret = focused && isCur && b == (bytes) (*buf).cursorCol;
+            u8 ch = (u8) data[start + b];
+            TerminalPen pen = EditorPage_penAtOffset(bridge, hl, start + b, &spanIdx);
+            pen.bg = TERMINAL_COLOR_DEFAULT;
+            if (ch == (u8) '\t') {
+                bytes tabSpaces = 4u - (vcol % 4u);
+                for (bytes s = 0u; s < tabSpaces && vcol < colLimit; s++) {
+                    TerminalPen tpen = pen;
+                    if (isCaret && s == 0u)
+                        tpen.style = (u16) (tpen.style | TERMINAL_STYLE_REVERSE);
+
+                    TerminalCanvas_glyph(canvas, gutterW + vcol, row, (u32) ' ', tpen);
+                    vcol = vcol + 1u;
+                }
+            } else {
                 if (isCaret)
                     pen.style = (u16) (pen.style | TERMINAL_STYLE_REVERSE);
 
-                TerminalCanvas_glyph(canvas, gutterW + c, row, cp, pen);
-            } else if (isCaret) {
-                TerminalPen caretPen = TerminalPen(TERMINAL_STYLE_REVERSE, 0xA88AF2FFu, TERMINAL_COLOR_DEFAULT);
-                TerminalCanvas_glyph(canvas, gutterW + c, row, (u32) ' ', caretPen);
+                TerminalCanvas_glyph(canvas, gutterW + vcol, row, (u32) ch, pen);
+                vcol = vcol + 1u;
             }
+        }
+        if (focused && isCur && (bytes) (*buf).cursorCol >= len && vcol < colLimit) {
+            TerminalPen caretPen = TerminalPen(TERMINAL_STYLE_REVERSE, 0xA88AF2FFu, TERMINAL_COLOR_DEFAULT);
+            TerminalCanvas_glyph(canvas, gutterW + vcol, row, (u32) ' ', caretPen);
         }
     }
 
-    EditorPage_paintActionPills(session, canvas);
+    EditorPage_paintActionPills(session, canvas, diagOpen);
 
-    if (activeHint) {
+    if (drawerH > 0u) {
+        EditorPage_paintDiagDrawer(gram, canvas, height - drawerH, drawerH, diagSelected, diagScroll);
+    } else if (activeHint) {
         TerminalPen hintPen = TerminalPen(TERMINAL_STYLE_ITALIC, activeHintColor, TERMINAL_COLOR_DEFAULT);
         TerminalCanvas_text(canvas, 2u, height - 1u, activeHint, strlen(activeHint), hintPen);
     }
+}
+
+fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focused)
+{
+    EditorPage_paintEx(session, canvas, focused, false, 0u, 0u);
 }
 
 bool EditorPage_handleEvent(ProjectSession *session, const SemicolonEvent *ev,

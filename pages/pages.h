@@ -4,6 +4,7 @@
 #include "vex.h"
 #include "host/host.h"
 #include "workspace/workspace.h"
+#include "workspace/search_everywhere.h"
 
 ;;CLASSNAME("SemicolonPageId")
 
@@ -25,27 +26,35 @@ typedef enum SemicolonPageId {
 /**
  * Top-level Semicolon TUI shell composing TtyHost, ProjectSession, collapsible
  * Nerd-Font file rail, draggable transparent divider, tab strip, status
- * breadcrumbs, and page dispatch.
+ * breadcrumbs, diagnostics drawer, Search Everywhere palette, and page dispatch.
  *
- * TtyHost *host           - owns TtyHost, 1:1
- * ProjectSession *session - owns ProjectSession, 1:1
- * SemicolonPageId page    - active page tab
- * bool railVisible        - true when left file rail is shown
- * bytes railWidth         - width in cells of left file rail
- * bool railFocused        - true when keyboard focus is on the file rail
- * bool dividerHovered     - true when pointer hovers the vertical divider
- * bool dividerDragging    - true while dragging the vertical divider
- * bool running            - true while interactive loop is active
+ * TtyHost *host             - owns TtyHost, 1:1
+ * ProjectSession *session   - owns ProjectSession, 1:1
+ * SearchEverywhere *search  - owns SearchEverywhere overlay engine, 1:1
+ * SemicolonPageId page      - active page tab
+ * bool railVisible          - true when left file rail is shown
+ * bytes railWidth           - width in cells of left file rail
+ * bool railFocused          - true when keyboard focus is on the file rail
+ * bool dividerHovered       - true when pointer hovers the vertical divider
+ * bool dividerDragging      - true while dragging the vertical divider
+ * bool diagDrawerOpen       - true when bottom diagnostics drawer is open
+ * u32 diagSelected          - highlighted diagnostic index in drawer
+ * u32 diagScroll            - top visible diagnostic index in drawer
+ * bool running              - true while interactive loop is active
  */
 typedef struct SemicolonApp {
     TtyHost *host;
     ProjectSession *session;
+    SearchEverywhere *search;
     SemicolonPageId page;
     bool railVisible;
     bytes railWidth;
     bool railFocused;
     bool dividerHovered;
     bool dividerDragging;
+    bool diagDrawerOpen;
+    u32 diagSelected;
+    u32 diagScroll;
     bool running;
 } SemicolonApp;
 
@@ -63,8 +72,12 @@ fn SemicolonApp_setPage(SemicolonApp *self, SemicolonPageId page);
 SemicolonPageId SemicolonApp_page(const SemicolonApp *self);
 ProjectSession *SemicolonApp_session(SemicolonApp *self);
 TtyHost *SemicolonApp_host(SemicolonApp *self);
+SearchEverywhere *SemicolonApp_search(SemicolonApp *self);
+bool SemicolonApp_diagDrawerOpen(const SemicolonApp *self);
 
 fn EditorPage_paint(ProjectSession *session, TerminalCanvas *canvas, bool focused);
+fn EditorPage_paintEx(ProjectSession *session, TerminalCanvas *canvas, bool focused,
+                      bool diagOpen, u32 diagSelected, u32 diagScroll);
 bool EditorPage_handleEvent(ProjectSession *session, const SemicolonEvent *ev,
                             SemicolonPageId *outNextPage);
 
