@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 ;;DEFINITION
 /**
@@ -56,8 +57,13 @@ i32 main(i32 argc, utf8 **argv)
     string rootPath = ".";
     string initialFile = nullptr;
     bool dumpMode = false;
+    bool guiMode = false;
+    bool tuiMode = false;
     bytes width = 100u;
     bytes height = 30u;
+
+    if (argc > 0 && argv && argv[0] && strstr(argv[0], ".app/Contents/MacOS/") != nullptr)
+        guiMode = true;
 
     for (i32 i = 1; i < argc; i++) {
         if (string_equals(argv[i], "--root") && i + 1 < argc) {
@@ -66,10 +72,30 @@ i32 main(i32 argc, utf8 **argv)
             initialFile = argv[++i];
         } else if (string_equals(argv[i], "--dump") && i + 1 < argc) {
             dumpMode = SemicolonMain_parseDims(argv[++i], &width, &height);
+            guiMode = false;
+        } else if (string_equals(argv[i], "--gui")) {
+            guiMode = true;
+        } else if (string_equals(argv[i], "--tui")) {
+            tuiMode = true;
+            guiMode = false;
         } else if (string_equals(argv[i], "--help") || string_equals(argv[i], "-h")) {
-            print("usage: semicolon [--root <dir>] [--file <path>] [--dump WxH]");
+            print("usage: semicolon [--gui|--tui] [--root <dir>] [--file <path>] [--dump WxH]");
             return 0;
         }
+    }
+    (discard) tuiMode;
+
+    if (guiMode) {
+        SemicolonGuiApp *gui = SemicolonGuiApp(rootPath, initialFile);
+        if (!gui) {
+            fprint(stderr, "semicolon: failed to initialize Darling GUI");
+            Semicolon_arenaShutdown();
+            return 1;
+        }
+        i32 guiCode = SemicolonGuiApp_run(gui);
+        SemicolonGuiApp_destroy(gui);
+        Semicolon_arenaShutdown();
+        return guiCode;
     }
 
     SemicolonApp *app = SemicolonApp(rootPath, initialFile, width, height, dumpMode);
