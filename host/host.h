@@ -26,6 +26,11 @@
 #define SEMICOLON_KEY_F3         17u
 #define SEMICOLON_KEY_MOUSE      18u
 #define SEMICOLON_KEY_RESIZE     19u
+#define SEMICOLON_KEY_CTRL_P     20u
+#define SEMICOLON_KEY_CTRL_K     21u
+#define SEMICOLON_KEY_CTRL_F     22u
+#define SEMICOLON_KEY_CTRL_D     23u
+#define SEMICOLON_KEY_F4         24u
 
 ;;CLASSNAME("SemicolonEvent")
 

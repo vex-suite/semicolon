@@ -716,6 +716,8 @@ bool TtyHost_pollEvent(TtyHost *self, i32 timeoutMs, SemicolonEvent *outEvent)
                     (*outEvent).kind = SEMICOLON_KEY_F2;
                 else if (seq[1] == 'R')
                     (*outEvent).kind = SEMICOLON_KEY_F3;
+                else if (seq[1] == 'S')
+                    (*outEvent).kind = SEMICOLON_KEY_F4;
 
                 return (*outEvent).kind != SEMICOLON_KEY_NONE;
             }
@@ -744,6 +746,22 @@ bool TtyHost_pollEvent(TtyHost *self, i32 timeoutMs, SemicolonEvent *outEvent)
     }
     if (byte == 12u) {
         (*outEvent).kind = SEMICOLON_KEY_CTRL_L;
+        return true;
+    }
+    if (byte == 16u) {
+        (*outEvent).kind = SEMICOLON_KEY_CTRL_P;
+        return true;
+    }
+    if (byte == 11u) {
+        (*outEvent).kind = SEMICOLON_KEY_CTRL_K;
+        return true;
+    }
+    if (byte == 6u) {
+        (*outEvent).kind = SEMICOLON_KEY_CTRL_F;
+        return true;
+    }
+    if (byte == 4u) {
+        (*outEvent).kind = SEMICOLON_KEY_CTRL_D;
         return true;
     }
     if (byte == '\r' || byte == '\n') {
