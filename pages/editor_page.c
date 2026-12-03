@@ -35,12 +35,12 @@
  * ============================================================================
  */
 
-static utf8 EditorPage_gutterForLine(const GrammarReport *gram, u32 lineOneBased,
+static utf8 EditorPage_gutterForLine(GrammarReport gram, u32 lineOneBased,
                                      u32 *outColor, string *outMessage)
 {
     *outColor = 0x5C6370FFu;
     *outMessage = nullptr;
-    if (!gram)
+    if (!gram.pointer)
         return ' ';
 
     u32 count = GrammarReport_count(gram);
@@ -100,10 +100,10 @@ static TerminalPen EditorPage_penForHighlight(const ParseBridge *bridge, ParseHi
     return TerminalPen(st, fg, bg);
 }
 
-static TerminalPen EditorPage_penAtOffset(const ParseBridge *bridge, const HighlightStream *hl,
+static TerminalPen EditorPage_penAtOffset(const ParseBridge *bridge, HighlightStream hl,
                                           bytes byteOff, u32 *ioSpanIdx)
 {
-    if (!hl || !ioSpanIdx)
+    if (!hl.pointer || !ioSpanIdx)
         return EditorPage_penForHighlight(bridge, HL_KIND_NONE);
 
     u32 count = HighlightStream_count(hl);
@@ -165,12 +165,12 @@ static fn EditorPage_paintActionPills(ProjectSession *session, TerminalCanvas *c
     TerminalCanvas_text(canvas, diagX, 0u, pill, pillLen, diagPen);
 }
 
-static fn EditorPage_paintDiagDrawer(const GrammarReport *gram, TerminalCanvas *canvas,
+static fn EditorPage_paintDiagDrawer(GrammarReport gram, TerminalCanvas *canvas,
                                      bytes drawerY, bytes drawerH,
                                      u32 diagSelected, u32 diagScroll)
 {
     bytes width = TerminalCanvas_getWidth(canvas);
-    u32 total = gram ? GrammarReport_count(gram) : 0u;
+    u32 total = gram.pointer ? GrammarReport_count(gram) : 0u;
 
     TerminalPen sepPen = TerminalPen(TERMINAL_STYLE_NONE, 0x5C677DFFu, TERMINAL_COLOR_DEFAULT);
     for (bytes c = 0u; c < width; c++)
@@ -268,9 +268,9 @@ fn EditorPage_paintEx(ProjectSession *session, TerminalCanvas *canvas, bool focu
     }
 
     ParseBridge *bridge = ProjectSession_parse(session);
-    const ParseFileResult *res = ParseBridge_activeResult(bridge);
-    const HighlightStream *hl = res ? ParseFileResult_highlights(res) : nullptr;
-    const GrammarReport *gram = res ? ParseFileResult_grammar(res) : nullptr;
+    ParseFileResult res = ParseBridge_activeResult(bridge);
+    HighlightStream hl = res.pointer ? ParseFileResult_highlights(res) : HighlightStream_zero();
+    GrammarReport gram = res.pointer ? ParseFileResult_grammar(res) : GrammarReport_zero();
 
     bytes drawerH = (diagOpen && height >= 10u) ? 6u : 0u;
     bytes codeRows = height > (drawerH + 1u) ? (height - drawerH - 1u) : 1u;

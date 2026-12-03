@@ -68,37 +68,36 @@ typedef struct SemicolonGuiTabBind {
  * collapsible left file explorer (CollapseListPanel), translucent right
  * code/media viewer, and Tabler SVG navigation buttons.
  *
- * Frame *frame                      - owns Darling Frame, 1:1
+ * Frame frame                      - owns Darling Frame, 1:1
  * ProjectSession *session           - owns workspace ProjectSession, 1:1
  * SearchEverywhere *search          - owns SearchEverywhere engine, 1:1
- * Panel *rootPanel                  - root layout Panel
- * Panel *headerBar                  - top minimalist chrome bar (back/fwd, tabs, pills)
- * Panel *backBtn                    - clickable ContentPanel hosting backIcon
- * Panel *fwdBtn                     - clickable ContentPanel hosting fwdIcon
- * SvgPanel *backIcon                - Tabler arrow-left SVG icon
- * SvgPanel *fwdIcon                 - Tabler arrow-right SVG icon
- * FlexPanel *tabBar                 - open tab strip container
- * Button *openFolderBtn             - header Open Folder button
- * Button *runBtn                    - entry-point-gated Run button
- * Button *diagBtn                   - clickable diagnostic summary pill button
- * SplitPanel *split                 - horizontal split (collapsible tree | workspace)
- * ScrollPanel *railScroll           - scrollable left file explorer viewport
- * CollapseListPanel *fileTree       - collapsible hierarchical left file tree
- * Panel *viewerHost                 - translucent right workspace container
- * Panel *welcomePanel               - welcome / Open Folder view when no file is open
- * Label *welcomeTitle               - welcome heading label
- * Label *welcomeSub                 - welcome subtitle label
- * Button *welcomeOpenBtn            - primary Open Folder... button
- * Button *welcomeWorktreeBtn        - quick-open worktree button
- * CodeField *codeField              - Google Sans Code editor with gutter and footer
- * SvgPanel *svgViewer               - native .svg viewer
- * MarkdownPanel *mdViewer           - native .md previewer
- * Panel *imageViewer                - native raster image viewer
- * VideoPanel *videoViewer           - native datamosh .mp4/.mov viewer
- * ScenePanel *sceneViewer           - native meld 3D .obj/.gltf/.glb viewer
- * Panel *statusBar                  - bottom breadcrumb and language standard bar
- * Label *statusLeft                 - breadcrumb path label
- * Label *statusRight                - language, caret, and encoding readout label
+ * Panel rootPanel                  - root layout Panel  Panel headerBar                  - top minimalist chrome bar (back/fwd, tabs, pills)
+ * Panel backBtn                    - clickable ContentPanel hosting backIcon
+ * Panel fwdBtn                     - clickable ContentPanel hosting fwdIcon
+ * SvgPanel backIcon                - Tabler arrow-left SVG icon
+ * SvgPanel fwdIcon                 - Tabler arrow-right SVG icon
+ * FlexPanel tabBar                 - open tab strip container
+ * Button openFolderBtn             - header Open Folder button
+ * Button runBtn                    - entry-point-gated Run button
+ * Button diagBtn                   - clickable diagnostic summary pill button
+ * SplitPanel split                 - horizontal split (collapsible tree | workspace)
+ * ScrollPanel railScroll           - scrollable left file explorer viewport
+ * CollapseListPanel fileTree       - collapsible hierarchical left file tree
+ * Panel viewerHost                 - translucent right workspace container
+ * Panel welcomePanel               - welcome / Open Folder view when no file is open
+ * Label welcomeTitle               - welcome heading label
+ * Label welcomeSub                 - welcome subtitle label
+ * Button welcomeOpenBtn            - primary Open Folder... button
+ * Button welcomeWorktreeBtn        - quick-open worktree button
+ * CodeField codeField              - Google Sans Code editor with gutter and footer
+ * SvgPanel svgViewer               - native .svg viewer
+ * MarkdownPanel mdViewer           - native .md previewer
+ * Panel imageViewer                - native raster image viewer
+ * VideoPanel videoViewer           - native datamosh .mp4/.mov viewer
+ * ScenePanel sceneViewer           - native meld 3D .obj/.gltf/.glb viewer
+ * Panel statusBar                  - bottom breadcrumb and language standard bar
+ * Label statusLeft                 - breadcrumb path label
+ * Label statusRight                - language, caret, and encoding readout label
  * SemicolonGuiTreeNode *treeNodes   - arena-owned metadata array indexed by nodeId - 1
  * u32 treeNodeCount                 - active tree node metadata count
  * SemicolonGuiTabBind tabBinds[]    - tab button click bindings
@@ -111,37 +110,37 @@ typedef struct SemicolonGuiTabBind {
  * bool syncingText                  - guards programmatic CodeField_setText updates
  */
 struct SemicolonGuiApp {
-    Frame *frame;
+    Frame frame;
     ProjectSession *session;
     SearchEverywhere *search;
-    Panel *rootPanel;
-    Panel *headerBar;
-    Panel *backBtn;
-    Panel *fwdBtn;
-    SvgPanel *backIcon;
-    SvgPanel *fwdIcon;
-    FlexPanel *tabBar;
-    Button *openFolderBtn;
-    Button *runBtn;
-    Button *diagBtn;
-    SplitPanel *split;
-    ScrollPanel *railScroll;
-    CollapseListPanel *fileTree;
-    Panel *viewerHost;
-    Panel *welcomePanel;
-    Label *welcomeTitle;
-    Label *welcomeSub;
-    Button *welcomeOpenBtn;
-    Button *welcomeWorktreeBtn;
-    CodeField *codeField;
-    SvgPanel *svgViewer;
-    MarkdownPanel *mdViewer;
-    Panel *imageViewer;
-    VideoPanel *videoViewer;
-    ScenePanel *sceneViewer;
-    Panel *statusBar;
-    Label *statusLeft;
-    Label *statusRight;
+    Panel rootPanel;
+    Panel headerBar;
+    Panel backBtn;
+    Panel fwdBtn;
+    SvgPanel backIcon;
+    SvgPanel fwdIcon;
+    FlexPanel tabBar;
+    Button openFolderBtn;
+    Button runBtn;
+    Button diagBtn;
+    SplitPanel split;
+    ScrollPanel railScroll;
+    CollapseListPanel fileTree;
+    Panel viewerHost;
+    Panel welcomePanel;
+    Label welcomeTitle;
+    Label welcomeSub;
+    Button welcomeOpenBtn;
+    Button welcomeWorktreeBtn;
+    CodeField codeField;
+    SvgPanel svgViewer;
+    MarkdownPanel mdViewer;
+    Panel imageViewer;
+    VideoPanel videoViewer;
+    ScenePanel sceneViewer;
+    Panel statusBar;
+    Label statusLeft;
+    Label statusRight;
     SemicolonGuiTreeNode *treeNodes;
     u32 treeNodeCount;
     SemicolonGuiTabBind tabBinds[SEMICOLON_MAX_TABS];
@@ -163,9 +162,9 @@ bool SemicolonGuiApp_renderHeadless(SemicolonGuiApp *self, u32 width, u32 height
                                     GraphicsImage *outImage);
 bool SemicolonGuiApp_openWorkspace(SemicolonGuiApp *self, string rootPath, string initialFile);
 bool SemicolonGuiApp_openPath(SemicolonGuiApp *self, string path, bool recordHistory);
-Frame *SemicolonGuiApp_frame(const SemicolonGuiApp *self);
+Frame SemicolonGuiApp_frame(const SemicolonGuiApp *self);
 ProjectSession *SemicolonGuiApp_session(SemicolonGuiApp *self);
-CodeField *SemicolonGuiApp_codeField(const SemicolonGuiApp *self);
-CollapseListPanel *SemicolonGuiApp_fileTree(const SemicolonGuiApp *self);
+CodeField SemicolonGuiApp_codeField(const SemicolonGuiApp *self);
+CollapseListPanel SemicolonGuiApp_fileTree(const SemicolonGuiApp *self);
 
 #endif

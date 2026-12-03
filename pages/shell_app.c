@@ -849,10 +849,10 @@ static bool SemicolonApp_handleMouse(SemicolonApp *self, TerminalPointerEvent m)
     if ((*self).page == SEMICOLON_PAGE_EDITOR && (*self).diagDrawerOpen && bodyH >= 10u) {
         bytes drawerTop = 1u + (bodyH - 6u);
         if (m.x >= pageX && m.y > drawerTop && m.y < h - 1u) {
-            const ParseFileResult *res = ParseBridge_activeResult(ProjectSession_parse((*self).session));
-            const GrammarReport *gram = res ? ParseFileResult_grammar(res) : nullptr;
+            ParseFileResult res = ParseBridge_activeResult(ProjectSession_parse((*self).session));
+            GrammarReport gram = res.pointer ? ParseFileResult_grammar(res) : GrammarReport_zero();
             u32 idx = (*self).diagScroll + (u32) (m.y - (drawerTop + 1u));
-            if (gram && idx < GrammarReport_count(gram)) {
+            if (gram.pointer && idx < GrammarReport_count(gram)) {
                 (*self).diagSelected = idx;
                 const GrammarDiagnostic *d = GrammarReport_at(gram, idx);
                 if (d && (*d).loc.line > 0u)

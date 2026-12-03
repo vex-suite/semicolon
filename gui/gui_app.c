@@ -36,16 +36,14 @@
  * private  TABLER_ARROW_RIGHT           Tabler SVG icon for forward navigation
  *
  * --CONSTRUCTORS-------------------------
- * public   SemicolonGuiApp_2            builds naked/blurred Frame and SplitPanel
- *
+ * public   SemicolonGuiApp_2            builds naked/blurred Frame and SplitPanel 
  * --FUNCTIONS----------------------------
  * public   SemicolonGuiApp_destroy      tears down Frame, session, search, metadata
  * public   SemicolonGuiApp_run          runs Darling Frame event loop
  * public   SemicolonGuiApp_renderHeadless renders one frame into GraphicsImage
  * public   SemicolonGuiApp_openWorkspace loads project folder and opens first file
  * public   SemicolonGuiApp_openPath     opens file into matching code/media viewer
- * private  guiPopulateTreeRoot          populates root entries in CollapseListPanel
- * private  guiLoadTreeChildren          lazily populates child entries of a folder
+ * private  guiPopulateTreeRoot          populates root entries in CollapseListPanel  private  guiLoadTreeChildren          lazily populates child entries of a folder
  * private  guiRevealPathInTree          expands ancestor folders and selects active file
  * private  guiSyncTabs                  populates top tab strip
  * private  guiSyncActiveView            routes active file to CodeField/SVG/MD/3D/Video
@@ -53,8 +51,7 @@
  * private  guiSyncLayout                resolves header, split, and status geometry
  *
  * --GETTERS------------------------------
- * public   SemicolonGuiApp_frame        borrows Darling Frame
- * public   SemicolonGuiApp_session      borrows ProjectSession
+ * public   SemicolonGuiApp_frame        borrows Darling Frame  public   SemicolonGuiApp_session      borrows ProjectSession
  * public   SemicolonGuiApp_codeField    borrows CodeField editor
  * public   SemicolonGuiApp_fileTree     borrows CollapseListPanel file explorer
  * ============================================================================
@@ -75,10 +72,10 @@ static string TABLER_ARROW_RIGHT =
     "</svg>";
 
 ;;GETTER
-Frame *SemicolonGuiApp_frame(const SemicolonGuiApp *self)
+Frame SemicolonGuiApp_frame(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Frame_zero();
 
     return (*self).frame;
 }
@@ -93,25 +90,25 @@ ProjectSession *SemicolonGuiApp_session(SemicolonGuiApp *self)
 }
 
 ;;GETTER
-CodeField *SemicolonGuiApp_codeField(const SemicolonGuiApp *self)
+CodeField SemicolonGuiApp_codeField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return CodeField_zero();
 
     return (*self).codeField;
 }
 
 ;;GETTER
-CollapseListPanel *SemicolonGuiApp_fileTree(const SemicolonGuiApp *self)
+CollapseListPanel SemicolonGuiApp_fileTree(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return CollapseListPanel_zero();
 
     return (*self).fileTree;
 }
 
 ;;SETTER
-static fn guiSetFrameField(SemicolonGuiApp *self, Frame *f)
+static fn guiSetFrameField(SemicolonGuiApp *self, Frame f)
 {
     if (self)
         (*self).frame = f;
@@ -141,49 +138,49 @@ static fn guiSetSearchField(SemicolonGuiApp *self, SearchEverywhere *s)
 }
 
 ;;SETTER
-static fn guiSetRootPanelField(SemicolonGuiApp *self, Panel *p)
+static fn guiSetRootPanelField(SemicolonGuiApp *self, Panel p)
 {
     if (self)
         (*self).rootPanel = p;
 }
 
 ;;GETTER
-static Panel *guiHeaderBarField(const SemicolonGuiApp *self)
+static Panel guiHeaderBarField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).headerBar;
 }
 
 ;;SETTER
-static fn guiSetHeaderBarField(SemicolonGuiApp *self, Panel *p)
+static fn guiSetHeaderBarField(SemicolonGuiApp *self, Panel p)
 {
     if (self)
         (*self).headerBar = p;
 }
 
 ;;GETTER
-static Panel *guiBackBtnField(const SemicolonGuiApp *self)
+static Panel guiBackBtnField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).backBtn;
 }
 
 ;;GETTER
-static Panel *guiFwdBtnField(const SemicolonGuiApp *self)
+static Panel guiFwdBtnField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).fwdBtn;
 }
 
 ;;SETTER
-static fn guiSetNavFields(SemicolonGuiApp *self, Panel *backBtn, Panel *fwdBtn,
-                          SvgPanel *backIcon, SvgPanel *fwdIcon)
+static fn guiSetNavFields(SemicolonGuiApp *self, Panel backBtn, Panel fwdBtn,
+                          SvgPanel backIcon, SvgPanel fwdIcon)
 {
     if (!self)
         return;
@@ -195,44 +192,44 @@ static fn guiSetNavFields(SemicolonGuiApp *self, Panel *backBtn, Panel *fwdBtn,
 }
 
 ;;GETTER
-static FlexPanel *guiTabBarField(const SemicolonGuiApp *self)
+static FlexPanel guiTabBarField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return FlexPanel_zero();
 
     return (*self).tabBar;
 }
 
 ;;GETTER
-static Button *guiOpenFolderBtnField(const SemicolonGuiApp *self)
+static Button guiOpenFolderBtnField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Button_zero();
 
     return (*self).openFolderBtn;
 }
 
 ;;GETTER
-static Button *guiRunBtnField(const SemicolonGuiApp *self)
+static Button guiRunBtnField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Button_zero();
 
     return (*self).runBtn;
 }
 
 ;;GETTER
-static Button *guiDiagBtnField(const SemicolonGuiApp *self)
+static Button guiDiagBtnField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Button_zero();
 
     return (*self).diagBtn;
 }
 
 ;;SETTER
-static fn guiSetHeaderControls(SemicolonGuiApp *self, FlexPanel *tabBar,
-                               Button *openBtn, Button *runBtn, Button *diagBtn)
+static fn guiSetHeaderControls(SemicolonGuiApp *self, FlexPanel tabBar,
+                               Button openBtn, Button runBtn, Button diagBtn)
 {
     if (!self)
         return;
@@ -244,27 +241,27 @@ static fn guiSetHeaderControls(SemicolonGuiApp *self, FlexPanel *tabBar,
 }
 
 ;;GETTER
-static SplitPanel *guiSplitField(const SemicolonGuiApp *self)
+static SplitPanel guiSplitField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return SplitPanel_zero();
 
     return (*self).split;
 }
 
 ;;GETTER
-static ScrollPanel *guiRailScrollField(const SemicolonGuiApp *self)
+static ScrollPanel guiRailScrollField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return ScrollPanel_zero();
 
     return (*self).railScroll;
 }
 
 ;;SETTER
-static fn guiSetWorkspaceLayoutFields(SemicolonGuiApp *self, SplitPanel *split,
-                                      ScrollPanel *railScroll, CollapseListPanel *fileTree,
-                                      Panel *viewerHost)
+static fn guiSetWorkspaceLayoutFields(SemicolonGuiApp *self, SplitPanel split,
+                                      ScrollPanel railScroll, CollapseListPanel fileTree,
+                                      Panel viewerHost)
 {
     if (!self)
         return;
@@ -276,17 +273,17 @@ static fn guiSetWorkspaceLayoutFields(SemicolonGuiApp *self, SplitPanel *split,
 }
 
 ;;GETTER
-static Panel *guiWelcomePanelField(const SemicolonGuiApp *self)
+static Panel guiWelcomePanelField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).welcomePanel;
 }
 
 ;;SETTER
-static fn guiSetWelcomeFields(SemicolonGuiApp *self, Panel *panel, Label *title,
-                              Label *sub, Button *openBtn, Button *wtBtn)
+static fn guiSetWelcomeFields(SemicolonGuiApp *self, Panel panel, Label title,
+                              Label sub, Button openBtn, Button wtBtn)
 {
     if (!self)
         return;
@@ -299,53 +296,53 @@ static fn guiSetWelcomeFields(SemicolonGuiApp *self, Panel *panel, Label *title,
 }
 
 ;;GETTER
-static SvgPanel *guiSvgViewerField(const SemicolonGuiApp *self)
+static SvgPanel guiSvgViewerField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return SvgPanel_zero();
 
     return (*self).svgViewer;
 }
 
 ;;GETTER
-static MarkdownPanel *guiMdViewerField(const SemicolonGuiApp *self)
+static MarkdownPanel guiMdViewerField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return MarkdownPanel_zero();
 
     return (*self).mdViewer;
 }
 
 ;;GETTER
-static Panel *guiImageViewerField(const SemicolonGuiApp *self)
+static Panel guiImageViewerField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).imageViewer;
 }
 
 ;;GETTER
-static VideoPanel *guiVideoViewerField(const SemicolonGuiApp *self)
+static VideoPanel guiVideoViewerField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return VideoPanel_zero();
 
     return (*self).videoViewer;
 }
 
 ;;GETTER
-static ScenePanel *guiSceneViewerField(const SemicolonGuiApp *self)
+static ScenePanel guiSceneViewerField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return ScenePanel_zero();
 
     return (*self).sceneViewer;
 }
 
 ;;SETTER
-static fn guiSetViewerFields(SemicolonGuiApp *self, CodeField *cf, SvgPanel *svg,
-                             MarkdownPanel *md, Panel *img, VideoPanel *vid, ScenePanel *sc)
+static fn guiSetViewerFields(SemicolonGuiApp *self, CodeField cf, SvgPanel svg,
+                             MarkdownPanel md, Panel img, VideoPanel vid, ScenePanel sc)
 {
     if (!self)
         return;
@@ -359,34 +356,34 @@ static fn guiSetViewerFields(SemicolonGuiApp *self, CodeField *cf, SvgPanel *svg
 }
 
 ;;GETTER
-static Panel *guiStatusBarField(const SemicolonGuiApp *self)
+static Panel guiStatusBarField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Panel_zero();
 
     return (*self).statusBar;
 }
 
 ;;GETTER
-static Label *guiStatusLeftField(const SemicolonGuiApp *self)
+static Label guiStatusLeftField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Label_zero();
 
     return (*self).statusLeft;
 }
 
 ;;GETTER
-static Label *guiStatusRightField(const SemicolonGuiApp *self)
+static Label guiStatusRightField(const SemicolonGuiApp *self)
 {
     if (!self)
-        return nullptr;
+        return Label_zero();
 
     return (*self).statusRight;
 }
 
 ;;SETTER
-static fn guiSetStatusFields(SemicolonGuiApp *self, Panel *bar, Label *left, Label *right)
+static fn guiSetStatusFields(SemicolonGuiApp *self, Panel bar, Label left, Label right)
 {
     if (!self)
         return;
@@ -731,12 +728,12 @@ static fn guiSyncNavVisuals(SemicolonGuiApp *self)
     if (!self)
         return;
 
-    Panel *backP = guiBackBtnField(self);
-    Panel *fwdP = guiFwdBtnField(self);
+    Panel backP = guiBackBtnField(self);
+    Panel fwdP = guiFwdBtnField(self);
     bool canBack = guiHistoryIndexField(self) > 0;
     bool canFwd = guiHistoryIndexField(self) + 1 < (i32) guiHistoryCountField(self);
 
-    if (backP) {
+    if (backP.pointer) {
         u32 bg = Panel_isPressed(backP)
             ? ColorRGBA_pack(255u, 255u, 255u, 36u)
             : (Panel_isHovered(backP)
@@ -747,7 +744,7 @@ static fn guiSyncNavVisuals(SemicolonGuiApp *self)
         Panel_setOpacity(backP, canBack ? 1.0f : 0.42f);
     }
 
-    if (fwdP) {
+    if (fwdP.pointer) {
         u32 bg = Panel_isPressed(fwdP)
             ? ColorRGBA_pack(255u, 255u, 255u, 36u)
             : (Panel_isHovered(fwdP)
@@ -759,21 +756,21 @@ static fn guiSyncNavVisuals(SemicolonGuiApp *self)
     }
 }
 
-static fn guiNavOnHover([[maybe_unused]] Panel *panel, [[maybe_unused]] bool hovered, any ud)
+static fn guiNavOnHover([[maybe_unused]] Panel panel, [[maybe_unused]] bool hovered, any ud)
 {
     guiSyncNavVisuals((SemicolonGuiApp*) ud);
 }
 
-static fn guiNavOnPress([[maybe_unused]] Panel *panel,
+static fn guiNavOnPress([[maybe_unused]] Panel panel,
                         [[maybe_unused]] f32 lx, [[maybe_unused]] f32 ly, any ud)
 {
     guiSyncNavVisuals((SemicolonGuiApp*) ud);
 }
 
-static fn guiOnBackRelease(Panel *panel, f32 lx, f32 ly, any ud)
+static fn guiOnBackRelease(Panel panel, f32 lx, f32 ly, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
-    if (!self || !panel)
+    if (!self || !panel.pointer)
         return;
 
     guiSyncNavVisuals(self);
@@ -788,10 +785,10 @@ static fn guiOnBackRelease(Panel *panel, f32 lx, f32 ly, any ud)
     (discard) SemicolonGuiApp_openPath(self, guiHistoryEntryConst(self, (u32) (idx - 1)), false);
 }
 
-static fn guiOnFwdRelease(Panel *panel, f32 lx, f32 ly, any ud)
+static fn guiOnFwdRelease(Panel panel, f32 lx, f32 ly, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
-    if (!self || !panel)
+    if (!self || !panel.pointer)
         return;
 
     guiSyncNavVisuals(self);
@@ -812,11 +809,11 @@ static fn guiSyncStatus(SemicolonGuiApp *self)
     if (!self)
         return;
 
-    Label *leftLbl = guiStatusLeftField(self);
-    Label *rightLbl = guiStatusRightField(self);
-    Button *runBtn = guiRunBtnField(self);
-    Button *diagBtn = guiDiagBtnField(self);
-    Panel *bar = guiStatusBarField(self);
+    Label leftLbl = guiStatusLeftField(self);
+    Label rightLbl = guiStatusRightField(self);
+    Button runBtn = guiRunBtnField(self);
+    Button diagBtn = guiDiagBtnField(self);
+    Panel bar = guiStatusBarField(self);
     utf8 *leftBuf = guiStatusLeftBufMut(self);
     utf8 *rightBuf = guiStatusRightBufMut(self);
     utf8 *pillBuf = guiDiagPillBufMut(self);
@@ -827,19 +824,19 @@ static fn guiSyncStatus(SemicolonGuiApp *self)
         snprintf(rightBuf, 128u, "[welcome]");
         snprintf(pillBuf, 64u, "0!! 0! 0?");
 
-        if (leftLbl)
+        if (leftLbl.pointer)
             Label_setText(leftLbl, leftBuf);
 
-        if (rightLbl)
+        if (rightLbl.pointer)
             Label_setText(rightLbl, rightBuf);
 
-        if (runBtn)
+        if (runBtn.pointer)
             Panel_setVisible(Button_panel(runBtn), false);
 
-        if (diagBtn)
+        if (diagBtn.pointer)
             Button_setText(diagBtn, pillBuf);
 
-        if (bar && rightLbl) {
+        if (bar.pointer && rightLbl.pointer) {
             f32 bw = Panel_width(bar);
             f32 rw = Label_width(rightLbl);
             Label_setOffset(rightLbl, bw - rw - 16.0f, 6.0f);
@@ -857,44 +854,44 @@ static fn guiSyncStatus(SemicolonGuiApp *self)
     else
         snprintf(leftBuf, SEMICOLON_PATH_CAP, "%s", proj);
 
-    if (leftLbl)
+    if (leftLbl.pointer)
         Label_setText(leftLbl, leftBuf);
 
     ParseLangVersion ver = ParseBridge_activeVersion(pb);
     string langBadge = (ver != PARSE_VER_AUTO)
         ? ParseLangVersion_name(ver)
         : ParseLangId_name(ParseBridge_activeLang(pb));
-    CodeField *cf = SemicolonGuiApp_codeField(self);
-    u32 ln = cf ? TextInput_caretLine(CodeField_editor(cf)) : 1u;
-    u32 col = cf ? TextInput_caretCol(CodeField_editor(cf)) : 1u;
-    u32 lines = cf ? CodeField_lineCount(cf) : 0u;
+    CodeField cf = SemicolonGuiApp_codeField(self);
+    u32 ln = cf.pointer ? TextInput_caretLine(CodeField_editor(cf)) : 1u;
+    u32 col = cf.pointer ? TextInput_caretCol(CodeField_editor(cf)) : 1u;
+    u32 lines = cf.pointer ? CodeField_lineCount(cf) : 0u;
 
     snprintf(rightBuf, 128u, "Ln %u, Col %u  |  %u lines  |  %s  |  utf-8",
              ln, col, lines, langBadge);
-    if (rightLbl)
+    if (rightLbl.pointer)
         Label_setText(rightLbl, rightBuf);
 
-    if (bar && rightLbl) {
+    if (bar.pointer && rightLbl.pointer) {
         f32 bw = Panel_width(bar);
         f32 rw = Label_width(rightLbl);
         Label_setOffset(rightLbl, bw - rw - 16.0f, 6.0f);
     }
 
-    if (diagBtn) {
+    if (diagBtn.pointer) {
         u32 e1 = ParseBridge_hardCompileCount(pb);
         u32 e2 = ParseBridge_hardBehaviorCount(pb);
         u32 s3 = ParseBridge_suggestiveCount(pb);
         snprintf(pillBuf, 64u, "%u!! %u! %u?", e1, e2, s3);
         Button_setText(diagBtn, pillBuf);
     }
-    if (runBtn) {
+    if (runBtn.pointer) {
         bool hasMain = ParseBridge_activeHasMain(pb);
         Panel_setVisible(Button_panel(runBtn), hasMain);
     }
     guiSyncNavVisuals(self);
 }
 
-static fn guiOnTabClick([[maybe_unused]] Button *btn, any ud)
+static fn guiOnTabClick([[maybe_unused]] Button btn, any ud)
 {
     const SemicolonGuiTabBind *tb = (const SemicolonGuiTabBind*) ud;
     SemicolonGuiApp *self = guiTabBindApp(tb);
@@ -911,17 +908,17 @@ static fn guiOnTabClick([[maybe_unused]] Button *btn, any ud)
 
 static fn guiSyncTabs(SemicolonGuiApp *self)
 {
-    FlexPanel *tabBar = guiTabBarField(self);
-    if (!self || !tabBar)
+    FlexPanel tabBar = guiTabBarField(self);
+    if (!self || !tabBar.pointer)
         return;
 
-    Panel *tbPanel = FlexPanel_panel(tabBar);
+    Panel tbPanel = FlexPanel_panel(tabBar);
     while (Panel_childCount(tbPanel) > 0) {
-        Panel *ch = Panel_child(tbPanel, Panel_childCount(tbPanel) - 1);
-        if (!ch || !(Panel_remove)(tbPanel, ch))
+        Panel ch = Panel_child(tbPanel, Panel_childCount(tbPanel) - 1);
+        if (!ch.pointer || !(Panel_remove)(tbPanel, ch))
             break;
 
-        Panel_destroy(ch);
+        Panel_destroy(&ch);
     }
 
     ProjectSession *session = SemicolonGuiApp_session(self);
@@ -944,11 +941,11 @@ static fn guiSyncTabs(SemicolonGuiApp *self)
         if (bw > 260.0f)
             bw = 260.0f;
 
-        Button *b = Button(baseName, bw, 30.0f);
-        if (!b)
+        Button b = Button(baseName, bw, 30.0f);
+        if (!b.pointer)
             continue;
 
-        Panel *bp = Button_panel(b);
+        Panel bp = Button_panel(b);
         Panel_setRadius(bp, 0.0f);
         Panel_setPressLift(bp, 0.0f);
         Button_setFont(b, SEMICOLON_GUI_FONT, 17.0f, i == active);
@@ -991,9 +988,9 @@ static string guiBadgeForRootKind(WorktreeRootKind kind)
 static u32 guiAddTreeEntries(SemicolonGuiApp *self, u32 parentId, u32 depth,
                              const WorkspaceFile *entries, u32 entryCount)
 {
-    CollapseListPanel *tree = SemicolonGuiApp_fileTree(self);
+    CollapseListPanel tree = SemicolonGuiApp_fileTree(self);
     SemicolonGuiTreeNode *nodes = guiTreeNodesField(self);
-    if (!self || !tree || !nodes || !entries)
+    if (!self || !tree.pointer || !nodes || !entries)
         return 0u;
 
     u32 added = 0u;
@@ -1048,14 +1045,14 @@ static fn guiLoadTreeChildren(SemicolonGuiApp *self, u32 folderNodeId)
     (discard) guiAddTreeEntries(self, folderNodeId, cur.depth + 1u, batch, got);
     MemoryArena_free(Semicolon_arena(), batch);
 
-    if (guiRailScrollField(self))
+    if (guiRailScrollField(self).pointer)
         ScrollPanel_revalidate(guiRailScrollField(self));
 }
 
 static fn guiPopulateTreeRoot(SemicolonGuiApp *self)
 {
-    CollapseListPanel *tree = SemicolonGuiApp_fileTree(self);
-    if (!self || !tree)
+    CollapseListPanel tree = SemicolonGuiApp_fileTree(self);
+    if (!self || !tree.pointer)
         return;
 
     CollapseListPanel_clear(tree);
@@ -1063,7 +1060,7 @@ static fn guiPopulateTreeRoot(SemicolonGuiApp *self)
 
     ProjectSession *session = SemicolonGuiApp_session(self);
     if (!session) {
-        if (guiRailScrollField(self))
+        if (guiRailScrollField(self).pointer)
             ScrollPanel_revalidate(guiRailScrollField(self));
 
         return;
@@ -1079,7 +1076,7 @@ static fn guiPopulateTreeRoot(SemicolonGuiApp *self)
     (discard) guiAddTreeEntries(self, 0u, 0u, batch, got);
     MemoryArena_free(Semicolon_arena(), batch);
 
-    if (guiRailScrollField(self))
+    if (guiRailScrollField(self).pointer)
         ScrollPanel_revalidate(guiRailScrollField(self));
 }
 
@@ -1113,9 +1110,9 @@ static u32 guiFindNodeByAbsPath(const SemicolonGuiApp *self, string absPath)
 
 static fn guiRevealPathInTree(SemicolonGuiApp *self, string absPath)
 {
-    CollapseListPanel *tree = SemicolonGuiApp_fileTree(self);
+    CollapseListPanel tree = SemicolonGuiApp_fileTree(self);
     ProjectSession *session = SemicolonGuiApp_session(self);
-    if (!self || !tree || !session || !absPath || absPath[0] == '\0')
+    if (!self || !tree.pointer || !session || !absPath || absPath[0] == '\0')
         return;
 
     u32 existing = guiFindNodeByAbsPath(self, absPath);
@@ -1154,11 +1151,11 @@ static fn guiRevealPathInTree(SemicolonGuiApp *self, string absPath)
     if (targetId > 0u)
         CollapseListPanel_setSelected(tree, targetId);
 
-    if (guiRailScrollField(self))
+    if (guiRailScrollField(self).pointer)
         ScrollPanel_revalidate(guiRailScrollField(self));
 }
 
-static fn guiOnTreeSelect(CollapseListPanel *tree, u32 nodeId,
+static fn guiOnTreeSelect(CollapseListPanel tree, u32 nodeId,
                           [[maybe_unused]] string title, bool isFolder, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
@@ -1171,7 +1168,7 @@ static fn guiOnTreeSelect(CollapseListPanel *tree, u32 nodeId,
         if (CollapseListPanel_isExpanded(tree, nodeId))
             guiLoadTreeChildren(self, nodeId);
 
-        if (guiRailScrollField(self))
+        if (guiRailScrollField(self).pointer)
             ScrollPanel_revalidate(guiRailScrollField(self));
 
         return;
@@ -1182,25 +1179,25 @@ static fn guiOnTreeSelect(CollapseListPanel *tree, u32 nodeId,
 
 static fn guiHideAllViewers(SemicolonGuiApp *self)
 {
-    if (guiWelcomePanelField(self))
+    if (guiWelcomePanelField(self).pointer)
         Panel_setVisibility(guiWelcomePanelField(self), PANEL_COLLAPSED);
 
-    if (SemicolonGuiApp_codeField(self))
+    if (SemicolonGuiApp_codeField(self).pointer)
         Panel_setVisibility(CodeField_panel(SemicolonGuiApp_codeField(self)), PANEL_COLLAPSED);
 
-    if (guiSvgViewerField(self))
+    if (guiSvgViewerField(self).pointer)
         Panel_setVisibility(SvgPanel_panel(guiSvgViewerField(self)), PANEL_COLLAPSED);
 
-    if (guiMdViewerField(self))
+    if (guiMdViewerField(self).pointer)
         Panel_setVisibility(MarkdownPanel_panel(guiMdViewerField(self)), PANEL_COLLAPSED);
 
-    if (guiImageViewerField(self))
+    if (guiImageViewerField(self).pointer)
         Panel_setVisibility(guiImageViewerField(self), PANEL_COLLAPSED);
 
-    if (guiVideoViewerField(self))
+    if (guiVideoViewerField(self).pointer)
         Panel_setVisibility(VideoPanel_panel(guiVideoViewerField(self)), PANEL_COLLAPSED);
 
-    if (guiSceneViewerField(self))
+    if (guiSceneViewerField(self).pointer)
         Panel_setVisibility(ScenePanel_panel(guiSceneViewerField(self)), PANEL_COLLAPSED);
 }
 
@@ -1211,7 +1208,7 @@ static fn guiSyncActiveView(SemicolonGuiApp *self, string absPath)
 
     guiHideAllViewers(self);
     if (!absPath || absPath[0] == '\0') {
-        if (guiWelcomePanelField(self))
+        if (guiWelcomePanelField(self).pointer)
             Panel_setVisibility(guiWelcomePanelField(self), PANEL_VISIBLE);
 
         return;
@@ -1219,21 +1216,21 @@ static fn guiSyncActiveView(SemicolonGuiApp *self, string absPath)
 
     WorkspaceMediaKind mk = ProjectSession_mediaKindForPath(absPath);
 
-    if (mk == WORKSPACE_MEDIA_SVG && guiSvgViewerField(self)) {
+    if (mk == WORKSPACE_MEDIA_SVG && guiSvgViewerField(self).pointer) {
         (discard) SvgPanel_loadFile(guiSvgViewerField(self), absPath);
         Panel_setVisibility(SvgPanel_panel(guiSvgViewerField(self)), PANEL_VISIBLE);
         return;
     }
 
-    if (mk == WORKSPACE_MEDIA_IMAGE && guiImageViewerField(self)) {
-        Frame *frame = SemicolonGuiApp_frame(self);
-        Graphics *g = Frame_graphics(frame);
-        ImageArena *arena = Frame_assetArena(frame);
+    if (mk == WORKSPACE_MEDIA_IMAGE && guiImageViewerField(self).pointer) {
+        Frame frame = SemicolonGuiApp_frame(self);
+        Graphics g = Frame_graphics(frame);
+        ImageArena arena = Frame_assetArena(frame);
         GraphicsImage img;
         memset(&img, 0, sizeof(GraphicsImage));
-        Panel *imgView = guiImageViewerField(self);
+        Panel imgView = guiImageViewerField(self);
         Panel_clearImages(imgView);
-        if (g && arena && Compositor_loadImageFile(g, arena, absPath, 1024u, &img)) {
+        if (g.pointer && arena.pointer && Compositor_loadImageFile(g, arena, absPath, 1024u, &img)) {
             (discard) Panel_addImageFitted(imgView, img, 0.0f, 0.0f,
                                            Panel_width(imgView),
                                            Panel_height(imgView),
@@ -1243,13 +1240,13 @@ static fn guiSyncActiveView(SemicolonGuiApp *self, string absPath)
         return;
     }
 
-    if (mk == WORKSPACE_MEDIA_VIDEO && guiVideoViewerField(self)) {
+    if (mk == WORKSPACE_MEDIA_VIDEO && guiVideoViewerField(self).pointer) {
         (discard) VideoPanel_openFile(guiVideoViewerField(self), absPath);
         Panel_setVisibility(VideoPanel_panel(guiVideoViewerField(self)), PANEL_VISIBLE);
         return;
     }
 
-    if (mk == WORKSPACE_MEDIA_SCENE3D && guiSceneViewerField(self)) {
+    if (mk == WORKSPACE_MEDIA_SCENE3D && guiSceneViewerField(self).pointer) {
         Panel_setVisibility(ScenePanel_panel(guiSceneViewerField(self)), PANEL_VISIBLE);
         ScenePanel_renderFrameNow(guiSceneViewerField(self));
         return;
@@ -1259,14 +1256,14 @@ static fn guiSyncActiveView(SemicolonGuiApp *self, string absPath)
     FileBuffer *buf = ProjectSession_buffer(session);
     string text = guiFileBufferLoaded(buf) ? guiFileBufferDataConst(buf) : "";
 
-    if (mk == WORKSPACE_MEDIA_MARKDOWN && guiMdViewerField(self)) {
+    if (mk == WORKSPACE_MEDIA_MARKDOWN && guiMdViewerField(self).pointer) {
         MarkdownPanel_setMarkdown(guiMdViewerField(self), text);
         Panel_setVisibility(MarkdownPanel_panel(guiMdViewerField(self)), PANEL_VISIBLE);
         return;
     }
 
-    CodeField *cf = SemicolonGuiApp_codeField(self);
-    if (cf) {
+    CodeField cf = SemicolonGuiApp_codeField(self);
+    if (cf.pointer) {
         guiSetSyncingTextField(self, true);
         CodeField_setText(cf, text);
         TextInput_setSelection(CodeField_editor(cf), 0u, 0u);
@@ -1304,7 +1301,7 @@ static fn guiPushHistory(SemicolonGuiApp *self, string absPath)
     guiSetHistoryState(self, nextIdx + 1u, (i32) nextIdx);
 }
 
-static fn guiOnOpenFolderClick([[maybe_unused]] Button *btn, any ud)
+static fn guiOnOpenFolderClick([[maybe_unused]] Button btn, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
     if (!self)
@@ -1316,7 +1313,7 @@ static fn guiOnOpenFolderClick([[maybe_unused]] Button *btn, any ud)
         (discard) SemicolonGuiApp_openWorkspace(self, picked, nullptr);
 }
 
-static fn guiOnOpenWorktreeClick([[maybe_unused]] Button *btn, any ud)
+static fn guiOnOpenWorktreeClick([[maybe_unused]] Button btn, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
     if (!self)
@@ -1325,7 +1322,7 @@ static fn guiOnOpenWorktreeClick([[maybe_unused]] Button *btn, any ud)
     (discard) SemicolonGuiApp_openWorkspace(self, "/Users/vexgraph/~v/worktree", nullptr);
 }
 
-static fn guiOnCodeChange([[maybe_unused]] CodeField *cf, string code, any ud)
+static fn guiOnCodeChange([[maybe_unused]] CodeField cf, string code, any ud)
 {
     SemicolonGuiApp *self = (SemicolonGuiApp*) ud;
     ProjectSession *session = SemicolonGuiApp_session(self);
@@ -1345,8 +1342,8 @@ static fn guiOnCodeChange([[maybe_unused]] CodeField *cf, string code, any ud)
 static f32 guiHeaderLeftInset(const SemicolonGuiApp *self)
 {
     f32 inset = 156.0f;
-    Frame *frame = SemicolonGuiApp_frame(self);
-    if (frame && Frame_decorated(frame) == FRAME_DECORATED_NAKED) {
+    Frame frame = SemicolonGuiApp_frame(self);
+    if (frame.pointer && Frame_decorated(frame) == FRAME_DECORATED_NAKED) {
         f32 fScale = Frame_scale(frame);
         f32 wScale = Frame_displayScale(frame);
         if (fScale > 0.0f && wScale > 0.0f) {
@@ -1381,26 +1378,26 @@ static fn guiSyncLayout(SemicolonGuiApp *self, Rect rect)
     f32 tabX = leftX + 76.0f;
     f32 barItemY = 13.0f;
 
-    if (guiHeaderBarField(self)) {
+    if (guiHeaderBarField(self).pointer) {
         Panel_setLocation(guiHeaderBarField(self), 0.0f, 0.0f);
         Panel_setSize(guiHeaderBarField(self), w, SEMICOLON_GUI_HEADER_H);
     }
-    if (guiBackBtnField(self))
+    if (guiBackBtnField(self).pointer)
         Panel_setLocation(guiBackBtnField(self), leftX, barItemY);
 
-    if (guiFwdBtnField(self))
+    if (guiFwdBtnField(self).pointer)
         Panel_setLocation(guiFwdBtnField(self), fwdX, barItemY);
 
-    if (guiDiagBtnField(self))
+    if (guiDiagBtnField(self).pointer)
         Panel_setLocation(Button_panel(guiDiagBtnField(self)), w - 154.0f, barItemY);
 
-    if (guiOpenFolderBtnField(self))
+    if (guiOpenFolderBtnField(self).pointer)
         Panel_setLocation(Button_panel(guiOpenFolderBtnField(self)), w - 246.0f, barItemY);
 
-    if (guiRunBtnField(self))
+    if (guiRunBtnField(self).pointer)
         Panel_setLocation(Button_panel(guiRunBtnField(self)), w - 330.0f, barItemY);
 
-    if (guiTabBarField(self)) {
+    if (guiTabBarField(self).pointer) {
         f32 rightReserve = 346.0f;
         f32 tabW = w - tabX - rightReserve;
         if (tabW < 120.0f)
@@ -1410,22 +1407,22 @@ static fn guiSyncLayout(SemicolonGuiApp *self, Rect rect)
         Panel_setSize(FlexPanel_panel(guiTabBarField(self)), tabW, 30.0f);
     }
 
-    if (guiSplitField(self)) {
-        Panel *sp = SplitPanel_panel(guiSplitField(self));
+    if (guiSplitField(self).pointer) {
+        Panel sp = SplitPanel_panel(guiSplitField(self));
         Panel_setLocation(sp, 0.0f, SEMICOLON_GUI_HEADER_H);
         Panel_setSize(sp, w, bodyH);
     }
-    if (guiStatusBarField(self)) {
+    if (guiStatusBarField(self).pointer) {
         Panel_setLocation(guiStatusBarField(self), 0.0f, SEMICOLON_GUI_HEADER_H + bodyH);
         Panel_setSize(guiStatusBarField(self), w, SEMICOLON_GUI_STATUS_H);
-        if (guiStatusRightField(self)) {
+        if (guiStatusRightField(self).pointer) {
             f32 rw = Label_width(guiStatusRightField(self));
             Label_setOffset(guiStatusRightField(self), w - rw - 16.0f, 6.0f);
         }
     }
 }
 
-static fn guiRootLayoutHook([[maybe_unused]] Panel *panel, Rect resolvedRect, any ud)
+static fn guiRootLayoutHook([[maybe_unused]] Panel panel, Rect resolvedRect, any ud)
 {
     guiSyncLayout((SemicolonGuiApp*) ud, resolvedRect);
 }
@@ -1530,13 +1527,13 @@ static bool guiShouldStartWelcome(string rootPath, string initialFile)
     return string_equals(rootPath, "/");
 }
 
-static Panel *guiCreateNavIconButton(SemicolonGuiApp *self, SvgPanel *icon,
+static Panel guiCreateNavIconButton(SemicolonGuiApp *self, SvgPanel icon,
                                      string svgXml, PanelPointerFn onRelease)
 {
-    Panel *btn = Panel(30.0f, 30.0f);
-    if (!btn || !icon) {
-        Panel_destroy(btn);
-        return nullptr;
+    Panel btn = Panel(30.0f, 30.0f);
+    if (!btn.pointer || !icon.pointer) {
+        Panel_destroy(&btn);
+        return Panel_zero();
     }
 
     (discard) SvgPanel_setSvg(icon, svgXml);
@@ -1552,8 +1549,8 @@ static Panel *guiCreateNavIconButton(SemicolonGuiApp *self, SvgPanel *icon,
     Panel_onRelease(btn, onRelease, self);
 
     if (!Panel_add(btn, SvgPanel_panel(icon))) {
-        Panel_destroy(btn);
-        return nullptr;
+        Panel_destroy(&btn);
+        return Panel_zero();
     }
 
     return btn;
@@ -1587,11 +1584,11 @@ SemicolonGuiApp *SemicolonGuiApp_2(string rootPath, string initialFile)
     memset(treeNodes, 0, (bytes) SEMICOLON_GUI_MAX_NODES * sizeof(SemicolonGuiTreeNode));
     guiSetTreeNodesField(self, treeNodes);
 
-    Frame *frame = Frame("semicolon", SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_WIN_H);
+    Frame frame = Frame("semicolon", SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_WIN_H);
     SearchEverywhere *search = SearchEverywhere();
     guiSetFrameField(self, frame);
     guiSetSearchField(self, search);
-    if (!frame || !search) {
+    if (!frame.pointer || !search) {
         SemicolonGuiApp_destroy(self);
         return nullptr;
     }
@@ -1600,39 +1597,39 @@ SemicolonGuiApp *SemicolonGuiApp_2(string rootPath, string initialFile)
     Frame_setBackdropBlur(frame, 24.0f);
     Frame_setBackground(frame, ColorRGBA_pack(12u, 16u, 24u, 72u));
 
-    Graphics *g = Frame_graphics(frame);
-    ImageArena *arena = Frame_assetArena(frame);
+    Graphics g = Frame_graphics(frame);
+    ImageArena arena = Frame_assetArena(frame);
 
     f32 bodyH = (f32) SEMICOLON_GUI_WIN_H - SEMICOLON_GUI_HEADER_H - SEMICOLON_GUI_STATUS_H;
-    Panel *rootPanel = Panel((f32) SEMICOLON_GUI_WIN_W, (f32) SEMICOLON_GUI_WIN_H);
-    Panel *headerBar = Panel((f32) SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_HEADER_H);
-    SvgPanel *backIcon = SvgPanel(20.0f, 20.0f);
-    SvgPanel *fwdIcon = SvgPanel(20.0f, 20.0f);
-    FlexPanel *tabBar = FlexPanel(FLEX_ROW, 1000.0f, 30.0f);
-    Button *openFolderBtn = Button("open", 82.0f, 30.0f);
-    Button *runBtn = Button("run", 74.0f, 30.0f);
-    Button *diagBtn = Button("0!! 0! 0?", 140.0f, 30.0f);
-    SplitPanel *split = SplitPanel(SPLIT_ROW, (f32) SEMICOLON_GUI_WIN_W, bodyH);
-    ScrollPanel *railScroll = ScrollPanel(SEMICOLON_GUI_SIDEBAR_W, bodyH);
-    CollapseListPanel *fileTree = CollapseListPanel(SEMICOLON_GUI_SIDEBAR_W, bodyH);
-    Panel *viewerHost = Panel((f32) SEMICOLON_GUI_WIN_W - SEMICOLON_GUI_SIDEBAR_W, bodyH);
-    Panel *welcomePanel = Panel(960.0f, 540.0f);
-    Label *welcomeTitle = Label("Semicolon", ColorRGBA_pack(235u, 240u, 250u, 255u));
-    Label *welcomeSub = Label("Open a project folder to browse files, edit code, and preview media",
+    Panel rootPanel = Panel((f32) SEMICOLON_GUI_WIN_W, (f32) SEMICOLON_GUI_WIN_H);
+    Panel headerBar = Panel((f32) SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_HEADER_H);
+    SvgPanel backIcon = SvgPanel(20.0f, 20.0f);
+    SvgPanel fwdIcon = SvgPanel(20.0f, 20.0f);
+    FlexPanel tabBar = FlexPanel(FLEX_ROW, 1000.0f, 30.0f);
+    Button openFolderBtn = Button("open", 82.0f, 30.0f);
+    Button runBtn = Button("run", 74.0f, 30.0f);
+    Button diagBtn = Button("0!! 0! 0?", 140.0f, 30.0f);
+    SplitPanel split = SplitPanel(SPLIT_ROW, (f32) SEMICOLON_GUI_WIN_W, bodyH);
+    ScrollPanel railScroll = ScrollPanel(SEMICOLON_GUI_SIDEBAR_W, bodyH);
+    CollapseListPanel fileTree = CollapseListPanel(SEMICOLON_GUI_SIDEBAR_W, bodyH);
+    Panel viewerHost = Panel((f32) SEMICOLON_GUI_WIN_W - SEMICOLON_GUI_SIDEBAR_W, bodyH);
+    Panel welcomePanel = Panel(960.0f, 540.0f);
+    Label welcomeTitle = Label("Semicolon", ColorRGBA_pack(235u, 240u, 250u, 255u));
+    Label welcomeSub = Label("Open a project folder to browse files, edit code, and preview media",
                               ColorRGBA_pack(154u, 162u, 178u, 255u));
-    Button *welcomeOpenBtn = Button("Open Folder...", 220.0f, 42.0f);
-    Button *welcomeWorktreeBtn = Button("Open worktree", 220.0f, 42.0f);
-    CodeField *codeField = CodeField(800.0f, 600.0f);
-    SvgPanel *svgViewer = SvgPanel(800.0f, 600.0f);
-    MarkdownPanel *mdViewer = MarkdownPanel(800.0f, 600.0f);
-    Panel *imageViewer = Panel(800.0f, 600.0f);
-    VideoPanel *videoViewer = VideoPanel(800.0f, 600.0f);
-    ScenePanel *sceneViewer = ScenePanel(800.0f, 600.0f);
-    Panel *statusBar = Panel((f32) SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_STATUS_H);
-    Label *statusLeft = Label("", ColorRGBA_pack(176u, 188u, 208u, 255u));
-    Label *statusRight = Label("", ColorRGBA_pack(148u, 160u, 182u, 255u));
+    Button welcomeOpenBtn = Button("Open Folder...", 220.0f, 42.0f);
+    Button welcomeWorktreeBtn = Button("Open worktree", 220.0f, 42.0f);
+    CodeField codeField = CodeField(800.0f, 600.0f);
+    SvgPanel svgViewer = SvgPanel(800.0f, 600.0f);
+    MarkdownPanel mdViewer = MarkdownPanel(800.0f, 600.0f);
+    Panel imageViewer = Panel(800.0f, 600.0f);
+    VideoPanel videoViewer = VideoPanel(800.0f, 600.0f);
+    ScenePanel sceneViewer = ScenePanel(800.0f, 600.0f);
+    Panel statusBar = Panel((f32) SEMICOLON_GUI_WIN_W, SEMICOLON_GUI_STATUS_H);
+    Label statusLeft = Label("", ColorRGBA_pack(176u, 188u, 208u, 255u));
+    Label statusRight = Label("", ColorRGBA_pack(148u, 160u, 182u, 255u));
 
-    if (g && arena) {
+    if (g.pointer && arena.pointer) {
         SvgPanel_bindGraphics(backIcon, g, arena);
         SvgPanel_bindGraphics(fwdIcon, g, arena);
         SvgPanel_bindGraphics(svgViewer, g, arena);
@@ -1640,8 +1637,8 @@ SemicolonGuiApp *SemicolonGuiApp_2(string rootPath, string initialFile)
         ScenePanel_bindGraphics(sceneViewer, g, arena);
     }
 
-    Panel *backBtn = guiCreateNavIconButton(self, backIcon, TABLER_ARROW_LEFT, guiOnBackRelease);
-    Panel *fwdBtn = guiCreateNavIconButton(self, fwdIcon, TABLER_ARROW_RIGHT, guiOnFwdRelease);
+    Panel backBtn = guiCreateNavIconButton(self, backIcon, TABLER_ARROW_LEFT, guiOnBackRelease);
+    Panel fwdBtn = guiCreateNavIconButton(self, fwdIcon, TABLER_ARROW_RIGHT, guiOnFwdRelease);
 
     guiSetRootPanelField(self, rootPanel);
     guiSetHeaderBarField(self, headerBar);
@@ -1653,12 +1650,12 @@ SemicolonGuiApp *SemicolonGuiApp_2(string rootPath, string initialFile)
     guiSetViewerFields(self, codeField, svgViewer, mdViewer, imageViewer, videoViewer, sceneViewer);
     guiSetStatusFields(self, statusBar, statusLeft, statusRight);
 
-    if (!rootPanel || !headerBar || !backBtn || !fwdBtn || !backIcon || !fwdIcon ||
-        !tabBar || !openFolderBtn || !runBtn || !diagBtn || !split || !railScroll ||
-        !fileTree || !viewerHost || !welcomePanel || !welcomeTitle || !welcomeSub ||
-        !welcomeOpenBtn || !welcomeWorktreeBtn || !codeField || !svgViewer ||
-        !mdViewer || !imageViewer || !videoViewer || !sceneViewer ||
-        !statusBar || !statusLeft || !statusRight) {
+    if (!rootPanel.pointer || !headerBar.pointer || !backBtn.pointer || !fwdBtn.pointer || !backIcon.pointer || !fwdIcon.pointer ||
+        !tabBar.pointer || !openFolderBtn.pointer || !runBtn.pointer || !diagBtn.pointer || !split.pointer || !railScroll.pointer ||
+        !fileTree.pointer || !viewerHost.pointer || !welcomePanel.pointer || !welcomeTitle.pointer || !welcomeSub.pointer ||
+        !welcomeOpenBtn.pointer || !welcomeWorktreeBtn.pointer || !codeField.pointer || !svgViewer.pointer ||
+        !mdViewer.pointer || !imageViewer.pointer || !videoViewer.pointer || !sceneViewer.pointer ||
+        !statusBar.pointer || !statusLeft.pointer || !statusRight.pointer) {
         SemicolonGuiApp_destroy(self);
         return nullptr;
     }
@@ -1773,7 +1770,7 @@ SemicolonGuiApp *SemicolonGuiApp_2(string rootPath, string initialFile)
     (discard) Panel_add(welcomePanel, Button_panel(welcomeOpenBtn));
     (discard) Panel_add(welcomePanel, Button_panel(welcomeWorktreeBtn));
 
-    Panel *cfPanel = CodeField_panel(codeField);
+    Panel cfPanel = CodeField_panel(codeField);
     Panel_setFillParent(cfPanel, true);
     Panel_setRadius(cfPanel, 0.0f);
     Panel_setBorderWidth(cfPanel, 0.0f);
@@ -1848,8 +1845,9 @@ fn SemicolonGuiApp_destroy(SemicolonGuiApp *self)
     if (!self)
         return;
 
-    if (SemicolonGuiApp_frame(self))
-        Frame_destroy(SemicolonGuiApp_frame(self));
+    Frame fr = SemicolonGuiApp_frame(self);
+    if (fr.pointer)
+        Frame_destroy(&fr);
 
     if (guiTreeNodesField(self)) {
         MemoryArena_free(Semicolon_arena(), guiTreeNodesField(self));
@@ -1872,7 +1870,7 @@ fn SemicolonGuiApp_destroy(SemicolonGuiApp *self)
  */
 i32 SemicolonGuiApp_run(SemicolonGuiApp *self)
 {
-    if (!self || !SemicolonGuiApp_frame(self))
+    if (!self || !SemicolonGuiApp_frame(self).pointer)
         return 1;
 
     return Frame_run(SemicolonGuiApp_frame(self)) ? 0 : 1;
@@ -1889,7 +1887,7 @@ i32 SemicolonGuiApp_run(SemicolonGuiApp *self)
 bool SemicolonGuiApp_renderHeadless(SemicolonGuiApp *self, u32 width, u32 height,
                                     GraphicsImage *outImage)
 {
-    if (!self || !SemicolonGuiApp_frame(self) || !outImage)
+    if (!self || !SemicolonGuiApp_frame(self).pointer || !outImage)
         return false;
 
     return Frame_renderInto(SemicolonGuiApp_frame(self), width, height, outImage);

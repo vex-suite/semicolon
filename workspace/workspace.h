@@ -199,7 +199,7 @@ typedef struct FileBuffer {
  * u32 sequenceFaultCount        - Pillar 2 VarSequence fault count
  */
 typedef struct ParseBridge {
-    ParseEngine *engine;
+    ParseEngine engine;
     ParseTheme theme;
     u32 activeFileId;
     ParseLangId activeLang;
@@ -305,7 +305,7 @@ bool ParseBridge_indexProject(ParseBridge *self, ProjectSession *session);
 bool ParseBridge_reparseActive(ParseBridge *self, const FileBuffer *buffer);
 bool ParseBridge_emitGraph(const ParseBridge *self, string graphPath,
                            string projectRoot, string compileCmdsPath);
-const ParseFileResult *ParseBridge_activeResult(const ParseBridge *self);
+ParseFileResult ParseBridge_activeResult(const ParseBridge *self);
 const ParseTheme *ParseBridge_theme(const ParseBridge *self);
 fn ParseBridge_setTheme(ParseBridge *self, ParseTheme theme);
 u32 ParseBridge_hardCompileCount(const ParseBridge *self);
@@ -316,7 +316,7 @@ u32 ParseBridge_sequenceFaultCount(const ParseBridge *self);
 ParseLangId ParseBridge_activeLang(const ParseBridge *self);
 ParseLangVersion ParseBridge_activeVersion(const ParseBridge *self);
 bool ParseBridge_activeHasMain(const ParseBridge *self);
-const ParseProjectIndex *ParseBridge_index(const ParseBridge *self);
+ParseProjectIndex ParseBridge_index(const ParseBridge *self);
 bool ParseBridge_loadProjectConfig(ParseBridge *self, string projectRoot);
 
 BuildRunner *BuildRunner_0();

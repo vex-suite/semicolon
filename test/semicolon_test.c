@@ -80,9 +80,9 @@ static fn SemicolonTest_workspaceAndGraph(string rootDir)
     SemicolonTest_check(ParseBridge_activeLang(pb) == PARSE_LANG_C, "active buffer detected as C");
     SemicolonTest_check(ParseBridge_activeVersion(pb) == PARSE_VER_C23, "active buffer auto-detected as C23");
     SemicolonTest_check(ParseBridge_activeHasMain(pb), "main.c detected as runnable entry point");
-    SemicolonTest_check(ParseBridge_activeResult(pb) != nullptr, "active ParseFileResult populated");
+    SemicolonTest_check(ParseBridge_activeResult(pb).pointer != nullptr, "active ParseFileResult populated");
 
-    const ParseFileResult *res = ParseBridge_activeResult(pb);
+    ParseFileResult res = ParseBridge_activeResult(pb);
     SemicolonTest_check(ParseFileResult_countSpansOfKind(res, HL_KIND_TYPE) >= 1u, "param type highlighted");
     SemicolonTest_check(ParseFileResult_countSpansOfKind(res, HL_KIND_PARAMETER) >= 1u, "param name highlighted");
     SemicolonTest_check(ParseFileResult_countSpansOfKind(res, HL_KIND_PUNCTUATION) >= 2u, "punctuation highlighted");
@@ -231,21 +231,21 @@ static fn SemicolonTest_darlingGuiHeadless(string rootDir)
     if (!gui)
         return;
 
-    Frame *frame = SemicolonGuiApp_frame(gui);
-    SemicolonTest_check(frame != nullptr, "Darling Frame created");
+    Frame frame = SemicolonGuiApp_frame(gui);
+    SemicolonTest_check(frame.pointer != nullptr, "Darling Frame created");
     SemicolonTest_check(Frame_decorated(frame) == FRAME_DECORATED_NAKED,
                         "Frame is configured FRAME_DECORATED_NAKED");
     SemicolonTest_check(Frame_backdropBlur(frame) > 0.0f, "Frame backdrop blur is enabled");
 
-    CollapseListPanel *tree = SemicolonGuiApp_fileTree(gui);
-    SemicolonTest_check(tree != nullptr, "CollapseListPanel file explorer created");
+    CollapseListPanel tree = SemicolonGuiApp_fileTree(gui);
+    SemicolonTest_check(tree.pointer != nullptr, "CollapseListPanel file explorer created");
     SemicolonTest_check(CollapseListPanel_nodeCount(tree) >= 3u,
                         "CollapseListPanel populated root and revealed app/main.c");
     SemicolonTest_check(CollapseListPanel_selectedId(tree) > 0u,
                         "CollapseListPanel selected active opened file");
 
-    CodeField *cf = SemicolonGuiApp_codeField(gui);
-    SemicolonTest_check(cf != nullptr, "CodeField created");
+    CodeField cf = SemicolonGuiApp_codeField(gui);
+    SemicolonTest_check(cf.pointer != nullptr, "CodeField created");
     SemicolonTest_check(TextInput_caretLine(CodeField_editor(cf)) == 1u,
                         "CodeField opens at line 1 instead of EOF");
     SemicolonTest_check(TextInput_caretCol(CodeField_editor(cf)) == 1u,

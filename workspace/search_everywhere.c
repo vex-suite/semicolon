@@ -458,8 +458,8 @@ static fn SearchEverywhere_queryFiles(SearchEverywhere *self, string q)
 static fn SearchEverywhere_querySymbols(SearchEverywhere *self, ProjectSession *session, string q)
 {
     ParseBridge *pb = ProjectSession_parse(session);
-    const ParseProjectIndex *idx = ParseBridge_index(pb);
-    if (!idx)
+    ParseProjectIndex idx = ParseBridge_index(pb);
+    if (!idx.pointer)
         return;
 
     string rootPath = ProjectSession_rootPath(session);
@@ -510,7 +510,7 @@ static fn SearchEverywhere_querySymbols(SearchEverywhere *self, ProjectSession *
 
 static fn SearchEverywhere_scanBufferText(SearchEverywhere *self, string text, bytes len,
                                           string relPath, string absPath,
-                                          string q, const Regex *re, u32 *ioMatches)
+                                          string q, Regex re, u32 *ioMatches)
 {
     bytes qLen = strlen(q);
     u32 lineNum = 1u;
@@ -522,7 +522,7 @@ static fn SearchEverywhere_scanBufferText(SearchEverywhere *self, string text, b
                 lineLen = lineLen - 1u;
 
             bool hit = false;
-            if (re) {
+            if (re.pointer) {
                 RegexSpan sp;
                 hit = Regex_find(re, text + lineStart, lineLen, &sp);
             } else {
@@ -566,12 +566,12 @@ static fn SearchEverywhere_queryText(SearchEverywhere *self, ProjectSession *ses
     if (qLen < 2u)
         return;
 
-    Regex *re = nullptr;
+    Regex re = Regex_zero();
     string needle = q;
     if (q[0] == '/' && qLen > 1u) {
         needle = q + 1;
         re = Regex(needle, REGEX_CASE_INSENSITIVE);
-        if (!re)
+        if (!re.pointer)
             return;
     }
 
@@ -622,7 +622,7 @@ static fn SearchEverywhere_queryText(SearchEverywhere *self, ProjectSession *ses
         scannedFiles = scannedFiles + 1u;
     }
 
-    if (re)
+    if (re.pointer)
         Regex_free(re);
 }
 

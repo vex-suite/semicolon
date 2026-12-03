@@ -57,10 +57,10 @@
  */
 
 ;;GETTER
-static ParseEngine *ParseBridge_engine(const ParseBridge *self)
+static ParseEngine ParseBridge_engine(const ParseBridge *self)
 {
     if (!self)
-        return nullptr;
+        return ParseEngine_zero();
 
     return (*self).engine;
 }
@@ -86,8 +86,8 @@ ParseLangId ParseBridge_activeLang(const ParseBridge *self)
 ;;GETTER
 ParseLangVersion ParseBridge_activeVersion(const ParseBridge *self)
 {
-    const ParseFileResult *res = ParseBridge_activeResult(self);
-    if (!res)
+    ParseFileResult res = ParseBridge_activeResult(self);
+    if (!res.pointer)
         return PARSE_VER_AUTO;
 
     return ParseFileResult_version(res);
@@ -96,19 +96,19 @@ ParseLangVersion ParseBridge_activeVersion(const ParseBridge *self)
 ;;GETTER
 bool ParseBridge_activeHasMain(const ParseBridge *self)
 {
-    const ParseFileResult *res = ParseBridge_activeResult(self);
-    if (!res)
+    ParseFileResult res = ParseBridge_activeResult(self);
+    if (!res.pointer)
         return false;
 
     return ParseFileResult_hasEntryPoint(res);
 }
 
 ;;GETTER
-const ParseProjectIndex *ParseBridge_index(const ParseBridge *self)
+ParseProjectIndex ParseBridge_index(const ParseBridge *self)
 {
-    ParseEngine *engine = ParseBridge_engine(self);
-    if (!engine)
-        return nullptr;
+    ParseEngine engine = ParseBridge_engine(self);
+    if (!engine.pointer)
+        return ParseProjectIndex_zero();
 
     return ParseEngine_index(engine);
 }
@@ -159,7 +159,7 @@ u32 ParseBridge_sequenceFaultCount(const ParseBridge *self)
 }
 
 ;;SETTER
-static fn ParseBridge_setEngine(ParseBridge *self, ParseEngine *engine)
+static fn ParseBridge_setEngine(ParseBridge *self, ParseEngine engine)
 {
     if (!self)
         return;
@@ -225,15 +225,15 @@ static utf8 *ParseBridge_readDiskFile(string path, bytes *outLen)
     return buf;
 }
 
-static fn ParseBridge_refreshCounts(ParseBridge *self, const ParseFileResult *res)
+static fn ParseBridge_refreshCounts(ParseBridge *self, ParseFileResult res)
 {
-    if (!self || !res) {
+    if (!self || !res.pointer) {
         ParseBridge_setCounts(self, 0u, 0u, 0u, 0u, 0u);
         return;
     }
 
-    const GrammarReport *gram = ParseFileResult_grammar(res);
-    const VarSequence *seq = ParseFileResult_sequence(res);
+    GrammarReport gram = ParseFileResult_grammar(res);
+    VarSequence seq = ParseFileResult_sequence(res);
     u32 t1 = GrammarReport_countOfTier(gram, GRAMMAR_TIER_HARD_COMPILE);
     u32 t2 = GrammarReport_countOfTier(gram, GRAMMAR_TIER_HARD_BEHAVIOR);
     u32 t3 = GrammarReport_countOfTier(gram, GRAMMAR_TIER_SUGGESTIVE);
@@ -250,8 +250,8 @@ ParseBridge *ParseBridge_0()
         return nullptr;
 
     memset(self, 0, sizeof(ParseBridge));
-    ParseEngine *engine = ParseEngine();
-    if (!engine) {
+    ParseEngine engine = ParseEngine();
+    if (!engine.pointer) {
         MemoryArena_free(Semicolon_arena(), self);
         return nullptr;
     }
@@ -268,8 +268,8 @@ fn ParseBridge_destroy(ParseBridge *self)
     if (!self)
         return;
 
-    ParseEngine *engine = ParseBridge_engine(self);
-    if (engine)
+    ParseEngine engine = ParseBridge_engine(self);
+    if (engine.pointer)
         ParseEngine_destroy(engine);
 
     MemoryArena_free(Semicolon_arena(), self);
@@ -286,13 +286,13 @@ bool ParseBridge_indexProject(ParseBridge *self, ProjectSession *session)
     if (!self || !session)
         return false;
 
-    ParseEngine *oldEngine = ParseBridge_engine(self);
-    if (oldEngine)
+    ParseEngine oldEngine = ParseBridge_engine(self);
+    if (oldEngine.pointer)
         ParseEngine_destroy(oldEngine);
 
-    ParseEngine *engine = ParseEngine();
-    if (!engine) {
-        ParseBridge_setEngine(self, nullptr);
+    ParseEngine engine = ParseEngine();
+    if (!engine.pointer) {
+        ParseBridge_setEngine(self, ParseEngine_zero());
         return false;
     }
 
@@ -349,8 +349,8 @@ bool ParseBridge_reparseActive(ParseBridge *self, const FileBuffer *buffer)
     if (!self || !buffer || !(*buffer).loaded)
         return false;
 
-    ParseEngine *engine = ParseBridge_engine(self);
-    if (!engine)
+    ParseEngine engine = ParseBridge_engine(self);
+    if (!engine.pointer)
         return false;
 
     ParseLangId lang = ParseLangId_fromPath((*buffer).relPath);
@@ -374,9 +374,9 @@ bool ParseBridge_reparseActive(ParseBridge *self, const FileBuffer *buffer)
     }
 
     string text = (*buffer).data ? (*buffer).data : "";
-    ParseFileResult *res = ParseEngine_parseFile(engine, dirId, (*buffer).relPath,
+    ParseFileResult res = ParseEngine_parseFile(engine, dirId, (*buffer).relPath,
                                                  lang, text, (*buffer).length);
-    if (!res)
+    if (!res.pointer)
         return false;
 
     ParseBridge_setActive(self, ParseFileResult_fileId(res), lang);
@@ -398,12 +398,12 @@ bool ParseBridge_emitGraph(const ParseBridge *self, string graphPath,
     if (!self || !graphPath)
         return false;
 
-    ParseEngine *engine = ParseBridge_engine(self);
-    if (!engine)
+    ParseEngine engine = ParseBridge_engine(self);
+    if (!engine.pointer)
         return false;
 
-    const ParseProjectIndex *idx = ParseEngine_index(engine);
-    if (!idx)
+    ParseProjectIndex idx = ParseEngine_index(engine);
+    if (!idx.pointer)
         return false;
 
     bool ok = ParseGraph_emitBGraph(idx, graphPath);
@@ -432,14 +432,14 @@ bool ParseBridge_loadProjectConfig(ParseBridge *self, string projectRoot)
     return ParseEngine_loadProjectConfig(ParseBridge_engine(self), cfgPath);
 }
 
-const ParseFileResult *ParseBridge_activeResult(const ParseBridge *self)
+ParseFileResult ParseBridge_activeResult(const ParseBridge *self)
 {
     if (!self)
-        return nullptr;
+        return ParseFileResult_zero();
 
     u32 fid = ParseBridge_activeFileId(self);
     if (fid == 0u)
-        return nullptr;
+        return ParseFileResult_zero();
 
     return ParseEngine_resultForFile(ParseBridge_engine(self), fid);
 }
